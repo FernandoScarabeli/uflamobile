@@ -33,7 +33,7 @@ O app abre com os últimos dados salvos e atualiza em seguida. O SIG e o Campus 
 - **Aprovação:** média 60. A UFLA arredonda a nota final, então o alvo real é 59,5.
 - **Limite de faltas:** 2 dias por crédito (4 créditos = 8 dias). Os créditos vêm da matriz curricular, nunca do horário.
 - **Falta marcada:** no máximo uma por dia em cada matéria.
-- **Provas:** nomes, pesos e datas vêm do PDF do plano de ensino. Sem data no cronograma, aparece "Sem data".
+- **Provas:** nomes, pesos e datas vêm do PDF do plano de ensino. O app só afirma a data quando o cronograma aponta um único dia. Senão, aparece "Sem data", com sugestões quando houver.
 - **Edições do aluno têm prioridade:** item editado ou apagado nunca é sobrescrito. Se o plano mudar, o app mostra "Mudou" e o aluno escolhe a data.
 - **Login recusado:** só a recusa do SIG volta pro Login. A recusa do Campus Virtual vira um aviso na tela.
 - **Sair:** apaga senha, sessão e dados baixados. Faltas marcadas e edições ficam no aparelho, ligadas ao usuário, e só aparecem se ele entrar de novo.
@@ -59,7 +59,7 @@ Notificações, RU e cardápio, CRA, widget, iPhone e publicação em loja.
 | kotlinx.serialization | JSON do Moodle e dados salvos. |
 | DataStore | Um só mecanismo pra dados baixados, faltas marcadas e edições. São poucos dados, então banco (Room) seria excesso. |
 | Android Keystore (AES-GCM) | Cifra a senha. Substitui `EncryptedSharedPreferences`, descontinuada pelo Google. |
-| ComposePdfReader (módulo `pdfium`, licença MIT) | Extrai do plano de ensino o texto e a posição de cada caractere, no próprio celular. A posição é necessária porque em alguns planos a data e a descrição ficam desalinhadas. Também roda no PC, então dá pra testar sem celular. Plano B: PdfBox-Android. |
+| PdfBox-Android | Extrai o texto do plano de ensino no próprio celular, em segundo plano, e roda também nos testes do PC. Sem versão nova desde 2023. O ComposePdfReader, mais novo, foi descartado porque só lê o PDF de dentro de uma tela. |
 | JUnit, Robolectric e Roborazzi | Testes de regra e de tela no PC. As imagens geradas também servem de print no README. |
 | Spotless (ktlint) e Android Lint | Formatação e análise. |
 
@@ -105,7 +105,7 @@ Fluxo: `clientes → StudentRepository → ViewModel → tela`. A pasta `domain/
 ## Etapas
 
 1. **Base:** projeto Gradle, formatador, lint, CI e arquivos do repositório.
-2. **Prova do PDF:** ler os 5 planos reais com o `pdfium` e ligar cada data à descrição pela posição na página. Se falhar, testa o plano B antes de seguir.
+2. **Prova do PDF:** ler 5 planos reais com o PdfBox-Android e conferir nome, peso e data de cada avaliação.
 3. **Regras e dados:** domínio, SIG, Moodle, plano de ensino e armazenamento, com testes.
 4. **Tema e componentes:** claro e escuro, conforme o Figma.
 5. **Telas:** Login, Início, Notas, Matéria, Faltas, Aulas e Atividades. Cada desenho é aprovado antes do código.

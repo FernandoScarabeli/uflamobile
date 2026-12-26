@@ -25,6 +25,6 @@ O Gradle roda com JDK 21, definido em `gradle/gradle-daemon-jvm.properties`.
 - **SIG não tem API.** Os dados saem do HTML, que pode mudar sem aviso.
 - **Nota final:** o SIG mostra "Aguarde" até o semestre fechar. O alvo pra passar é 59,5, porque a UFLA arredonda.
 - **Créditos:** vêm da matriz curricular. Deduzir pelo horário dá errado.
-- **Planos de ensino variam:** a linha de avaliações quebra em várias linhas, os nomes podem ter ":" e parênteses, e em alguns PDFs a data não fica alinhada com a descrição. Trabalho quase nunca tem data própria no cronograma.
+- **Planos de ensino variam:** a linha de avaliações quebra em várias linhas, os nomes podem ter ":" e parênteses, e uma frase pode continuar na linha seguinte da tabela. Trabalho quase nunca tem data própria no cronograma. Pra conferir com planos reais, rode os testes com `SYLLABUS_DIR` apontando pra pasta deles; o resultado sai em `app/build/syllabus.txt`.
 - **Dados pessoais:** páginas do SIG e planos reais nunca entram no Git. Teste versionado usa página fictícia.
 - **Privacidade prometida no Login:** a senha fica só no aparelho, cifrada, e o app só fala com o SIG e o Campus Virtual. O código precisa manter isso verdadeiro.
