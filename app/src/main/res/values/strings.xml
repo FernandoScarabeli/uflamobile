@@ -103,6 +103,7 @@
     <string name="activity_restore">Restaurar</string>
     <string name="activity_set_date">Pôr data</string>
     <string name="activity_late">Atrasada</string>
+    <string name="activity_not_sent">Não enviada</string>
     <string name="activity_no_subject">Sem matéria</string>
     <string name="activity_was_deleted">%1$s foi pra Apagadas</string>
     <string name="activity_was_restored">%1$s voltou pra lista</string>

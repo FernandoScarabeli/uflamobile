@@ -65,6 +65,7 @@ val BusyStudent = SampleStudent.copy(
             ),
             Exam.copy(id = "past", title = "Prova 2", due = DueDate(Today.minusDays(3))),
             LateWork,
+            LateWork.copy(id = "missed", title = "Lista 2", due = DueDate(Today.minusDays(35)), isGraded = true),
             Exam,
             Work,
             LateWork.copy(id = "own", title = "PROG3", due = DueDate(Today.plusDays(9), LocalTime.of(18, 0))),

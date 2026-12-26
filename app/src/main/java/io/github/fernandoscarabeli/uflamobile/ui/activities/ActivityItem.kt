@@ -7,6 +7,7 @@ import io.github.fernandoscarabeli.uflamobile.data.StudentData
 import io.github.fernandoscarabeli.uflamobile.domain.Activity
 import io.github.fernandoscarabeli.uflamobile.domain.ActivityKind
 import io.github.fernandoscarabeli.uflamobile.domain.ActivityStage
+import io.github.fernandoscarabeli.uflamobile.domain.Submission
 import io.github.fernandoscarabeli.uflamobile.domain.isNewOn
 import io.github.fernandoscarabeli.uflamobile.domain.stageAt
 import io.github.fernandoscarabeli.uflamobile.ui.asDueDay
@@ -45,12 +46,17 @@ fun ActivityItem(activity: Activity, subjectName: String, now: LocalDateTime, on
     val today = now.toLocalDate()
     val look = activity.lookAt(now)
     val isDone = look == ActivityLook.DONE
+    val isMissed = isDone && activity.grade == null && activity.submission == Submission.NOT_SENT
     ActivityRow(
         title = activity.title,
         subject = subjectName,
         look = look,
         date = activity.due?.date,
-        status = if (isDone) activity.grade?.asGrade() else activity.pendingStatus(look, today),
+        status = when {
+            isMissed -> stringResource(R.string.activity_not_sent)
+            isDone -> activity.grade?.asGrade()
+            else -> activity.pendingStatus(look, today)
+        },
         onClick = onClick,
         value = activity.weightPercent?.let { stringResource(R.string.points_value, it.asGrade()) },
         tag = when {
@@ -58,7 +64,8 @@ fun ActivityItem(activity: Activity, subjectName: String, now: LocalDateTime, on
             !isDone && activity.firstSeenOn.isNewOn(today) -> stringResource(R.string.tag_new)
             else -> null
         },
-        isAction = !isDone && activity.due == null
+        isAction = !isDone && activity.due == null,
+        isMissed = isMissed
     )
 }
 

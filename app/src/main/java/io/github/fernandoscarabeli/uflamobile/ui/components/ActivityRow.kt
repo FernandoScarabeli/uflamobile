@@ -37,7 +37,10 @@ import java.time.LocalDate
 /** Placa verde é prova, clara é entrega. "Perto" é hoje ou amanhã. */
 enum class ActivityLook { EXAM, EXAM_NEAR, DELIVERY, DELIVERY_NEAR, LATE, DONE }
 
-/** Uma prova ou entrega na lista. Sem [date], a placa fica tracejada. [isAction] é quando [status] diz o que o toque faz. */
+/**
+ * Uma prova ou entrega na lista. Sem [date], a placa fica tracejada. [isAction] é quando [status] diz o
+ * que o toque faz, e [isMissed], quando o prazo acabou sem envio.
+ */
 @Composable
 fun ActivityRow(
     title: String,
@@ -49,7 +52,8 @@ fun ActivityRow(
     modifier: Modifier = Modifier,
     value: String? = null,
     tag: String? = null,
-    isAction: Boolean = date == null
+    isAction: Boolean = date == null,
+    isMissed: Boolean = false
 ) {
     val colors = AppTheme.colors
     Row(
@@ -88,7 +92,7 @@ fun ActivityRow(
                 val color = when {
                     isAction -> colors.accent
                     look == ActivityLook.EXAM_NEAR || look == ActivityLook.DELIVERY_NEAR -> colors.warning
-                    look == ActivityLook.LATE -> colors.error
+                    isMissed || look == ActivityLook.LATE -> colors.error
                     else -> colors.text
                 }
                 Text(status, color = color, style = AppType.labelStrong)
