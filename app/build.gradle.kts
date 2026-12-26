@@ -41,6 +41,10 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.pdfbox.android) {
+        // Só serve pra PDF protegido por certificado, e a versão que vem junto é antiga e insegura.
+        exclude(group = "org.bouncycastle")
+    }
 
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
