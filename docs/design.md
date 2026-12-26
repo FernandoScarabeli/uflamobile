@@ -41,9 +41,9 @@ Pouco texto, sem frase explicativa nem tom de conversa. As frases são um conjun
 | Onde | Frases |
 |---|---|
 | Prazos | "Hoje {hh:mm}" · "Amanhã {hh:mm}" · "{Dia} {dd/mm} {hh:mm}" |
-| Aulas | "Agora" · "Acaba em {n} min" · "Em {n} min" · "Online" |
+| Aulas | "Agora" · "Acaba em {n} min" · "Em {n} min" · "Em {n} dias" · "Online" |
 | Atualização | "Atualizado {hh:mm}" · "Atualizando…" |
-| Conexão | "Sem conexão com o {SIG ou Campus Virtual}" · "SIG fora do ar" · "Tentar de novo" |
+| Conexão | "Sem conexão com o {SIG ou Campus Virtual}" · "{SIG ou Campus Virtual} fora do ar" · "Não deu pra ler tudo no {SIG ou Campus Virtual}" · "Campus Virtual recusou o login" · "Dados de {hh:mm}" · "Tentar de novo" |
 | Sessão | "Sessão expirada" · "Abrir o SIG" |
 | Login | "Entrar" · "Entrando…" · "Usuário ou senha incorretos" · "Senha não foi salva no celular" |
 | Faltas | "Falta marcada" · "Desfazer" |
@@ -65,7 +65,9 @@ Nas listas de matérias aparecem só nome, pontos e barra. "Tirar {x} no {ativid
 
 ### Início
 
-Sair é um botão de ícone ao lado de Atualizar, por isso pede confirmação. Sem avatar.
+- Placa verde com a sala da aula de agora ou da próxima, atalhos, até 3 matérias em aberto e até 3 atividades com data.
+- "Em aberto" é matéria com nota lançada que ainda não passou. Vem primeiro a que precisa de mais nota.
+- Sair é um botão de ícone ao lado de Atualizar, por isso pede confirmação. Sem avatar.
 
 ### Atividades
 

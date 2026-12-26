@@ -1,8 +1,14 @@
 package io.github.fernandoscarabeli.uflamobile.ui
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import io.github.fernandoscarabeli.uflamobile.R
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -28,3 +34,30 @@ private fun BigDecimal.asText() = if (signum() == 0) "0" else stripTrailingZeros
 
 /** "seg", "ter", "sáb". */
 fun LocalDate.shortWeekday(): String = dayOfWeek.getDisplayName(TextStyle.SHORT, PtBr).removeSuffix(".").lowercase(PtBr)
+
+/** "Sáb, 5 dez". */
+fun LocalDate.asHeaderDate(): String {
+    val month = month.getDisplayName(TextStyle.SHORT, PtBr).removeSuffix(".").lowercase(PtBr)
+    return "${shortWeekday().capitalized()}, $dayOfMonth $month"
+}
+
+/** "15:20", ou "04/12 15:20" se não for de [today]. */
+fun LocalDateTime.asUpdateTime(today: LocalDate): String =
+    if (toLocalDate() == today) toLocalTime().asHour() else "${toLocalDate().asDayMonth()} ${toLocalTime().asHour()}"
+
+fun LocalTime.asHour(): String = HOUR.format(this)
+
+fun LocalDate.asDayMonth(): String = DAY_MONTH.format(this)
+
+fun String.capitalized(): String = replaceFirstChar { it.titlecase(PtBr) }
+
+private val HOUR = DateTimeFormatter.ofPattern("HH:mm", PtBr)
+private val DAY_MONTH = DateTimeFormatter.ofPattern("dd/MM", PtBr)
+
+/** "Hoje", "Amanhã" ou "Seg 05/03". */
+@Composable
+fun LocalDate.asDueDay(today: LocalDate): String = when (this) {
+    today -> stringResource(R.string.today)
+    today.plusDays(1) -> stringResource(R.string.tomorrow)
+    else -> "${shortWeekday().capitalized()} ${asDayMonth()}"
+}

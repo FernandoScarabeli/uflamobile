@@ -83,6 +83,6 @@ fun SkeletonRow(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun SkeletonBlock(width: Dp, height: Dp, shape: Shape = CircleShape) {
+internal fun SkeletonBlock(width: Dp, height: Dp, shape: Shape = CircleShape) {
     Spacer(Modifier.size(width, height).background(AppTheme.colors.skeleton, shape))
 }

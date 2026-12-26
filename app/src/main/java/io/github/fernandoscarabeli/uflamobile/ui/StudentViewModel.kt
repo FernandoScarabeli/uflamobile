@@ -1,0 +1,85 @@
+package io.github.fernandoscarabeli.uflamobile.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import io.github.fernandoscarabeli.uflamobile.data.RefreshResult
+import io.github.fernandoscarabeli.uflamobile.data.SourceError
+import io.github.fernandoscarabeli.uflamobile.data.StudentData
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+sealed interface Session {
+    /** Só até o aparelho ler os dados salvos. */
+    data object Loading : Session
+    data object SignedOut : Session
+    data class SignedIn(val student: StudentData) : Session
+}
+
+/** Como foi a última atualização. O SIG e o Campus Virtual falham separados. */
+data class UpdateState(
+    val isUpdating: Boolean = false,
+    val sigError: SourceError? = null,
+    val moodleError: SourceError? = null
+)
+
+/** Quem entrou e a atualização dos dados, pra todas as telas. */
+class StudentViewModel(
+    student: Flow<StudentData?>,
+    private val download: suspend () -> RefreshResult,
+    private val eraseSession: suspend () -> Unit,
+    private val clock: Clock = Clock.systemDefaultZone()
+) : ViewModel() {
+    val session: StateFlow<Session> = student
+        .map { if (it == null) Session.SignedOut else Session.SignedIn(it) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, Session.Loading)
+
+    private val _update = MutableStateFlow(UpdateState())
+    val update: StateFlow<UpdateState> = _update.asStateFlow()
+
+    private var refreshJob: Job? = null
+    private var lastRefresh = Instant.MIN
+
+    init {
+        viewModelScope.launch {
+            student.map { it?.username }.distinctUntilChanged().collect { username ->
+                refreshJob?.cancel()
+                _update.value = UpdateState()
+                if (username != null) refresh()
+            }
+        }
+    }
+
+    fun refresh() {
+        if (refreshJob?.isActive == true) return
+        lastRefresh = clock.instant()
+        _update.value = UpdateState(isUpdating = true)
+        refreshJob = viewModelScope.launch {
+            val result = download()
+            _update.value = UpdateState(sigError = result.sigError, moodleError = result.moodleError)
+        }
+    }
+
+    /** O app pode ficar dias aberto em segundo plano. */
+    fun refreshIfStale() {
+        if (session.value is Session.SignedIn && clock.instant() >= lastRefresh + STALE_AFTER) refresh()
+    }
+
+    fun signOut() {
+        viewModelScope.launch { eraseSession() }
+    }
+
+    private companion object {
+        val STALE_AFTER: Duration = Duration.ofMinutes(15)
+    }
+}

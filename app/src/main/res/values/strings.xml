@@ -26,6 +26,39 @@
     <string name="sig_offline">Sem conexão com o SIG</string>
     <string name="sig_unavailable">SIG fora do ar</string>
 
+    <string name="home_greeting">Oi, %1$s</string>
+    <string name="home_greeting_no_name">Oi</string>
+    <string name="home_refresh">Atualizar</string>
+    <string name="home_next_class">Próxima aula presencial</string>
+    <string name="home_class_now">Agora</string>
+    <plurals name="home_class_in_days">
+        <item quantity="one">Em %1$d dia</item>
+        <item quantity="many">Em %1$d dias</item>
+        <item quantity="other">Em %1$d dias</item>
+    </plurals>
+    <string name="home_today_classes">Aulas de hoje</string>
+    <string name="home_open_subjects">Em aberto</string>
+    <string name="home_see_all">Ver todas</string>
+    <string name="home_no_activities">Nada com data marcada</string>
+    <string name="home_no_subjects">Nenhuma matéria neste período</string>
+    <string name="home_data_from">Dados de %1$s</string>
+
+    <string name="sign_out">Sair</string>
+    <string name="sign_out_title">Sair do app?</string>
+    <string name="sign_out_detail">Apaga sua senha e os dados baixados. O que você marcou ou editou continua neste celular.</string>
+    <string name="cancel">Cancelar</string>
+
+    <string name="today">Hoje</string>
+    <string name="tomorrow">Amanhã</string>
+    <string name="points_value">%1$s pts</string>
+
+    <string name="sig_unreadable">Não deu pra ler tudo no SIG</string>
+    <string name="moodle_offline">Sem conexão com o Campus Virtual</string>
+    <string name="moodle_unavailable">Campus Virtual fora do ar</string>
+    <string name="moodle_rejected">Campus Virtual recusou o login</string>
+    <string name="moodle_unreadable">Não deu pra ler tudo no Campus Virtual</string>
+    <string name="both_offline">Sem conexão com o SIG e o Campus Virtual</string>
+
     <string name="tab_home">Início</string>
     <string name="tab_grades">Notas</string>
     <string name="tab_schedule">Aulas</string>

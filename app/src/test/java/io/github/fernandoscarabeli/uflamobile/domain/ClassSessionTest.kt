@@ -48,6 +48,16 @@ class ClassSessionTest {
     }
 
     @Test
+    fun `place reads the two ways SIG writes a room`() {
+        fun place(description: String?) = sessions[0].copy(roomDescription = description).place
+
+        assertEquals("Pavilhão 6 · 1º andar · Sala 06", place("Sala de Aula 06 do Pavilhão 6 - 1º Andar"))
+        assertEquals("Pavilhão 2 · 1º andar · Sala 107", place("Sala 107 de Aula do Pavilhão 2 - 1º Andar"))
+        assertEquals("Laboratório de Física", place("Laboratório de Física"))
+        assertNull(place(null))
+    }
+
+    @Test
     fun `is null without classes on campus`() {
         assertNull(emptyList<ClassSession>().currentOrNext(at(4, "10:00")))
         assertNull(sessions.takeLast(1).currentOrNext(at(4, "10:00")))

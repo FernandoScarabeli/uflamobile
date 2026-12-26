@@ -1,0 +1,81 @@
+package io.github.fernandoscarabeli.uflamobile.ui
+
+import io.github.fernandoscarabeli.uflamobile.data.StudentData
+import io.github.fernandoscarabeli.uflamobile.domain.Assessment
+import io.github.fernandoscarabeli.uflamobile.domain.ClassSession
+import io.github.fernandoscarabeli.uflamobile.domain.Delivery
+import io.github.fernandoscarabeli.uflamobile.domain.DueDate
+import io.github.fernandoscarabeli.uflamobile.domain.Subject
+import io.github.fernandoscarabeli.uflamobile.domain.Syllabus
+import io.github.fernandoscarabeli.uflamobile.domain.SyllabusAssessment
+import io.github.fernandoscarabeli.uflamobile.domain.buildActivities
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+
+/** Segunda-feira, 15:20. */
+val SampleNow: LocalDateTime = LocalDateTime.parse("2030-03-04T15:20")
+private val Today: LocalDate = SampleNow.toLocalDate()
+
+private fun subject(code: String, name: String, vararg grades: Double?, examOn: LocalDate? = null) = Subject(
+    enrollmentId = code,
+    code = code,
+    name = name,
+    classGroup = "10A",
+    credits = 4,
+    assessments = grades.mapIndexed { index, grade -> Assessment("Prova ${index + 1}", 25.0, grade) },
+    syllabus = Syllabus(listOf(SyllabusAssessment("Prova 3", 25.0, examOn, emptyList())), emptyList())
+)
+
+private fun session(code: String, name: String, day: DayOfWeek, start: String, end: String, room: String) =
+    ClassSession(
+        code,
+        name,
+        "10A",
+        day,
+        LocalTime.parse(start),
+        LocalTime.parse(end),
+        room,
+        "Sala 107 de Aula do Pavilhão 2 - 1º Andar"
+    )
+
+/** Aluna inventada, com um pouco de tudo que as telas mostram. */
+val SampleStudent: StudentData = run {
+    val subjects = listOf(
+        subject("ABC101", "Cálculo Numérico", 70.0, 61.0, null, null, examOn = Today),
+        subject("ABC102", "Introdução à Programação Orientada a Objetos", 20.0, 30.0, null, null),
+        subject("ABC103", "Física Geral", 90.0, 95.0, 80.0, null),
+        subject("ABC104", "Estatística", null, null, null, null)
+    )
+    val deliveries = listOf(
+        Delivery(1, "Trabalho 2", "ABC102", DueDate(Today.plusDays(1), LocalTime.of(23, 59)), null),
+        Delivery(2, "Relatório", "ABC103", DueDate(Today.plusDays(7), LocalTime.of(18, 0)), null)
+    )
+    StudentData(
+        username = "ana.exemplo",
+        subjects = subjects,
+        classes = listOf(
+            session("ABC101", "Cálculo Numérico", DayOfWeek.WEDNESDAY, "17:00", "18:40", "PV2-107"),
+            session("ABC102", subjects[1].name, DayOfWeek.THURSDAY, "19:00", "20:40", "PV2-107")
+        ),
+        activities = buildActivities(subjects, deliveries, emptyList()),
+        materials = emptyList(),
+        markedAbsences = emptyMap(),
+        sigUpdatedAt = SampleNow.atZone(ZoneId.systemDefault()).toInstant(),
+        moodleUpdatedAt = SampleNow.atZone(ZoneId.systemDefault()).toInstant()
+    )
+}
+
+/** Como fica logo depois de entrar, antes de baixar qualquer coisa. */
+val NewStudent = StudentData(
+    "ana.exemplo",
+    emptyList(),
+    emptyList(),
+    buildActivities(emptyList(), emptyList(), emptyList()),
+    emptyList(),
+    emptyMap(),
+    null,
+    null
+)

@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -12,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,13 +44,20 @@ fun SubjectRow(
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Plate(code)
-            NameWithTag(name, isNew, Modifier.weight(1f))
+            if (isLargeText()) Spacer(Modifier.weight(1f)) else NameWithTag(name, isNew, Modifier.weight(1f))
             Points(standing)
             Icon(painterResource(R.drawable.ic_forward), null, Modifier.size(20.dp), colors.tertiaryText)
         }
+        if (isLargeText()) NameWithTag(name, isNew)
         if (standing != GradeStanding.NotGraded) GradeBar(standing)
     }
 }
+
+private const val LARGE_FONT_SCALE = 1.3f
+
+/** Com a letra do celular aumentada, o que cabia numa linha precisa de mais espaço. */
+@Composable
+internal fun isLargeText() = LocalDensity.current.fontScale >= LARGE_FONT_SCALE
 
 /** Nome em até duas linhas, com "Novo" sempre visível ao lado. */
 @Composable
