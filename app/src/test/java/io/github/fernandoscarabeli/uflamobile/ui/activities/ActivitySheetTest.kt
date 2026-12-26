@@ -35,6 +35,7 @@ class ActivitySheetTest {
     private val actions = ActivitySheetActions(
         onEdit = { events += "editar" },
         onDelete = { events += "apagar" },
+        onSetHandedIn = { events += "entregue $it" },
         onResolveChangedDue = { events += if (it) "usar" else "manter" },
         onOpenUrl = { events += it }
     )
@@ -59,6 +60,7 @@ class ActivitySheetTest {
 
         assertShows("Quando", "Vale", "De onde veio", "Plano de ensino")
         composeRule.onNodeWithText("Abrir no Campus Virtual").assertDoesNotExist()
+        composeRule.onNodeWithText("Já entreguei").assertDoesNotExist()
         click("Apagar")
         assertEquals(listOf("apagar"), events)
     }
@@ -71,6 +73,24 @@ class ActivitySheetTest {
         click("Abrir no Campus Virtual")
         click("Editar")
         assertEquals(listOf("https://exemplo.invalid/late", "editar"), events)
+    }
+
+    @Test
+    fun `a missed delivery can be marked as handed in`() {
+        show("missed-light", activity("missed"))
+
+        assertShows("Não enviado")
+        click("Já entreguei")
+        assertEquals(listOf("entregue true"), events)
+    }
+
+    @Test
+    fun `a handed in delivery can be unmarked`() {
+        show("handed-in-light", activity("handed-in"))
+
+        assertShows("Você marcou como entregue")
+        click("Desmarcar entrega")
+        assertEquals(listOf("entregue false"), events)
     }
 
     @Test

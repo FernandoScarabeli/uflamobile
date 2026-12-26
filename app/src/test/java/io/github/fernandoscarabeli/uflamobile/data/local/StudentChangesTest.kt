@@ -45,6 +45,15 @@ class StudentChangesTest {
     }
 
     @Test
+    fun `marks a delivery as handed in and undoes it`() {
+        val marked = StudentChanges().setHandedIn("moodle:9", true)
+
+        assertEquals(setOf("moodle:9"), marked.handedIn)
+        assertEquals(marked, marked.deleteActivity(exam).restoreActivity(exam.id))
+        assertEquals(StudentChanges(), marked.setHandedIn("moodle:9", false))
+    }
+
+    @Test
     fun `answers a changed date`() {
         val edited = StudentChanges().editActivity(exam, exam.copy(due = due(15)))
         val changed = exam.copy(due = due(15), changedDue = due(20))

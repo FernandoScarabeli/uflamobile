@@ -166,6 +166,7 @@ class ActivitiesScreenTest {
 
         assertHeadings("Março", "Janeiro")
         composeRule.onNode(hasText("Lista 2") and hasText("Não enviada")).assertExists()
+        composeRule.onNode(hasText("Relatório") and hasText("Entregue")).assertExists()
         click("Prova 1")
         assertEquals(listOf("graded"), events)
     }

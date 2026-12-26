@@ -16,7 +16,9 @@ data class StudentChanges(
     /** Dias de falta marcados, por matrícula na turma. */
     val absences: Map<String, Set<LocalDate>> = emptyMap(),
     /** Atividades criadas, editadas ou apagadas, por id. */
-    val activities: Map<String, SavedActivity> = emptyMap()
+    val activities: Map<String, SavedActivity> = emptyMap(),
+    /** Ids das entregas que o aluno disse ter entregado. */
+    val handedIn: Set<String> = emptySet()
 ) {
     fun markAbsence(enrollmentId: String, day: LocalDate) =
         copy(absences = absences + (enrollmentId to absences[enrollmentId].orEmpty() + day))
@@ -55,6 +57,8 @@ data class StudentChanges(
         val saved = activities[id] ?: return this
         return if (saved.isEdited) save(saved.copy(isDeleted = false)) else copy(activities = activities - id)
     }
+
+    fun setHandedIn(id: String, isHandedIn: Boolean) = copy(handedIn = if (isHandedIn) handedIn + id else handedIn - id)
 
     /** Responde ao "Mudou": fica com a data nova ou com a que o aluno tinha posto. */
     fun resolveChangedDue(activity: Activity, useNewDue: Boolean): StudentChanges {

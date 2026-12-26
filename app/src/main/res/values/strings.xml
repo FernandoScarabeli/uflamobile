@@ -104,6 +104,7 @@
     <string name="activity_set_date">Pôr data</string>
     <string name="activity_late">Atrasada</string>
     <string name="activity_not_sent">Não enviada</string>
+    <string name="activity_handed_in">Entregue</string>
     <string name="activity_no_subject">Sem matéria</string>
     <string name="activity_was_deleted">%1$s foi pra Apagadas</string>
     <string name="activity_was_restored">%1$s voltou pra lista</string>
@@ -115,6 +116,11 @@
     <string name="submission_sent">Enviado</string>
     <string name="submission_not_sent">Não enviado</string>
     <string name="submission_graded">Corrigido</string>
+    <string name="submission_by_student">Você marcou como entregue</string>
+    <string name="handed_in_mark">Já entreguei</string>
+    <string name="handed_in_unmark">Desmarcar entrega</string>
+    <string name="handed_in_marked">Marcada como entregue</string>
+    <string name="handed_in_unmarked">Entrega desmarcada</string>
     <string name="origin_syllabus">Plano de ensino</string>
     <string name="origin_sig">SIG</string>
     <string name="origin_student">Você criou</string>

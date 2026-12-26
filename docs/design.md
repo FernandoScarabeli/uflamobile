@@ -107,6 +107,7 @@ Nas listas de matérias aparecem só nome, pontos e barra. "Tirar {x} em {ativid
 - Prova vai pra "Feitas" quando a data passa ou a nota sai. Entrega, quando foi enviada ou tem nota.
 - Entrega com prazo vencido fica "Atrasada" só se o Campus Virtual disser que não foi enviada. Sem essa informação, vai pra "Feitas".
 - Quando a nota final da matéria sai no SIG, tudo dela vai pra "Feitas". A que não foi enviada mostra "Não enviada" em vermelho.
+- Trabalho entregue pelo colega ou em papel: "Já entreguei", nos detalhes, leva pra "Feitas" como "Entregue". Dá pra desfazer na hora ou depois, em "Desmarcar entrega". Se o Campus Virtual confirmar o envio, vale o que ele diz.
 - Questionário aparece enquanto está aberto e some depois: o Campus Virtual só lista o que falta fazer.
 - Apagados vão pra "Apagadas", com "Restaurar". Logo após apagar, aparece "Desfazer".
 - Material abre no navegador. Link externo abre direto, sem passar pelo login do Campus Virtual.

@@ -97,6 +97,10 @@ class StudentViewModel(
         }
     }
 
+    fun setHandedIn(activity: Activity, isHandedIn: Boolean) {
+        viewModelScope.launch { editor.setHandedIn(activity.id, isHandedIn) }
+    }
+
     fun resolveChangedDue(activity: Activity, useNewDue: Boolean) {
         viewModelScope.launch { editor.resolveChangedDue(activity, useNewDue) }
     }

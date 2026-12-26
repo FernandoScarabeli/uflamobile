@@ -67,6 +67,10 @@ class StudentViewModelTest {
             changes += "restaurou $id"
         }
 
+        override suspend fun setHandedIn(id: String, isHandedIn: Boolean) {
+            changes += "entregou $id $isHandedIn"
+        }
+
         override suspend fun resolveChangedDue(activity: Activity, useNewDue: Boolean) {
             changes += "data nova $useNewDue"
         }
@@ -153,10 +157,19 @@ class StudentViewModelTest {
         viewModel.saveActivity(exam, exam.copy(title = "Provão"))
         viewModel.setActivityDeleted(exam, isDeleted = true)
         viewModel.setActivityDeleted(exam, isDeleted = false)
+        viewModel.setHandedIn(exam, isHandedIn = true)
         viewModel.resolveChangedDue(exam, useNewDue = true)
 
         assertEquals(
-            listOf("falta 77 true", "criou Prova", "Prova virou Provão", "apagou 1", "restaurou 1", "data nova true"),
+            listOf(
+                "falta 77 true",
+                "criou Prova",
+                "Prova virou Provão",
+                "apagou 1",
+                "restaurou 1",
+                "entregou 1 true",
+                "data nova true"
+            ),
             changes
         )
     }

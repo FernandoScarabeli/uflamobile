@@ -59,6 +59,7 @@ private fun App(repository: StudentRepository) {
                     onSetAbsence = viewModel::setAbsence,
                     onSaveActivity = viewModel::saveActivity,
                     onSetActivityDeleted = viewModel::setActivityDeleted,
+                    onSetHandedIn = viewModel::setHandedIn,
                     onResolveChangedDue = viewModel::resolveChangedDue
                 )
             )

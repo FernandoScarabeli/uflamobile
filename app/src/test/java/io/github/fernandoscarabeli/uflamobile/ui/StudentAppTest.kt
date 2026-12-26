@@ -41,6 +41,7 @@ class StudentAppTest {
                 onSetAbsence = { id, day, isAbsent -> absences += Triple(id, day, isAbsent) },
                 onSaveActivity = { original, edited -> changes += "${original?.title} virou ${edited.title}" },
                 onSetActivityDeleted = { activity, isDeleted -> changes += "${activity.title} $isDeleted" },
+                onSetHandedIn = { activity, isHandedIn -> changes += "${activity.title} entregue $isHandedIn" },
                 onResolveChangedDue = { _, _ -> }
             )
             StudentApp(SampleStudent, UpdateState(), actions)
@@ -161,6 +162,17 @@ class StudentAppTest {
         click("Desfazer")
 
         assertEquals(listOf("Trabalho 2 true", "Trabalho 2 false"), changes)
+    }
+
+    @Test
+    fun `marks a delivery as handed in and undoes it`() {
+        scrollAndClick("Trabalho 2")
+        click("Já entreguei")
+        composeRule.onNodeWithText("Marcada como entregue").assertExists()
+
+        click("Desfazer")
+
+        assertEquals(listOf("Trabalho 2 entregue true", "Trabalho 2 entregue false"), changes)
     }
 
     @Test

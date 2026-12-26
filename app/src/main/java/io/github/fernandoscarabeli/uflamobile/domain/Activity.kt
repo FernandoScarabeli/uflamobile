@@ -67,6 +67,8 @@ data class Activity(
     /** A nota da avaliação ou a nota final da matéria já saiu. */
     val isGraded: Boolean = false,
     val submission: Submission? = null,
+    /** O aluno disse que entregou, em papel ou pelo colega de grupo, e o Campus Virtual não sabe. */
+    val isHandedIn: Boolean = false,
     val url: String? = null,
     val firstSeenOn: LocalDate? = null,
     /** Nova data na origem, depois de o aluno ter editado. Ele escolhe com qual fica. */
@@ -76,17 +78,26 @@ data class Activity(
 enum class ActivityStage { PENDING, LATE, DONE }
 
 /**
- * Prova acaba quando a data passa ou a nota sai. Entrega, quando foi enviada ou tem nota.
+ * Prova acaba quando a data passa ou a nota sai. Entrega, quando foi enviada, tem nota ou o aluno diz
+ * que entregou.
  *
  * "Atrasada" só quando o Campus Virtual diz que falta enviar. Sem essa informação, como num trabalho
  * entregue em papel, a data que passou encerra a entrega. Matéria com nota final não tem atrasada.
  */
 fun Activity.stageAt(now: LocalDateTime): ActivityStage = when {
-    isGraded || submission == Submission.SENT || submission == Submission.GRADED -> ActivityStage.DONE
+    isGraded || isHandedIn || submission == Submission.SENT || submission == Submission.GRADED -> ActivityStage.DONE
     due == null || !due.isOver(now) -> ActivityStage.PENDING
     kind == ActivityKind.DELIVERY && submission == Submission.NOT_SENT -> ActivityStage.LATE
     else -> ActivityStage.DONE
 }
+
+/** Acabou sem envio e sem nota, como a entrega que faltou numa matéria já fechada. */
+fun Activity.isMissedAt(now: LocalDateTime): Boolean =
+    stageAt(now) == ActivityStage.DONE && !isHandedIn && grade == null && submission == Submission.NOT_SENT
+
+/** "Já entreguei" só aparece enquanto o app cobra a entrega. */
+fun Activity.canHandInAt(now: LocalDateTime): Boolean =
+    kind == ActivityKind.DELIVERY && (stageAt(now) != ActivityStage.DONE || isMissedAt(now))
 
 /** Sem hora, vale até o fim do dia. */
 fun DueDate.isOver(now: LocalDateTime): Boolean = now > date.atTime(time ?: LocalTime.MAX)
@@ -109,11 +120,12 @@ data class SavedActivity(
 
 data class ActivityList(val active: List<Activity>, val deleted: List<Activity>)
 
-/** Junta provas do SIG, entregas do Campus Virtual e o que o aluno mudou. */
+/** Junta provas do SIG, entregas do Campus Virtual e o que o aluno mudou. [handedIn] são ids que ele disse ter entregado. */
 fun buildActivities(
     subjects: List<Subject>,
     deliveries: List<Delivery>,
-    saved: Collection<SavedActivity>
+    saved: Collection<SavedActivity>,
+    handedIn: Set<String> = emptySet()
 ): ActivityList {
     val closedCodes = subjects.filter { it.officialGrade != null }.map { it.code }.toSet()
     val sources = joinSources(subjects.flatMap { it.assessmentActivities() }, deliveries)
@@ -125,7 +137,8 @@ fun buildActivities(
     val merged = (sources.keys + savedById.keys).map { id ->
         val source = sources[id]
         val change = savedById[id]
-        (if (change == null) source!! else change.applyTo(source)) to (change?.isDeleted == true)
+        val activity = if (change == null) source!! else change.applyTo(source)
+        (if (id in handedIn) activity.handIn() else activity) to (change?.isDeleted == true)
     }
     val (deleted, active) = merged.partition { (_, isDeleted) -> isDeleted }
     return ActivityList(active.map { it.first }.sortedWith(BY_DUE), deleted.map { it.first }.sortedWith(BY_DUE))
@@ -156,6 +169,12 @@ private fun joinSources(assessments: List<Activity>, deliveries: List<Delivery>)
         )
     }
     return fromSig + deliveries.filter { it.id !in joined }.map { it.toActivity() }
+}
+
+/** Se o Campus Virtual já confirma o envio, vale o que ele diz. */
+private fun Activity.handIn(): Activity {
+    val isConfirmed = submission == Submission.SENT || submission == Submission.GRADED
+    return if (kind != ActivityKind.DELIVERY || isConfirmed) this else copy(isHandedIn = true, changedDue = null)
 }
 
 private fun SavedActivity.applyTo(source: Activity?): Activity {

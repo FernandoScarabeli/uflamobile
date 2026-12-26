@@ -86,7 +86,12 @@ class StudentRepository(
                 username = username,
                 subjects = snapshot.subjects,
                 classes = snapshot.classes,
-                activities = buildActivities(snapshot.subjects, snapshot.deliveries, own.activities.values),
+                activities = buildActivities(
+                    snapshot.subjects,
+                    snapshot.deliveries,
+                    own.activities.values,
+                    own.handedIn
+                ),
                 materials = snapshot.materials,
                 markedAbsences = own.absences,
                 sigUpdatedAt = snapshot.sigUpdatedAt,
@@ -160,6 +165,8 @@ class StudentRepository(
     override suspend fun deleteActivity(activity: Activity) = change { it.deleteActivity(activity) }
 
     override suspend fun restoreActivity(id: String) = change { it.restoreActivity(id) }
+
+    override suspend fun setHandedIn(id: String, isHandedIn: Boolean) = change { it.setHandedIn(id, isHandedIn) }
 
     override suspend fun resolveChangedDue(activity: Activity, useNewDue: Boolean) =
         change { it.resolveChangedDue(activity, useNewDue) }

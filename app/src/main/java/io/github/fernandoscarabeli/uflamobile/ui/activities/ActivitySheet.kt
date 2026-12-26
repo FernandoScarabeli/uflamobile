@@ -31,6 +31,7 @@ import io.github.fernandoscarabeli.uflamobile.domain.ActivityKind
 import io.github.fernandoscarabeli.uflamobile.domain.ActivityOrigin
 import io.github.fernandoscarabeli.uflamobile.domain.DueDate
 import io.github.fernandoscarabeli.uflamobile.domain.Submission
+import io.github.fernandoscarabeli.uflamobile.domain.canHandInAt
 import io.github.fernandoscarabeli.uflamobile.ui.asDayMonth
 import io.github.fernandoscarabeli.uflamobile.ui.asGrade
 import io.github.fernandoscarabeli.uflamobile.ui.asHour
@@ -49,6 +50,7 @@ import java.time.LocalDateTime
 class ActivitySheetActions(
     val onEdit: () -> Unit,
     val onDelete: () -> Unit,
+    val onSetHandedIn: (Boolean) -> Unit,
     val onResolveChangedDue: (useNewDue: Boolean) -> Unit,
     val onOpenUrl: (String) -> Unit
 )
@@ -90,6 +92,18 @@ fun ActivitySheet(
                     { actions.onOpenUrl(activity.url) },
                     Modifier.padding(top = 16.dp).fillMaxWidth(),
                     icon = R.drawable.ic_open
+                )
+            }
+            if (activity.isHandedIn || activity.canHandInAt(now)) {
+                AppButton(
+                    stringResource(if (activity.isHandedIn) R.string.handed_in_unmark else R.string.handed_in_mark),
+                    {
+                        actions.onSetHandedIn(!activity.isHandedIn)
+                        close()
+                    },
+                    Modifier.padding(top = 16.dp).fillMaxWidth(),
+                    ButtonLook.OUTLINE,
+                    if (activity.isHandedIn) R.drawable.ic_remove else R.drawable.ic_check
                 )
             }
             Row(Modifier.padding(top = 16.dp), Arrangement.spacedBy(12.dp)) {
@@ -137,7 +151,15 @@ private fun Details(activity: Activity, look: ActivityLook, today: LocalDate) {
                 colors.text
             )
         },
-        activity.submission?.let {
+        if (activity.isHandedIn) {
+            Triple(
+                stringResource(R.string.activity_submission),
+                stringResource(R.string.submission_by_student),
+                colors.text
+            )
+        } else {
+            null
+        } ?: activity.submission?.let {
             val state = when (it) {
                 Submission.SENT -> R.string.submission_sent
                 Submission.NOT_SENT -> R.string.submission_not_sent

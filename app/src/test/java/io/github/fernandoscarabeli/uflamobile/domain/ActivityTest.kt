@@ -152,6 +152,28 @@ class ActivityTest {
     }
 
     @Test
+    fun `a delivery the student handed in is done until unmarked`() {
+        val later = LocalDateTime.parse("2030-04-01T10:00")
+        fun build(submission: Submission?, handedIn: Set<String>, subject: Subject = subject(emptyList())) =
+            buildActivities(listOf(subject), listOf(delivery.copy(submission = submission)), emptyList(), handedIn)
+                .active.single()
+
+        val late = build(Submission.NOT_SENT, emptySet())
+        assertEquals(true, late.canHandInAt(later))
+
+        val handedIn = build(Submission.NOT_SENT, setOf(late.id))
+        assertEquals(ActivityStage.DONE, handedIn.stageAt(later))
+        assertEquals(false, handedIn.canHandInAt(later))
+
+        val closed = subject(emptyList()).copy(officialGrade = 70.0)
+        val missed = build(Submission.NOT_SENT, emptySet(), closed)
+        assertEquals(true to true, missed.isMissedAt(later) to missed.canHandInAt(later))
+        assertEquals(false, build(Submission.NOT_SENT, setOf(late.id), closed).isMissedAt(later))
+
+        assertEquals("O Campus Virtual confirmou", false, build(Submission.SENT, setOf(late.id)).isHandedIn)
+    }
+
+    @Test
     fun `joins the same work from SIG and Campus Virtual`() {
         val sig = subject(listOf(Assessment("LISTA 1", 20.0), Assessment("Trabalho", 30.0)))
         val sent = delivery.copy(submission = Submission.SENT)

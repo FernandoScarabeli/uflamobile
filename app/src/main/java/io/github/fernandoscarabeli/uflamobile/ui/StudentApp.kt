@@ -127,6 +127,7 @@ class StudentActions(
     /** Sem original, é uma atividade nova. */
     val onSaveActivity: (original: Activity?, edited: Activity) -> Unit,
     val onSetActivityDeleted: (activity: Activity, isDeleted: Boolean) -> Unit,
+    val onSetHandedIn: (activity: Activity, isHandedIn: Boolean) -> Unit,
     val onResolveChangedDue: (activity: Activity, useNewDue: Boolean) -> Unit
 )
 
@@ -164,13 +165,20 @@ fun StudentApp(student: StudentData, update: UpdateState, actions: StudentAction
     var openActivityId by rememberSaveable { mutableStateOf<String?>(null) }
     val openActivity = { activity: Activity ->
         // Sem data, o que falta é pôr a data, então vai direto.
-        val isWaitingForDate = activity.due == null && !activity.isGraded && activity.changedDue == null
+        val isWaitingForDate =
+            activity.due == null && !activity.isGraded && !activity.isHandedIn && activity.changedDue == null
         if (isWaitingForDate) open(ActivityFormRoute(activity.id)) else openActivityId = activity.id
     }
     val setActivityDeleted = { activity: Activity, isDeleted: Boolean ->
         actions.onSetActivityDeleted(activity, isDeleted)
         val message = if (isDeleted) R.string.activity_was_deleted else R.string.activity_was_restored
         showUndo(resources.getString(message, activity.title)) { actions.onSetActivityDeleted(activity, !isDeleted) }
+    }
+
+    val setHandedIn = { activity: Activity, isHandedIn: Boolean ->
+        actions.onSetHandedIn(activity, isHandedIn)
+        val message = if (isHandedIn) R.string.handed_in_marked else R.string.handed_in_unmarked
+        showUndo(resources.getString(message)) { actions.onSetHandedIn(activity, !isHandedIn) }
     }
 
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
@@ -284,6 +292,7 @@ fun StudentApp(student: StudentData, update: UpdateState, actions: StudentAction
         val sheetActions = ActivitySheetActions(
             onEdit = { open(ActivityFormRoute(activity.id)) },
             onDelete = { setActivityDeleted(activity, true) },
+            onSetHandedIn = { setHandedIn(activity, it) },
             onResolveChangedDue = { useNewDue -> actions.onResolveChangedDue(activity, useNewDue) },
             onOpenUrl = openUrl
         )

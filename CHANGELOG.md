@@ -10,6 +10,7 @@ Mudanças relevantes do projeto. O formato segue o [Keep a Changelog](https://ke
 - Leitura de notas, faltas, horário e planos de ensino do SIG, e de entregas e materiais do Campus Virtual.
 - Nas férias, quando o SIG já virou o período e ainda não há matérias, o app mostra o período que fechou.
 - Tela Atividades, com provas e entregas por data, feitas, atrasadas, apagadas e materiais. Dá pra criar, editar, apagar e restaurar.
+- "Já entreguei", pra trabalho enviado por um colega ou entregue em papel.
 - Tela Aulas, com a semana e o andamento da aula de agora.
 - Marcar falta pelo Início ou pela Matéria, com desfazer.
 - Cabeçalho único nas abas, com o mesmo aviso quando um site falha.

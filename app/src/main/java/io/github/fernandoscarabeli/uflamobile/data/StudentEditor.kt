@@ -17,5 +17,7 @@ interface StudentEditor {
     suspend fun restoreActivity(id: String)
 
     /** Responde ao "Mudou": fica com a data nova ou com a que o aluno tinha posto. */
+    suspend fun setHandedIn(id: String, isHandedIn: Boolean)
+
     suspend fun resolveChangedDue(activity: Activity, useNewDue: Boolean)
 }

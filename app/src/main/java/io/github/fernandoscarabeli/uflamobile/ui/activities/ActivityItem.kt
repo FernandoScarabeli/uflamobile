@@ -7,7 +7,7 @@ import io.github.fernandoscarabeli.uflamobile.data.StudentData
 import io.github.fernandoscarabeli.uflamobile.domain.Activity
 import io.github.fernandoscarabeli.uflamobile.domain.ActivityKind
 import io.github.fernandoscarabeli.uflamobile.domain.ActivityStage
-import io.github.fernandoscarabeli.uflamobile.domain.Submission
+import io.github.fernandoscarabeli.uflamobile.domain.isMissedAt
 import io.github.fernandoscarabeli.uflamobile.domain.isNewOn
 import io.github.fernandoscarabeli.uflamobile.domain.stageAt
 import io.github.fernandoscarabeli.uflamobile.ui.asDueDay
@@ -46,7 +46,7 @@ fun ActivityItem(activity: Activity, subjectName: String, now: LocalDateTime, on
     val today = now.toLocalDate()
     val look = activity.lookAt(now)
     val isDone = look == ActivityLook.DONE
-    val isMissed = isDone && activity.grade == null && activity.submission == Submission.NOT_SENT
+    val isMissed = activity.isMissedAt(now)
     ActivityRow(
         title = activity.title,
         subject = subjectName,
@@ -54,7 +54,10 @@ fun ActivityItem(activity: Activity, subjectName: String, now: LocalDateTime, on
         date = activity.due?.date,
         status = when {
             isMissed -> stringResource(R.string.activity_not_sent)
+
             isDone -> activity.grade?.asGrade()
+                ?: if (activity.isHandedIn) stringResource(R.string.activity_handed_in) else null
+
             else -> activity.pendingStatus(look, today)
         },
         onClick = onClick,
