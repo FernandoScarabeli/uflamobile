@@ -22,7 +22,7 @@ App Android não oficial que junta, num lugar só, o que o aluno da UFLA hoje pr
 | **Início** | Aula atual ou próxima, próximas atividades e notas. Botões Atualizar e Sair (com confirmação). |
 | **Notas** | Todas as matérias com pontos e barra. Filtro: todas, ainda não passou, já passou e não lançou. |
 | **Matéria** | Avaliações com peso e nota, e quanto tirar no que falta. |
-| **Faltas** | Faltas do SIG somadas às marcadas pelo aluno, contra o limite. Marcar e desfazer. |
+| **Faltas** | Faltas do SIG junto com as marcadas pelo aluno, sem contar em dobro, contra o limite. Marcar e desfazer. |
 | **Aulas** | Grade da semana com horário e sala. |
 | **Atividades** | "Provas e entregas", por data, e "Materiais", por matéria. Criar, editar, apagar e restaurar. |
 
@@ -33,6 +33,7 @@ O app abre com os últimos dados salvos e atualiza em seguida. O SIG e o Campus 
 - **Aprovação:** média 60. A UFLA arredonda a nota final, então o alvo real é 59,5.
 - **Limite de faltas:** 2 dias por crédito (4 créditos = 8 dias). Os créditos vêm da matriz curricular, nunca do horário.
 - **Faltas do SIG:** vêm em horas-aula. O app conta 2 horas-aula como 1 dia, e hora que sobra conta como dia inteiro.
+- **Falta marcada e lançada:** o SIG só informa o total por avaliação, sem os dias. Até a data da última avaliação lançada, vale o maior número entre o do SIG e o marcado. As marcadas depois somam.
 - **Falta marcada:** no máximo uma por dia em cada matéria.
 - **Provas:** nomes, pesos e datas vêm do PDF do plano de ensino. O app só afirma a data quando o cronograma aponta um único dia. Senão, aparece "Sem data", com sugestões quando houver. A data que o professor digita no SIG entra só como sugestão, porque nem sempre bate com o plano.
 - **Edições do aluno têm prioridade:** item editado ou apagado nunca é sobrescrito. Se o plano mudar, o app mostra "Mudou" e o aluno escolhe a data.

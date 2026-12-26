@@ -19,9 +19,40 @@ class AbsencesTest {
     fun `turns SIG class hours into days and adds the marked ones`() {
         val count = subject(4, 2, 6).absenceCount(setOf(LocalDate.of(2030, 3, 5)))
 
-        assertEquals(AbsenceCount(fromSig = 4, markedByStudent = 1, limit = 8), count)
+        assertEquals(AbsenceCount(fromSig = 4, notInSig = 1, limit = 8), count)
         assertEquals(5, count.total)
         assertEquals(3, count.remaining)
+    }
+
+    private fun day(day: Int) = LocalDate.of(2030, 3, day)
+
+    private fun graded(absentClassHours: Int, day: Int) =
+        Assessment("Prova", 10.0, grade = 80.0, absentClassHours = absentClassHours, sigDate = day(day))
+
+    @Test
+    fun `does not count twice a day that SIG already counted`() {
+        val subject = subject(4).copy(assessments = listOf(graded(absentClassHours = 4, day = 2)))
+
+        val count = subject.absenceCount(setOf(day(1), day(2), day(3)))
+
+        assertEquals(AbsenceCount(fromSig = 2, notInSig = 1, limit = 8), count)
+    }
+
+    @Test
+    fun `keeps the larger number until the last graded assessment`() {
+        val subject = subject(4).copy(assessments = listOf(graded(absentClassHours = 2, day = 10)))
+
+        assertEquals(3, subject.absenceCount(setOf(day(1), day(2), day(3))).total)
+        assertEquals(1, subject.absenceCount(setOf(day(1))).total)
+        assertEquals(1, subject.absenceCount(emptySet()).total)
+    }
+
+    @Test
+    fun `an assessment without a grade does not cover marked days`() {
+        val pending = Assessment("Prova 2", 10.0, sigDate = day(20))
+        val subject = subject(4).copy(assessments = listOf(graded(absentClassHours = 2, day = 2), pending))
+
+        assertEquals(2, subject.absenceCount(setOf(day(1), day(15))).total)
     }
 
     @Test
