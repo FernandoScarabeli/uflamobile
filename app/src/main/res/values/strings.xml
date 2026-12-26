@@ -2,6 +2,30 @@
 <resources>
     <string name="app_name">UFLA mobile</string>
 
+    <string name="login_username">Usuário</string>
+    <string name="login_username_example">nome.sobrenome</string>
+    <string name="login_password">Senha</string>
+    <string name="login_show_password">Mostrar senha</string>
+    <string name="login_hide_password">Esconder senha</string>
+    <string name="login_enter">Entrar</string>
+    <string name="login_entering">Entrando…</string>
+    <string name="login_rejected">Usuário ou senha incorretos</string>
+    <string name="login_not_saved">Senha não foi salva no celular</string>
+    <string name="login_help">É o login da UFLA?</string>
+    <string name="login_help_title">Sim, o mesmo do SIG</string>
+    <string name="login_help_password">Sua senha fica no seu celular</string>
+    <string name="login_help_password_detail">Guardada com criptografia</string>
+    <string name="login_help_server">O app não tem servidor</string>
+    <string name="login_help_server_detail">Ele fala direto com o SIG e o Campus Virtual</string>
+    <string name="login_help_unofficial">App não oficial</string>
+    <string name="login_help_unofficial_detail">Feito por aluno, sem ligação com a UFLA</string>
+    <string name="login_help_close">Entendi</string>
+
+    <string name="session_expired">Sessão expirada</string>
+    <string name="open_sig">Abrir o SIG</string>
+    <string name="sig_offline">Sem conexão com o SIG</string>
+    <string name="sig_unavailable">SIG fora do ar</string>
+
     <string name="tab_home">Início</string>
     <string name="tab_grades">Notas</string>
     <string name="tab_schedule">Aulas</string>

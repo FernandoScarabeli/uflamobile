@@ -29,11 +29,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -59,6 +61,8 @@ fun AppTextField(
     visibility: TextVisibility = TextVisibility.PLAIN,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     onKeyboardAction: KeyboardActionHandler? = null,
+    /** O que o campo guarda, pro gerenciador de senhas do aluno reconhecer. */
+    autofillType: ContentType? = null,
     trailing: @Composable (() -> Unit)? = null
 ) {
     val colors = AppTheme.colors
@@ -79,6 +83,7 @@ fun AppTextField(
         Text(label, Modifier.clearAndSetSemantics {}, colors.text, style = AppType.labelField)
         val fieldModifier = Modifier.fillMaxWidth().semantics {
             contentDescription = label
+            if (autofillType != null) contentType = autofillType
             if (errorMessage != null) error(errorMessage)
         }
         val textStyle = AppType.bodyLarge.copy(color = colors.text)

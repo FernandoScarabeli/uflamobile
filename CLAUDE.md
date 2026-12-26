@@ -7,7 +7,7 @@ App Android não oficial que junta o SIG e o Campus Virtual da UFLA. Escopo, reg
 ```sh
 ./gradlew assembleDebug        # compila o APK de debug
 ./gradlew testDebugUnitTest    # testes, sem celular
-./gradlew recordRoborazziDebug # imagens dos componentes em app/build/component-images
+./gradlew recordRoborazziDebug # imagens em app/build/component-images e app/build/screen-images
 ./gradlew lintDebug            # Android Lint
 ./gradlew spotlessApply        # formata
 ./gradlew spotlessCheck        # confere a formatação

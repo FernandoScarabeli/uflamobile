@@ -17,6 +17,8 @@ import kotlinx.serialization.UseSerializers
 @Serializable
 data class Snapshot(
     val username: String? = null,
+    /** O SIG recusou a senha salva, e o aluno precisa entrar de novo. */
+    val isSessionExpired: Boolean = false,
     val subjects: List<Subject> = emptyList(),
     val classes: List<ClassSession> = emptyList(),
     val deliveries: List<Delivery> = emptyList(),

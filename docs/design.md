@@ -45,7 +45,7 @@ Pouco texto, sem frase explicativa nem tom de conversa. As frases são um conjun
 | Atualização | "Atualizado {hh:mm}" · "Atualizando…" |
 | Conexão | "Sem conexão com o {SIG ou Campus Virtual}" · "SIG fora do ar" · "Tentar de novo" |
 | Sessão | "Sessão expirada" · "Abrir o SIG" |
-| Login | "Entrar" · "Entrando…" · "Usuário ou senha incorretos" |
+| Login | "Entrar" · "Entrando…" · "Usuário ou senha incorretos" · "Senha não foi salva no celular" |
 | Faltas | "Falta marcada" · "Desfazer" |
 
 Nas listas de matérias aparecem só nome, pontos e barra. "Tirar {x} no {atividade}" só existe no destaque da tela Matéria.

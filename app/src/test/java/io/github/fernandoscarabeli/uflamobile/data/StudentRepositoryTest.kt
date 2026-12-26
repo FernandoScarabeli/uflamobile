@@ -164,9 +164,15 @@ class StudentRepositoryTest {
         assertNotNull(repository.student.first())
 
         site.overrides["POST index.php"] = site.page("login")
+        assertNull(repository.expiredUsername.first())
         assertEquals(SourceError.REJECTED, repository.refresh().sigError)
         assertNull(repository.student.first())
         assertNull(credentials.read())
+        assertEquals(FakeSite.USERNAME, repository.expiredUsername.first())
+
+        site.overrides.clear()
+        repository.enter()
+        assertNull(repository.expiredUsername.first())
     }
 
     @Test
@@ -180,6 +186,7 @@ class StudentRepositoryTest {
 
         repository.signOut()
         assertNull(repository.student.first())
+        assertNull(repository.expiredUsername.first())
         assertNull(credentials.read())
         val snapshotFile = folder.root.resolve("snapshot.json").readText()
         assertTrue(snapshotFile, "ABC123" !in snapshotFile && FakeSite.USERNAME !in snapshotFile)

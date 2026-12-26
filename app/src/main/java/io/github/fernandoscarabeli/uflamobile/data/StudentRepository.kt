@@ -35,6 +35,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -93,6 +94,11 @@ class StudentRepository(
             )
         }
 
+    /** Usuário que precisa digitar a senha de novo, ou nulo. */
+    val expiredUsername: Flow<String?> = combine(credentials.username, snapshots.data) { username, saved ->
+        saved.username.takeIf { username == null && saved.isSessionExpired }
+    }.distinctUntilChanged()
+
     /** Confere o login no SIG e guarda a senha só se ele aceitar. Nulo é sucesso. */
     suspend fun signIn(username: String, password: String): SourceError? {
         // O login é a parte do e-mail antes do "@", e muita gente digita o e-mail inteiro.
@@ -100,7 +106,9 @@ class StudentRepository(
         return errorOf {
             newSigClient().signIn(normalized, password)
             sessionLock.withLock {
-                snapshots.updateData { if (it.username == normalized) it else Snapshot(normalized) }
+                snapshots.updateData {
+                    if (it.username == normalized) it.copy(isSessionExpired = false) else Snapshot(normalized)
+                }
                 credentials.save(Credentials(normalized, password))
             }
         }
@@ -118,7 +126,7 @@ class StudentRepository(
      * bloquear a conta.
      */
     suspend fun refresh(): RefreshResult = refreshLock.withLock {
-        val login = sessionLock.withLock { credentials.read() ?: credentials.clear().let { null } }
+        val login = sessionLock.withLock { credentials.read() ?: expireSession().let { null } }
             ?: return RefreshResult(SourceError.REJECTED, null)
         coroutineScope {
             val sig = async { errorOf { refreshSig(login) } }
@@ -126,10 +134,15 @@ class StudentRepository(
             val sigError = sig.await()
             val result = RefreshResult(sigError, moodle.await())
             if (sigError == SourceError.REJECTED) {
-                sessionLock.withLock { if (credentials.username.first() == login.username) credentials.clear() }
+                sessionLock.withLock { if (credentials.username.first() == login.username) expireSession() }
             }
             result
         }
+    }
+
+    private suspend fun expireSession() {
+        snapshots.updateData { it.copy(isSessionExpired = true) }
+        credentials.clear()
     }
 
     suspend fun markAbsence(enrollmentId: String, day: LocalDate) = change { it.markAbsence(enrollmentId, day) }
