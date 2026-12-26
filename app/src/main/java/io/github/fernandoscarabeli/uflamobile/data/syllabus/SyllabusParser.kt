@@ -3,7 +3,7 @@ package io.github.fernandoscarabeli.uflamobile.data.syllabus
 import io.github.fernandoscarabeli.uflamobile.domain.MakeUpExam
 import io.github.fernandoscarabeli.uflamobile.domain.Syllabus
 import io.github.fernandoscarabeli.uflamobile.domain.SyllabusAssessment
-import java.text.Normalizer
+import io.github.fernandoscarabeli.uflamobile.domain.normalizedWords
 import java.time.DateTimeException
 import java.time.LocalDate
 
@@ -140,12 +140,7 @@ object SyllabusParser {
     private fun withoutParentheses(text: String) = text.replace(PARENTHESES, " ")
 
     /** Palavras sem acento, em minúsculas e com número romano trocado: "PROVA II" e "Prova 2" ficam iguais. */
-    private fun words(text: String): List<String> = Normalizer.normalize(text, Normalizer.Form.NFD)
-        .replace(ACCENTS, "")
-        .lowercase()
-        .split(NOT_ALPHANUMERIC)
-        .filter { it.isNotEmpty() }
-        .map { ROMAN_NUMERALS[it] ?: it }
+    private fun words(text: String): List<String> = text.normalizedWords().map { ROMAN_NUMERALS[it] ?: it }
 
     private fun keywords(text: String): Set<String> = words(text)
         .filterNot { it.isNumber() || it in STOP_WORDS }
@@ -170,8 +165,6 @@ object SyllabusParser {
     private val SCHEDULE_ROW = Regex("\\d+ (\\d{2})/(\\d{2})/(\\d{4}) ?(.*)")
     private val DEADLINE = Regex("(?i)\\bat[ée]\\s+(\\d{1,2})/(\\d{1,2})")
     private val PARENTHESES = Regex("\\([^)]*\\)?")
-    private val ACCENTS = Regex("\\p{Mn}+")
-    private val NOT_ALPHANUMERIC = Regex("[^a-z0-9]+")
     private val ROMAN_NUMERALS = mapOf("i" to "1", "ii" to "2", "iii" to "3", "iv" to "4", "v" to "5", "vi" to "6")
     private val STOP_WORDS = setOf("a", "o", "e", "de", "do", "da", "dos", "das", "em", "no", "na", "para")
     private val EXAM_WORDS = setOf("prova", "avaliacao", "exame")

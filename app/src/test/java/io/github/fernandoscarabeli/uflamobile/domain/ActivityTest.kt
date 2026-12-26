@@ -1,0 +1,154 @@
+package io.github.fernandoscarabeli.uflamobile.domain
+
+import java.time.LocalDate
+import java.time.LocalTime
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class ActivityTest {
+    private fun date(month: Int, day: Int) = LocalDate.of(2030, month, day)
+
+    private fun due(month: Int, day: Int) = DueDate(date(month, day))
+
+    private fun subject(assessments: List<Assessment>, planned: List<SyllabusAssessment> = emptyList()) = Subject(
+        enrollmentId = "77",
+        code = "ABC123",
+        name = "Matéria",
+        classGroup = "10A",
+        assessments = assessments,
+        syllabus = Syllabus(planned, emptyList())
+    )
+
+    private fun exam(examDate: LocalDate?) = subject(
+        listOf(Assessment("Prova 1", 50.0)),
+        listOf(SyllabusAssessment("Prova 1", 50.0, examDate, emptyList()))
+    )
+
+    private val delivery = Delivery(
+        id = 9,
+        title = "Lista 1",
+        subjectCode = "ABC123",
+        due = DueDate(date(3, 10), LocalTime.of(23, 59)),
+        url = "https://exemplo.test/9"
+    )
+
+    private val savedExam = SavedActivity(
+        id = "sig:77:Prova 1",
+        kind = ActivityKind.EXAM,
+        title = "Prova de cálculo",
+        subjectCode = "ABC123",
+        due = due(3, 15),
+        sourceDue = due(3, 12)
+    )
+
+    @Test
+    fun `joins exams and deliveries by date, undated last`() {
+        val subject = subject(
+            listOf(Assessment("Prova 1", 40.0), Assessment("Trabalho", 30.0), Assessment("P2", 30.0)),
+            listOf(
+                SyllabusAssessment("PROVA 1", 40.0, date(3, 12), emptyList()),
+                SyllabusAssessment("P2", 30.0, date(3, 1), emptyList())
+            )
+        )
+
+        val active = buildActivities(listOf(subject), listOf(delivery), emptyList()).active
+
+        assertEquals(listOf("P2", "Lista 1", "Prova 1", "Trabalho"), active.map { it.title })
+        assertEquals(
+            listOf(ActivityKind.EXAM, ActivityKind.DELIVERY, ActivityKind.EXAM, ActivityKind.DELIVERY),
+            active.map { it.kind }
+        )
+        assertNull(active.last().due)
+    }
+
+    @Test
+    fun `the SIG date is only a suggestion`() {
+        val assessments = listOf(Assessment("Trabalho", 50.0, sigDate = date(4, 1)))
+        val planned = SyllabusAssessment("Trabalho", 50.0, null, listOf(date(4, 3)))
+
+        val undated = buildActivities(listOf(subject(assessments, listOf(planned))), emptyList(), emptyList())
+        val dated = buildActivities(
+            listOf(subject(assessments, listOf(planned.copy(date = date(4, 3), suggestedDates = emptyList())))),
+            emptyList(),
+            emptyList()
+        )
+
+        assertNull(undated.active.single().due)
+        assertEquals(listOf(date(4, 1), date(4, 3)), undated.active.single().suggestedDates)
+        assertEquals(due(4, 3), dated.active.single().due)
+        assertEquals(emptyList<LocalDate>(), dated.active.single().suggestedDates)
+    }
+
+    @Test
+    fun `uses the syllabus while SIG has no assessments`() {
+        val subject = subject(emptyList(), listOf(SyllabusAssessment("Prova 1", 100.0, date(3, 12), emptyList())))
+
+        assertEquals("sig:77:Prova 1", buildActivities(listOf(subject), emptyList(), emptyList()).active.single().id)
+    }
+
+    @Test
+    fun `hides what was already graded, even if edited`() {
+        val graded = subject(listOf(Assessment("Prova 1", 50.0, grade = 0.0)))
+
+        assertEquals(
+            ActivityList(emptyList(), emptyList()),
+            buildActivities(listOf(graded), emptyList(), listOf(savedExam))
+        )
+    }
+
+    @Test
+    fun `keeps the student's edit and warns when the source date changes`() {
+        val same = buildActivities(listOf(exam(date(3, 12))), emptyList(), listOf(savedExam)).active.single()
+        val changed = buildActivities(listOf(exam(date(3, 19))), emptyList(), listOf(savedExam)).active.single()
+
+        assertEquals("Prova de cálculo", same.title)
+        assertEquals(due(3, 15), same.due)
+        assertNull(same.changedDue)
+        assertEquals(due(3, 15), changed.due)
+        assertEquals(due(3, 19), changed.changedDue)
+    }
+
+    @Test
+    fun `does not warn when the new date is the one the student chose`() {
+        val activity = buildActivities(listOf(exam(date(3, 15))), emptyList(), listOf(savedExam)).active.single()
+
+        assertNull(activity.changedDue)
+    }
+
+    @Test
+    fun `keeps edits and own activities that are not in the sources`() {
+        val own = savedExam.copy(id = "own:1", title = "Estudar", sourceDue = null)
+
+        val active = buildActivities(emptyList(), emptyList(), listOf(savedExam, own)).active
+
+        assertEquals(setOf("Prova de cálculo", "Estudar"), active.mapTo(mutableSetOf()) { it.title })
+    }
+
+    @Test
+    fun `a deleted item stays deleted after an update`() {
+        val deleted = savedExam.copy(isEdited = false, isDeleted = true)
+
+        val list = buildActivities(listOf(exam(date(3, 19))), emptyList(), listOf(deleted))
+
+        assertEquals(emptyList<Activity>(), list.active)
+        assertEquals("Prova 1", list.deleted.single().title)
+        assertEquals(due(3, 19), list.deleted.single().due)
+    }
+
+    @Test
+    fun `gives different ids to assessments with the same name`() {
+        val subject = subject(listOf(Assessment("Lista", 10.0), Assessment("Lista", 10.0)))
+
+        assertEquals(
+            setOf("sig:77:Lista", "sig:77:Lista#2"),
+            buildActivities(listOf(subject), emptyList(), emptyList()).active.mapTo(mutableSetOf()) { it.id }
+        )
+    }
+
+    @Test
+    fun `finds the subject code inside a longer text`() {
+        assertEquals("ABC123", findSubjectCode("2030/1 - ABC123 - Matéria (10A)"))
+        assertNull(findSubjectCode("Sala dos calouros"))
+    }
+}

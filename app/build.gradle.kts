@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -43,8 +44,8 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all { test ->
-            // Sem isso, o Gradle reaproveita o resultado antigo quando os planos reais mudam.
-            System.getenv("SYLLABUS_DIR")?.let { test.inputs.dir(it) }
+            // Sem isso, o Gradle reaproveita o resultado antigo quando os arquivos reais mudam.
+            listOf("SYLLABUS_DIR", "SIG_PAGES_DIR").mapNotNull(System::getenv).forEach { test.inputs.dir(it) }
         }
     }
 }
@@ -53,6 +54,11 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.datastore)
+    implementation(libs.jsoup)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.okhttp)
+    implementation(libs.okhttp.coroutines)
     implementation(libs.pdfbox.android) {
         // Só serve pra PDF protegido por certificado, e a versão que vem junto é antiga e insegura.
         exclude(group = "org.bouncycastle")
@@ -61,5 +67,7 @@ dependencies {
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.robolectric)
 }
