@@ -1,0 +1,79 @@
+# Design
+
+A direção é "placa de campus": as placas verdes de sinalização da universidade, com fonte Overpass e ícones Solar (outline).
+
+## Cores
+
+| Papel | Claro | Escuro |
+|---|---|---|
+| Fundo | `#F3F3F0` | `#1C1C1D` |
+| Card | `#FFFFFF` | `#262627` |
+| Borda | `#E2E3DE` | `#343436` |
+| Barra de navegação | – | `#222223` |
+| Texto | `#121412` | `#EDEDED` |
+| Texto secundário | `#5C605B` | `#A6A6A8` |
+| Placa | `#0B6640` | `#11724A` |
+| Destaque (texto e ícone) | `#0B6640` | `#7FD9A8` |
+| Pílula | `#D6EADD` | `#2B3F34` |
+| Atenção | `#9A5300` (barra `#C26A00`) | `#F0B35A` |
+| Erro | `#B3261E` | – |
+
+O modo escuro é cinza neutro, nunca quase preto nem esverdeado. Os dois valores com "–" ainda não foram definidos.
+
+## Movimento
+
+- Curva: `cubic-bezier(0.23, 1, 0.32, 1)`.
+- Interface abaixo de 300 ms. Toque: escala 0,97 em 160 ms.
+- A barra de nota enche em cerca de 450 ms.
+- Com "remover animações" ligado, nada se move.
+
+## Acessibilidade
+
+- Alvo de toque com 48 dp ou mais e texto em `sp`.
+- Botões com ícone e texto.
+- Cor nunca é o único sinal.
+
+## Textos
+
+Pouco texto, sem frase explicativa nem tom de conversa. As frases são um conjunto fixo, só os valores mudam.
+
+| Onde | Frases |
+|---|---|
+| Prazos | "Hoje {hh:mm}" · "Amanhã {hh:mm}" · "{Dia} {dd/mm} {hh:mm}" |
+| Aulas | "Agora" · "Acaba em {n} min" · "Em {n} min" · "Online" |
+| Atualização | "Atualizado {hh:mm}" · "Atualizando…" |
+| Conexão | "Sem conexão com o {SIG ou Campus Virtual}" · "SIG fora do ar" · "Tentar de novo" |
+| Sessão | "Sessão expirada" · "Abrir o SIG" |
+| Login | "Entrar" · "Entrando…" · "Usuário ou senha incorretos" |
+| Faltas | "Falta marcada" · "Desfazer" |
+
+Nas listas de matérias aparecem só nome, pontos e barra. "Tirar {x} no {atividade}" só existe no destaque da tela Matéria.
+
+## Telas
+
+### Login
+
+- Foto do campus com um painel embaixo e o logo "UFLA mobile". Sem título, slogan nem filtro escuro sobre a foto.
+- Campos Usuário e Senha. O usuário é a parte do e-mail antes do `@`.
+- "É o login da UFLA?" abre um painel curto:
+  - "Sim, o mesmo do SIG"
+  - "Sua senha fica no seu celular / Guardada com criptografia"
+  - "O app não tem servidor / Ele fala direto com o SIG e o Campus Virtual"
+  - "App não oficial / Feito por aluno, sem ligação com a UFLA"
+  - Botão "Entendi"
+
+### Início
+
+Sair fica ao lado de Atualizar, por isso pede confirmação. Sem avatar.
+
+### Atividades
+
+- Dois segmentos: "Provas e entregas" (lista única por data) e "Materiais" (novos e por matéria).
+- Placa de data: verde é prova, clara é entrega, laranja é hoje ou amanhã, tracejada é sem data.
+- Item sem data mostra "Sem data" e sugestões.
+- Se o plano mudar uma data que o aluno editou, aparece "Mudou", com "Usar {data}" e "Manter {data}".
+- Apagados vão pra "Apagadas", com "Restaurar". Logo após apagar, aparece "Desfazer".
+
+## Teste do Cafezinho
+
+Toda tela precisa ser usável por alguém de primeira, sem explicação. Antes de entregar, avalie clareza, navegação, hierarquia, retorno (feito, carregando, erro), consistência, prevenção de erros e autonomia. Não presuma que a pessoa conhece jargão, como "ANP", "A3" ou arredondamento. Liste os problemas com gravidade, justificativa, solução e prioridade.
