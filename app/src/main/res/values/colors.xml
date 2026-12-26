@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="sign_green">#0B6640</color>
+    <!-- Igual ao fundo do tema, pra não piscar outra cor enquanto o app abre. -->
+    <color name="window_background">#F3F3F0</color>
 </resources>
