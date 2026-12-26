@@ -51,10 +51,10 @@ import io.github.fernandoscarabeli.uflamobile.ui.capitalized
 import io.github.fernandoscarabeli.uflamobile.ui.components.AppButton
 import io.github.fernandoscarabeli.uflamobile.ui.components.AppSheet
 import io.github.fernandoscarabeli.uflamobile.ui.components.AppTextField
-import io.github.fernandoscarabeli.uflamobile.ui.components.BackButton
 import io.github.fernandoscarabeli.uflamobile.ui.components.ButtonLook
 import io.github.fernandoscarabeli.uflamobile.ui.components.ChoiceCard
 import io.github.fernandoscarabeli.uflamobile.ui.components.DayDialog
+import io.github.fernandoscarabeli.uflamobile.ui.components.DetailHeader
 import io.github.fernandoscarabeli.uflamobile.ui.components.PickerField
 import io.github.fernandoscarabeli.uflamobile.ui.components.ScreenColumn
 import io.github.fernandoscarabeli.uflamobile.ui.components.SegmentedSelector
@@ -116,13 +116,7 @@ fun ActivityFormScreen(
 
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         ScreenColumn(Modifier.weight(1f)) {
-            BackButton(onBack)
-            Text(
-                activity?.title ?: stringResource(R.string.activity_add),
-                Modifier.padding(top = 20.dp).semantics { heading() },
-                AppTheme.colors.text,
-                style = AppType.titleLarge
-            )
+            DetailHeader(activity?.title ?: stringResource(R.string.activity_add), onBack)
             Column(Modifier.padding(top = 20.dp), Arrangement.spacedBy(16.dp)) {
                 SegmentedSelector(
                     listOf(stringResource(R.string.kind_exam), stringResource(R.string.kind_delivery)),

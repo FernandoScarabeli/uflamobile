@@ -116,7 +116,8 @@ class ActivitiesScreenTest {
     fun `says which site failed`() {
         show("failed", update = UpdateState(moodleError = SourceError.UNAVAILABLE))
 
-        click("Campus Virtual fora do ar")
+        composeRule.onNodeWithText("Campus Virtual fora do ar").assertExists()
+        click("Tentar de novo")
         assertEquals(listOf("atualizar"), events)
     }
 

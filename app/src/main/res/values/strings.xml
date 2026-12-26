@@ -40,7 +40,6 @@
     <string name="home_see_all">Ver todas</string>
     <string name="home_no_activities">Nada com data marcada</string>
     <string name="home_no_subjects">Nenhuma matéria neste período</string>
-    <string name="home_data_from">Dados de %1$s</string>
 
     <string name="sign_out">Sair</string>
     <string name="sign_out_title">Sair do app?</string>

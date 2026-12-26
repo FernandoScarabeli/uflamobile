@@ -15,6 +15,7 @@ import io.github.fernandoscarabeli.uflamobile.data.StudentData
 import io.github.fernandoscarabeli.uflamobile.domain.GradeGroup
 import io.github.fernandoscarabeli.uflamobile.domain.hasNewGrade
 import io.github.fernandoscarabeli.uflamobile.domain.inGroup
+import io.github.fernandoscarabeli.uflamobile.ui.TabHeader
 import io.github.fernandoscarabeli.uflamobile.ui.UpdateState
 import io.github.fernandoscarabeli.uflamobile.ui.components.EmptyCard
 import io.github.fernandoscarabeli.uflamobile.ui.components.ListCard
@@ -23,8 +24,6 @@ import io.github.fernandoscarabeli.uflamobile.ui.components.SectionTitle
 import io.github.fernandoscarabeli.uflamobile.ui.components.SegmentedSelector
 import io.github.fernandoscarabeli.uflamobile.ui.components.SkeletonRow
 import io.github.fernandoscarabeli.uflamobile.ui.components.SubjectRow
-import io.github.fernandoscarabeli.uflamobile.ui.components.TabHeader
-import io.github.fernandoscarabeli.uflamobile.ui.sigStatus
 import java.time.LocalDate
 
 private enum class GradeFilter(@param:StringRes val label: Int, val groups: List<GradeGroup>) {
@@ -55,9 +54,11 @@ fun GradesScreen(
     ScreenColumn {
         TabHeader(
             stringResource(R.string.tab_grades),
-            update.sigStatus(student.sigUpdatedAt, today),
+            student,
+            update,
+            today,
             onRefresh,
-            isUpdating = update.isUpdating
+            usesMoodle = false
         )
         when {
             student.subjects.isNotEmpty() -> {
@@ -71,9 +72,9 @@ fun GradesScreen(
             }
 
             student.sigUpdatedAt != null ->
-                EmptyCard(stringResource(R.string.home_no_subjects), Modifier.padding(top = 24.dp))
+                EmptyCard(stringResource(R.string.home_no_subjects), Modifier.padding(top = 20.dp))
 
-            update.sigError == null -> ListCard(List(6) { it }, Modifier.padding(top = 24.dp)) { SkeletonRow() }
+            update.sigError == null -> ListCard(List(6) { it }, Modifier.padding(top = 20.dp)) { SkeletonRow() }
         }
     }
 }

@@ -43,18 +43,25 @@ Pouco texto, sem frase explicativa nem tom de conversa. As frases são um conjun
 | Prazos | "Hoje {hh:mm}" · "Amanhã {hh:mm}" · "{Dia} {dd/mm} {hh:mm}" |
 | Aulas | "Agora" · "Acaba em {n} min" · "Em {n} min" · "Em {n} dias" · "Online" |
 | Atualização | "Atualizado {hh:mm}" · "Atualizando…" |
-| Conexão | "Sem conexão com o {SIG ou Campus Virtual}" · "{SIG ou Campus Virtual} fora do ar" · "Não deu pra ler tudo no {SIG ou Campus Virtual}" · "Campus Virtual recusou o login" · "Dados de {hh:mm}" · "Tentar de novo" |
+| Conexão | "Sem conexão com o {SIG ou Campus Virtual}" · "{SIG ou Campus Virtual} fora do ar" · "Não deu pra ler tudo no {SIG ou Campus Virtual}" · "Campus Virtual recusou o login" · "Tentar de novo" |
 | Sessão | "Sessão expirada" · "Abrir o SIG" |
 | Login | "Entrar" · "Entrando…" · "Usuário ou senha incorretos" · "Senha não foi salva no celular" |
 | Faltas | "Falta marcada em {dd/mm}" · "Falta desmarcada em {dd/mm}" · "Desfazer" |
 
 Nas listas de matérias aparecem só nome, pontos e barra. "Tirar {x} em {atividade}" só existe no destaque da tela Matéria.
 
+## Cabeçalho
+
+- As quatro abas usam o mesmo: "Atualizado {hh:mm}", o título e o botão Atualizar. Nada mais entra ali, só o Sair no Início.
+- Se um site falhar, o aviso é um cartão logo abaixo, igual em todas. O título não muda de lugar.
+- Tela aberta a partir de outra tem Voltar e o título embaixo.
+- O conteúdo começa 20 dp abaixo do cabeçalho.
+
 ## Telas
 
 ### Login
 
-- Campus desenhado em faixas (serra, avenida, ipês e pavilhões, no traço do letreiro) com um painel embaixo e o letreiro "UFLA mobile". Sem título nem slogan. O desenho é igual no claro e no escuro.
+- Campus desenhado em faixas (serra, caixa d'água, pavilhões, ipês e estrada, no traço do letreiro) com um painel embaixo e o letreiro "UFLA mobile". Sem título nem slogan. O desenho é igual no claro e no escuro.
 - Campos Usuário e Senha. O usuário é a parte do e-mail antes do `@`.
 - "É o login da UFLA?" abre um painel curto:
   - "Sim, o mesmo do SIG"

@@ -33,11 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -47,11 +43,11 @@ import io.github.fernandoscarabeli.uflamobile.data.StudentData
 import io.github.fernandoscarabeli.uflamobile.domain.Activity
 import io.github.fernandoscarabeli.uflamobile.domain.UpcomingClass
 import io.github.fernandoscarabeli.uflamobile.domain.hasNewGrade
+import io.github.fernandoscarabeli.uflamobile.ui.TabHeader
 import io.github.fernandoscarabeli.uflamobile.ui.UpdateState
 import io.github.fernandoscarabeli.uflamobile.ui.activities.UpcomingActivityItem
 import io.github.fernandoscarabeli.uflamobile.ui.activities.subjectNameOf
 import io.github.fernandoscarabeli.uflamobile.ui.asHour
-import io.github.fernandoscarabeli.uflamobile.ui.asUpdateTime
 import io.github.fernandoscarabeli.uflamobile.ui.capitalized
 import io.github.fernandoscarabeli.uflamobile.ui.components.EmptyCard
 import io.github.fernandoscarabeli.uflamobile.ui.components.ListCard
@@ -67,8 +63,6 @@ import io.github.fernandoscarabeli.uflamobile.ui.shortWeekday
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
 import io.github.fernandoscarabeli.uflamobile.ui.theme.pressScale
-import io.github.fernandoscarabeli.uflamobile.ui.toLocal
-import io.github.fernandoscarabeli.uflamobile.ui.updateProblems
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
@@ -91,8 +85,16 @@ class HomeActions(
 fun HomeScreen(student: StudentData, update: UpdateState, now: LocalDateTime, actions: HomeActions) {
     var isSigningOut by rememberSaveable { mutableStateOf(false) }
     ScreenColumn {
-        Header(student, update, now, actions.onRefresh, onSignOut = { isSigningOut = true })
-        UpdateProblem(student, update, now.toLocalDate(), actions.onRefresh)
+        TabHeader(
+            firstNameOf(student.username)?.let { stringResource(R.string.home_greeting, it) }
+                ?: stringResource(R.string.home_greeting_no_name),
+            student,
+            update,
+            now.toLocalDate(),
+            actions.onRefresh
+        ) {
+            RoundIconButton(R.drawable.ic_sign_out, stringResource(R.string.sign_out), { isSigningOut = true })
+        }
         if (student.sigUpdatedAt == null && update.sigError == null) {
             Skeleton()
         } else {
@@ -111,99 +113,6 @@ fun HomeScreen(student: StudentData, update: UpdateState, now: LocalDateTime, ac
 }
 
 @Composable
-private fun Header(
-    student: StudentData,
-    update: UpdateState,
-    now: LocalDateTime,
-    onRefresh: () -> Unit,
-    onSignOut: () -> Unit
-) {
-    val colors = AppTheme.colors
-    val today = now.toLocalDate()
-    val status = if (update.isUpdating) {
-        stringResource(R.string.updating)
-    } else {
-        student.sigUpdatedAt?.let { stringResource(R.string.updated_at, it.toLocal().asUpdateTime(today)) }
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
-            if (status != null) {
-                Text(
-                    status,
-                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    colors.secondaryText,
-                    style = AppType.label
-                )
-            }
-            Text(
-                firstNameOf(student.username)?.let { stringResource(R.string.home_greeting, it) }
-                    ?: stringResource(R.string.home_greeting_no_name),
-                Modifier.semantics { heading() },
-                colors.text,
-                style = AppType.titleLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        RoundIconButton(
-            R.drawable.ic_refresh,
-            stringResource(R.string.home_refresh),
-            onRefresh,
-            isEnabled = !update.isUpdating
-        )
-        RoundIconButton(R.drawable.ic_sign_out, stringResource(R.string.sign_out), onSignOut)
-    }
-}
-
-@Composable
-private fun UpdateProblem(student: StudentData, update: UpdateState, today: LocalDate, onRetry: () -> Unit) {
-    val messages = updateProblems(update.sigError, update.moodleError)
-    if (messages.isEmpty()) return
-    val colors = AppTheme.colors
-    val dataFrom = if (update.sigError != null) student.sigUpdatedAt else student.moodleUpdatedAt
-    Column(
-        Modifier
-            .padding(top = 24.dp)
-            .fillMaxWidth()
-            .background(colors.errorBackground, RoundedCornerShape(16.dp))
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Row(
-            Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Icon(painterResource(R.drawable.ic_alert), null, Modifier.size(22.dp), colors.error)
-            Column(Modifier.padding(top = 2.dp), Arrangement.spacedBy(3.dp)) {
-                messages.forEach { Text(stringResource(it), color = colors.text, style = AppType.bodyStrong) }
-                if (dataFrom != null) {
-                    val time = dataFrom.toLocal().asUpdateTime(today)
-                    Text(stringResource(R.string.home_data_from, time), color = colors.text, style = AppType.label)
-                }
-            }
-        }
-        Row(
-            Modifier
-                .clip(RoundedCornerShape(12.dp))
-                .background(colors.surface)
-                .clickable(role = Role.Button, onClick = onRetry)
-                .heightIn(min = 48.dp)
-                .padding(start = 12.dp, end = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(painterResource(R.drawable.ic_refresh), null, Modifier.size(18.dp), colors.text)
-            Text(
-                stringResource(R.string.retry),
-                Modifier.padding(top = 2.dp),
-                colors.text,
-                style = AppType.labelField
-            )
-        }
-    }
-}
-
-@Composable
 private fun ColumnScope.Content(student: StudentData, now: LocalDateTime, actions: HomeActions) {
     val summary = remember(student, now) { student.homeSummary(now) }
     if (summary.nextClass != null) {
@@ -214,7 +123,7 @@ private fun ColumnScope.Content(student: StudentData, now: LocalDateTime, action
     Shortcuts(actions)
 
     if (student.sigUpdatedAt != null && student.subjects.isEmpty()) {
-        EmptyCard(stringResource(R.string.home_no_subjects), Modifier.padding(top = 24.dp))
+        EmptyCard(stringResource(R.string.home_no_subjects), Modifier.padding(top = 20.dp))
     }
     if (summary.openSubjects.isNotEmpty()) {
         SectionTitle(
@@ -253,7 +162,7 @@ private fun ClassSign(next: UpcomingClass, now: LocalDateTime, onClick: () -> Un
     val interactionSource = remember { MutableInteractionSource() }
     Column(
         Modifier
-            .padding(top = 24.dp)
+            .padding(top = 20.dp)
             .pressScale(interactionSource)
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
@@ -332,7 +241,7 @@ private fun UpcomingClass.timeLeft(now: LocalDateTime): String {
 @Composable
 private fun Shortcuts(actions: HomeActions) {
     FlowRow(
-        Modifier.padding(top = 24.dp).fillMaxWidth(),
+        Modifier.padding(top = 20.dp).fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
         maxItemsInEachRow = if (isLargeText()) 2 else 4
@@ -378,7 +287,7 @@ private fun Shortcut(@DrawableRes icon: Int, label: String, onClick: () -> Unit,
 private fun Skeleton() {
     Box(
         Modifier
-            .padding(top = 24.dp)
+            .padding(top = 20.dp)
             .fillMaxWidth()
             .heightIn(min = 200.dp)
             .background(AppTheme.colors.skeleton, RoundedCornerShape(20.dp))

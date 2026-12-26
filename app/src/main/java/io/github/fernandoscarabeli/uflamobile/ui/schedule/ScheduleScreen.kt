@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import io.github.fernandoscarabeli.uflamobile.R
 import io.github.fernandoscarabeli.uflamobile.data.StudentData
 import io.github.fernandoscarabeli.uflamobile.domain.ClassSession
+import io.github.fernandoscarabeli.uflamobile.ui.TabHeader
 import io.github.fernandoscarabeli.uflamobile.ui.UpdateState
 import io.github.fernandoscarabeli.uflamobile.ui.asDayMonth
 import io.github.fernandoscarabeli.uflamobile.ui.asHour
@@ -41,14 +42,11 @@ import io.github.fernandoscarabeli.uflamobile.ui.components.ClassMoment
 import io.github.fernandoscarabeli.uflamobile.ui.components.DayClasses
 import io.github.fernandoscarabeli.uflamobile.ui.components.EmptyCard
 import io.github.fernandoscarabeli.uflamobile.ui.components.ListCard
-import io.github.fernandoscarabeli.uflamobile.ui.components.RefreshState
-import io.github.fernandoscarabeli.uflamobile.ui.components.RefreshStatus
-import io.github.fernandoscarabeli.uflamobile.ui.components.RoundIconButton
 import io.github.fernandoscarabeli.uflamobile.ui.components.ScreenColumn
+import io.github.fernandoscarabeli.uflamobile.ui.components.SectionHeader
 import io.github.fernandoscarabeli.uflamobile.ui.components.SkeletonRow
 import io.github.fernandoscarabeli.uflamobile.ui.components.WeekDay
 import io.github.fernandoscarabeli.uflamobile.ui.longWeekday
-import io.github.fernandoscarabeli.uflamobile.ui.sigStatus
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
 import java.time.DayOfWeek
@@ -72,33 +70,9 @@ fun ScheduleScreen(
     val day = selectedDay ?: today
     val monday = day.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
     val classesByDay = student.classes.groupBy { it.dayOfWeek }
-    val status = update.sigStatus(student.sigUpdatedAt, today)
 
     ScreenColumn {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
-                // O horário quase nunca muda, então aqui importa a semana, não a hora da atualização.
-                if (status is RefreshState.Updating) {
-                    RefreshStatus(status, onRefresh)
-                } else {
-                    Text(monday.asWeekRange(), color = AppTheme.colors.secondaryText, style = AppType.label)
-                }
-                Text(
-                    stringResource(R.string.tab_schedule),
-                    Modifier.semantics { heading() },
-                    AppTheme.colors.text,
-                    style = AppType.titleLarge
-                )
-            }
-            if (day != today) TodayButton { onSelectDay(null) }
-            RoundIconButton(
-                R.drawable.ic_refresh,
-                stringResource(R.string.home_refresh),
-                onRefresh,
-                isEnabled = !update.isUpdating
-            )
-        }
-        if (status is RefreshState.Failed) RefreshStatus(status, onRefresh, Modifier.padding(top = 8.dp))
+        TabHeader(stringResource(R.string.tab_schedule), student, update, today, onRefresh, usesMoodle = false)
 
         if (student.sigUpdatedAt == null) {
             if (update.sigError == null) ListCard(List(3) { it }, Modifier.padding(top = 20.dp)) { SkeletonRow() }
@@ -108,8 +82,12 @@ fun ScheduleScreen(
             EmptyCard(stringResource(R.string.schedule_empty), Modifier.padding(top = 20.dp))
             return@ScreenColumn
         }
+        Row(Modifier.padding(top = 12.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            SectionHeader(monday.asWeekRange(), Modifier.weight(1f))
+            if (day != today) TodayButton { onSelectDay(null) }
+        }
         Row(
-            Modifier.padding(top = 20.dp).fillMaxWidth().selectableGroup(),
+            Modifier.padding(top = 8.dp).fillMaxWidth().selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             for (offset in 0 until DAYS_IN_WEEK) {

@@ -34,15 +34,14 @@ import androidx.compose.ui.unit.dp
 import io.github.fernandoscarabeli.uflamobile.R
 import io.github.fernandoscarabeli.uflamobile.data.StudentData
 import io.github.fernandoscarabeli.uflamobile.domain.Activity
+import io.github.fernandoscarabeli.uflamobile.ui.TabHeader
 import io.github.fernandoscarabeli.uflamobile.ui.UpdateState
-import io.github.fernandoscarabeli.uflamobile.ui.bothStatus
 import io.github.fernandoscarabeli.uflamobile.ui.components.CardShape
 import io.github.fernandoscarabeli.uflamobile.ui.components.ListCard
 import io.github.fernandoscarabeli.uflamobile.ui.components.ScreenColumn
 import io.github.fernandoscarabeli.uflamobile.ui.components.SectionTitle
 import io.github.fernandoscarabeli.uflamobile.ui.components.SegmentedSelector
 import io.github.fernandoscarabeli.uflamobile.ui.components.SkeletonRow
-import io.github.fernandoscarabeli.uflamobile.ui.components.TabHeader
 import io.github.fernandoscarabeli.uflamobile.ui.components.dashedBorder
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
@@ -75,9 +74,10 @@ fun ActivitiesScreen(
         ScreenColumn {
             TabHeader(
                 stringResource(R.string.tab_activities),
-                update.bothStatus(student, today),
-                actions.onRefresh,
-                isUpdating = update.isUpdating
+                student,
+                update,
+                today,
+                actions.onRefresh
             )
             SegmentedSelector(
                 listOf(stringResource(R.string.activities_due), stringResource(R.string.materials)),

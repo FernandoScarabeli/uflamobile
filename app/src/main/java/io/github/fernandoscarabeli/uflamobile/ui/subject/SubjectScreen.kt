@@ -26,7 +26,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.fernandoscarabeli.uflamobile.R
@@ -52,8 +51,8 @@ import io.github.fernandoscarabeli.uflamobile.ui.components.AbsenceHeader
 import io.github.fernandoscarabeli.uflamobile.ui.components.AbsenceMeter
 import io.github.fernandoscarabeli.uflamobile.ui.components.AppButton
 import io.github.fernandoscarabeli.uflamobile.ui.components.AssessmentRow
-import io.github.fernandoscarabeli.uflamobile.ui.components.BackButton
 import io.github.fernandoscarabeli.uflamobile.ui.components.ButtonLook
+import io.github.fernandoscarabeli.uflamobile.ui.components.DetailHeader
 import io.github.fernandoscarabeli.uflamobile.ui.components.EmptyCard
 import io.github.fernandoscarabeli.uflamobile.ui.components.GradeBar
 import io.github.fernandoscarabeli.uflamobile.ui.components.ListCard
@@ -89,21 +88,7 @@ fun SubjectScreen(student: StudentData, subject: Subject, now: LocalDateTime, ac
     val nextClass = student.classes.filter { it.subjectCode == subject.code }.currentOrNext(now)
 
     ScreenColumn {
-        BackButton(actions.onBack)
-        Title(subject)
-        if (standing != GradeStanding.NotGraded) GradeCard(standing, isFinal = subject.officialGrade != null)
-        WhatIsMissing(subject, standing, dueDates, today)
-        Assessments(subject, standing, dueDates, today)
-        if (materials.isNotEmpty()) MaterialsLink(materials.any { it.firstSeenOn.isNewOn(today) }, actions.onMaterials)
-        Absences(student, subject, actions)
-        if (nextClass != null) NextClass(nextClass)
-    }
-}
-
-@Composable
-private fun Title(subject: Subject) {
-    Column(Modifier.padding(top = 20.dp), Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        DetailHeader(subject.name, actions.onBack) {
             Plate(subject.code)
             Text(
                 stringResource(R.string.subject_class_group, subject.classGroup),
@@ -111,12 +96,12 @@ private fun Title(subject: Subject) {
                 style = AppType.labelMedium
             )
         }
-        Text(
-            subject.name,
-            Modifier.semantics { heading() },
-            AppTheme.colors.text,
-            style = AppType.titleLarge
-        )
+        if (standing != GradeStanding.NotGraded) GradeCard(standing, isFinal = subject.officialGrade != null)
+        WhatIsMissing(subject, standing, dueDates, today)
+        Assessments(subject, standing, dueDates, today)
+        if (materials.isNotEmpty()) MaterialsLink(materials.any { it.firstSeenOn.isNewOn(today) }, actions.onMaterials)
+        Absences(student, subject, actions)
+        if (nextClass != null) NextClass(nextClass)
     }
 }
 

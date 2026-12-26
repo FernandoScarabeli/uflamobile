@@ -5,7 +5,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -48,15 +47,6 @@ class ComponentsTest {
         composeRule.onNodeWithText("Passou").performClick()
 
         assertEquals(1, picked)
-    }
-
-    @Test
-    fun `failed refresh can be retried`() {
-        show { RefreshStatus(RefreshState.Failed("Sem conexão com o SIG"), { clicks++ }) }
-
-        composeRule.onNode(hasText("Tentar de novo")).assertHeightIsAtLeast(48.dp).performClick()
-
-        assertEquals(1, clicks)
     }
 
     @Test

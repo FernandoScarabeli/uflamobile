@@ -2,13 +2,10 @@ package io.github.fernandoscarabeli.uflamobile.ui.activities
 
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.fernandoscarabeli.uflamobile.R
 import io.github.fernandoscarabeli.uflamobile.data.StudentData
@@ -16,25 +13,17 @@ import io.github.fernandoscarabeli.uflamobile.domain.Activity
 import io.github.fernandoscarabeli.uflamobile.ui.asTitle
 import io.github.fernandoscarabeli.uflamobile.ui.components.ActivityLook
 import io.github.fernandoscarabeli.uflamobile.ui.components.ActivityRow
-import io.github.fernandoscarabeli.uflamobile.ui.components.BackButton
+import io.github.fernandoscarabeli.uflamobile.ui.components.DetailHeader
 import io.github.fernandoscarabeli.uflamobile.ui.components.EmptyCard
 import io.github.fernandoscarabeli.uflamobile.ui.components.ListCard
 import io.github.fernandoscarabeli.uflamobile.ui.components.ScreenColumn
 import io.github.fernandoscarabeli.uflamobile.ui.components.SectionTitle
-import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
-import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
 import java.time.LocalDateTime
 
 @Composable
 private fun ArchiveScreen(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
     ScreenColumn {
-        BackButton(onBack)
-        Text(
-            title,
-            Modifier.padding(top = 20.dp).semantics { heading() },
-            AppTheme.colors.text,
-            style = AppType.titleLarge
-        )
+        DetailHeader(title, onBack)
         content()
     }
 

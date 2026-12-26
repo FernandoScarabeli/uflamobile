@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -75,19 +76,18 @@ fun EmptyCard(text: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** Topo de uma aba: situação dos dados, título e Atualizar. */
+/** Topo das telas abertas a partir de outra: Voltar e o título. [above] fica entre os dois. */
 @Composable
-fun TabHeader(title: String, status: RefreshState?, onRefresh: () -> Unit, isUpdating: Boolean) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
-            if (status != null) RefreshStatus(status, onRefresh)
-            Text(title, Modifier.semantics { heading() }, AppTheme.colors.text, style = AppType.titleLarge)
+fun DetailHeader(title: String, onBack: () -> Unit, above: (@Composable RowScope.() -> Unit)? = null) {
+    BackButton(onBack)
+    Column(Modifier.padding(top = 20.dp), Arrangement.spacedBy(10.dp)) {
+        if (above != null) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                content = above
+            )
         }
-        RoundIconButton(
-            R.drawable.ic_refresh,
-            stringResource(R.string.home_refresh),
-            onRefresh,
-            isEnabled = !isUpdating
-        )
+        Text(title, Modifier.semantics { heading() }, AppTheme.colors.text, style = AppType.titleLarge)
     }
 }

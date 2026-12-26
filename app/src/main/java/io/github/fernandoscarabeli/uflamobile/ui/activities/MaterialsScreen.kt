@@ -2,22 +2,18 @@ package io.github.fernandoscarabeli.uflamobile.ui.activities
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.fernandoscarabeli.uflamobile.R
 import io.github.fernandoscarabeli.uflamobile.data.StudentData
@@ -26,7 +22,7 @@ import io.github.fernandoscarabeli.uflamobile.domain.MaterialKind
 import io.github.fernandoscarabeli.uflamobile.domain.isNewOn
 import io.github.fernandoscarabeli.uflamobile.ui.UpdateState
 import io.github.fernandoscarabeli.uflamobile.ui.asFileSize
-import io.github.fernandoscarabeli.uflamobile.ui.components.BackButton
+import io.github.fernandoscarabeli.uflamobile.ui.components.DetailHeader
 import io.github.fernandoscarabeli.uflamobile.ui.components.EmptyCard
 import io.github.fernandoscarabeli.uflamobile.ui.components.ListCard
 import io.github.fernandoscarabeli.uflamobile.ui.components.MaterialRow
@@ -36,7 +32,6 @@ import io.github.fernandoscarabeli.uflamobile.ui.components.ScreenColumn
 import io.github.fernandoscarabeli.uflamobile.ui.components.SectionTitle
 import io.github.fernandoscarabeli.uflamobile.ui.components.SkeletonRow
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
-import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
 import java.net.URI
 import java.net.URISyntaxException
 import java.time.LocalDate
@@ -101,16 +96,7 @@ fun SubjectMaterialsScreen(
 ) {
     val materials = student.materials.filter { it.subjectCode == subjectCode }
     ScreenColumn {
-        BackButton(onBack)
-        Column(Modifier.padding(top = 20.dp), Arrangement.spacedBy(10.dp)) {
-            Plate(subjectCode)
-            Text(
-                student.subjectName(subjectCode),
-                Modifier.semantics { heading() },
-                AppTheme.colors.text,
-                style = AppType.titleLarge
-            )
-        }
+        DetailHeader(student.subjectName(subjectCode), onBack) { Plate(subjectCode) }
         if (materials.isEmpty()) EmptyCard(stringResource(R.string.materials_none), Modifier.padding(top = 20.dp))
         materials.groupBy { it.section }.forEach { (section, items) ->
             SectionTitle(section.ifEmpty { stringResource(R.string.materials) })

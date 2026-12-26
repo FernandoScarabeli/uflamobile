@@ -31,7 +31,6 @@ private fun Page(content: @Composable () -> Unit) {
 /** Notas, avaliações e faltas, com dados inventados. */
 @Composable
 fun GradesGallery() = Page {
-    RefreshStatus(RefreshState.Updated("15:20"), {})
     SectionHeader("Em aberto", count = 2)
     ListCard(
         listOf(
@@ -127,8 +126,6 @@ fun ControlsGallery() = Page {
     AppTextField(TextFieldState("ana.exemplo"), "Usuário", R.drawable.ic_grades, isEnabled = false)
     SegmentedSelector(listOf("Todas", "Em aberto", "Passou", "Sem nota"), 0, {})
     SegmentedSelector(listOf("Provas e entregas", "Materiais"), 1, {})
-    RefreshStatus(RefreshState.Updating, {})
-    RefreshStatus(RefreshState.Failed("Sem conexão com o SIG"), {})
     Notice("Falta marcada", "Desfazer", {}, NoticeKind.DONE)
     Notice("Sem conexão com o SIG", "Tentar de novo", {}, NoticeKind.PROBLEM)
     AppNavigationBar(AppTab.GRADES, {})
