@@ -11,17 +11,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -48,11 +43,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.fernandoscarabeli.uflamobile.R
-import io.github.fernandoscarabeli.uflamobile.data.SourceError
 import io.github.fernandoscarabeli.uflamobile.data.StudentData
 import io.github.fernandoscarabeli.uflamobile.domain.Activity
 import io.github.fernandoscarabeli.uflamobile.domain.ActivityKind
 import io.github.fernandoscarabeli.uflamobile.domain.UpcomingClass
+import io.github.fernandoscarabeli.uflamobile.domain.hasNewGrade
 import io.github.fernandoscarabeli.uflamobile.ui.UpdateState
 import io.github.fernandoscarabeli.uflamobile.ui.asDueDay
 import io.github.fernandoscarabeli.uflamobile.ui.asGrade
@@ -62,9 +57,11 @@ import io.github.fernandoscarabeli.uflamobile.ui.asUpdateTime
 import io.github.fernandoscarabeli.uflamobile.ui.capitalized
 import io.github.fernandoscarabeli.uflamobile.ui.components.ActivityLook
 import io.github.fernandoscarabeli.uflamobile.ui.components.ActivityRow
+import io.github.fernandoscarabeli.uflamobile.ui.components.EmptyCard
 import io.github.fernandoscarabeli.uflamobile.ui.components.ListCard
 import io.github.fernandoscarabeli.uflamobile.ui.components.RoundIconButton
-import io.github.fernandoscarabeli.uflamobile.ui.components.SectionHeader
+import io.github.fernandoscarabeli.uflamobile.ui.components.ScreenColumn
+import io.github.fernandoscarabeli.uflamobile.ui.components.SectionTitle
 import io.github.fernandoscarabeli.uflamobile.ui.components.SkeletonBlock
 import io.github.fernandoscarabeli.uflamobile.ui.components.SkeletonRow
 import io.github.fernandoscarabeli.uflamobile.ui.components.SubjectRow
@@ -73,11 +70,11 @@ import io.github.fernandoscarabeli.uflamobile.ui.shortWeekday
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
 import io.github.fernandoscarabeli.uflamobile.ui.theme.pressScale
+import io.github.fernandoscarabeli.uflamobile.ui.toLocal
+import io.github.fernandoscarabeli.uflamobile.ui.updateProblems
 import java.time.Duration
-import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
 /** Pra onde o Início leva. */
@@ -95,21 +92,13 @@ class HomeActions(
 @Composable
 fun HomeScreen(student: StudentData, update: UpdateState, now: LocalDateTime, actions: HomeActions) {
     var isSigningOut by rememberSaveable { mutableStateOf(false) }
-    Box(Modifier.fillMaxSize().statusBarsPadding(), contentAlignment = Alignment.TopCenter) {
-        Column(
-            Modifier
-                .widthIn(max = 600.dp)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(start = 20.dp, top = 12.dp, end = 20.dp, bottom = 24.dp)
-        ) {
-            Header(student, update, now, actions.onRefresh, onSignOut = { isSigningOut = true })
-            UpdateProblem(student, update, now.toLocalDate(), actions.onRefresh)
-            if (student.sigUpdatedAt == null && update.sigError == null) {
-                Skeleton()
-            } else {
-                Content(student, now, actions)
-            }
+    ScreenColumn {
+        Header(student, update, now, actions.onRefresh, onSignOut = { isSigningOut = true })
+        UpdateProblem(student, update, now.toLocalDate(), actions.onRefresh)
+        if (student.sigUpdatedAt == null && update.sigError == null) {
+            Skeleton()
+        } else {
+            Content(student, now, actions)
         }
     }
     if (isSigningOut) {
@@ -214,29 +203,6 @@ private fun UpdateProblem(student: StudentData, update: UpdateState, today: Loca
     }
 }
 
-/** Sem internet, os dois sites falham juntos, e um aviso só basta. */
-private fun updateProblems(sig: SourceError?, moodle: SourceError?): List<Int> {
-    if (sig == SourceError.OFFLINE && moodle == SourceError.OFFLINE) return listOf(R.string.both_offline)
-    val sigMessage = when (sig) {
-        // Senha recusada pelo SIG leva pro Login, onde aparece "Sessão expirada".
-        null, SourceError.REJECTED -> null
-
-        SourceError.OFFLINE -> R.string.sig_offline
-
-        SourceError.UNAVAILABLE, SourceError.SESSION_EXPIRED -> R.string.sig_unavailable
-
-        SourceError.UNREADABLE -> R.string.sig_unreadable
-    }
-    val moodleMessage = when (moodle) {
-        null -> null
-        SourceError.OFFLINE -> R.string.moodle_offline
-        SourceError.UNAVAILABLE, SourceError.SESSION_EXPIRED -> R.string.moodle_unavailable
-        SourceError.REJECTED -> R.string.moodle_rejected
-        SourceError.UNREADABLE -> R.string.moodle_unreadable
-    }
-    return listOfNotNull(sigMessage, moodleMessage)
-}
-
 @Composable
 private fun ColumnScope.Content(student: StudentData, now: LocalDateTime, actions: HomeActions) {
     val summary = remember(student, now) { student.homeSummary(now) }
@@ -247,13 +213,24 @@ private fun ColumnScope.Content(student: StudentData, now: LocalDateTime, action
         EmptyCard(stringResource(R.string.home_no_subjects), Modifier.padding(top = 24.dp))
     }
     if (summary.openSubjects.isNotEmpty()) {
-        Section(R.string.home_open_subjects, actions.onGrades.takeIf { summary.hasMoreOpenSubjects })
+        SectionTitle(
+            stringResource(R.string.grades_open),
+            onSeeAll = actions.onGrades.takeIf {
+                summary.hasMoreOpenSubjects
+            }
+        )
         ListCard(summary.openSubjects) { (subject, standing) ->
-            SubjectRow(subject.code, subject.name, standing, { actions.onSubject(subject.enrollmentId) })
+            SubjectRow(
+                subject.code,
+                subject.name,
+                standing,
+                onClick = { actions.onSubject(subject.enrollmentId) },
+                isNew = subject.hasNewGrade(now.toLocalDate())
+            )
         }
     }
     if (student.subjects.isNotEmpty() || summary.activities.isNotEmpty()) {
-        Section(R.string.tab_activities, actions.onActivities)
+        SectionTitle(stringResource(R.string.tab_activities), onSeeAll = actions.onActivities)
         if (summary.activities.isEmpty()) {
             EmptyCard(stringResource(R.string.home_no_activities))
         } else {
@@ -416,36 +393,6 @@ private fun Shortcut(@DrawableRes icon: Int, label: String, onClick: () -> Unit,
     }
 }
 
-/** A linha tem 48 dp pra "Ver todas" ser fácil de tocar, e isso já dá o respiro em volta. */
-@Composable
-private fun Section(title: Int, onSeeAll: (() -> Unit)?) {
-    Row(
-        Modifier.padding(top = 12.dp).fillMaxWidth().heightIn(min = 48.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        SectionHeader(stringResource(title), Modifier.weight(1f))
-        if (onSeeAll != null) {
-            Box(
-                Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(role = Role.Button, onClick = onSeeAll)
-                    .heightIn(min = 48.dp)
-                    .padding(start = 12.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(stringResource(R.string.home_see_all), color = AppTheme.colors.accent, style = AppType.labelField)
-            }
-        }
-    }
-}
-
-@Composable
-private fun EmptyCard(text: String, modifier: Modifier = Modifier) {
-    ListCard(listOf(text), modifier) {
-        Text(it, Modifier.padding(16.dp), AppTheme.colors.secondaryText, style = AppType.bodyMedium)
-    }
-}
-
 @Composable
 private fun Skeleton() {
     Box(
@@ -469,5 +416,3 @@ private fun Skeleton() {
     }
     ListCard(List(3) { it }) { SkeletonRow() }
 }
-
-private fun Instant.toLocal(): LocalDateTime = atZone(ZoneId.systemDefault()).toLocalDateTime()

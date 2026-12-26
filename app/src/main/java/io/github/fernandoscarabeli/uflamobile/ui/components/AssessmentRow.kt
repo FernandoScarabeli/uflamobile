@@ -29,7 +29,8 @@ fun AssessmentRow(
     detail: String,
     grade: Double?,
     note: String?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isNew: Boolean = false
 ) {
     val colors = AppTheme.colors
     Row(
@@ -42,7 +43,7 @@ fun AssessmentRow(
     ) {
         NeutralPlate(label)
         Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
-            Text(name, color = colors.text, style = AppType.bodyStrong)
+            NameWithTag(name, isNew)
             Text(detail, color = colors.secondaryText, style = AppType.label)
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {

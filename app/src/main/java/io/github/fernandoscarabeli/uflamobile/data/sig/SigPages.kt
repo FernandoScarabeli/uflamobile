@@ -83,6 +83,7 @@ internal object SigPages {
         val weights = row("Pesos:") ?: unreadable("pesos")
         val grades = row("Notas:") ?: unreadable("notas")
         val dates = row("Data da Avaliação:")
+        val releases = row("Data de Divulgação")
         val absences = row("Faltas")
 
         return headers.withIndex().filter { (_, header) -> header.`is`(ASSESSMENT_HEADER) }.map { (column, header) ->
@@ -91,7 +92,9 @@ internal object SigPages {
                 weightPercent = weights.getOrNull(column)?.number() ?: unreadable("peso"),
                 grade = grades.getOrNull(column)?.number(),
                 absentClassHours = absences?.getOrNull(column)?.number()?.toInt() ?: 0,
-                sigDate = dates?.getOrNull(column)?.text()?.let(::dateOrNull)
+                sigDate = dates?.getOrNull(column)?.text()?.let(::dateOrNull),
+                // "20/03/2030 - 10:00:00"
+                gradeReleasedOn = releases?.getOrNull(column)?.text()?.substringBefore(" ")?.let(::dateOrNull)
             )
         }
     }

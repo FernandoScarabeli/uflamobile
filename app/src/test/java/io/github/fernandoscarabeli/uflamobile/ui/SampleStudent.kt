@@ -5,6 +5,7 @@ import io.github.fernandoscarabeli.uflamobile.domain.Assessment
 import io.github.fernandoscarabeli.uflamobile.domain.ClassSession
 import io.github.fernandoscarabeli.uflamobile.domain.Delivery
 import io.github.fernandoscarabeli.uflamobile.domain.DueDate
+import io.github.fernandoscarabeli.uflamobile.domain.Material
 import io.github.fernandoscarabeli.uflamobile.domain.Subject
 import io.github.fernandoscarabeli.uflamobile.domain.Syllabus
 import io.github.fernandoscarabeli.uflamobile.domain.SyllabusAssessment
@@ -25,7 +26,9 @@ private fun subject(code: String, name: String, vararg grades: Double?, examOn: 
     name = name,
     classGroup = "10A",
     credits = 4,
-    assessments = grades.mapIndexed { index, grade -> Assessment("Prova ${index + 1}", 25.0, grade) },
+    assessments = grades.mapIndexed { index, grade ->
+        Assessment("Prova ${index + 1}", 25.0, grade, sigDate = Today.minusDays(40L - index))
+    },
     syllabus = Syllabus(listOf(SyllabusAssessment("Prova 3", 25.0, examOn, emptyList())), emptyList())
 )
 
@@ -61,8 +64,8 @@ val SampleStudent: StudentData = run {
             session("ABC102", subjects[1].name, DayOfWeek.THURSDAY, "19:00", "20:40", "PV2-107")
         ),
         activities = buildActivities(subjects, deliveries, emptyList()),
-        materials = emptyList(),
-        markedAbsences = emptyMap(),
+        materials = listOf(Material(1, "Lista 1", "ABC101", "Semana 1", "https://exemplo.invalid", Today)),
+        markedAbsences = mapOf("ABC101" to setOf(Today)),
         sigUpdatedAt = SampleNow.atZone(ZoneId.systemDefault()).toInstant(),
         moodleUpdatedAt = SampleNow.atZone(ZoneId.systemDefault()).toInstant()
     )

@@ -48,7 +48,7 @@ Pouco texto, sem frase explicativa nem tom de conversa. As frases são um conjun
 | Login | "Entrar" · "Entrando…" · "Usuário ou senha incorretos" · "Senha não foi salva no celular" |
 | Faltas | "Falta marcada" · "Desfazer" |
 
-Nas listas de matérias aparecem só nome, pontos e barra. "Tirar {x} no {atividade}" só existe no destaque da tela Matéria.
+Nas listas de matérias aparecem só nome, pontos e barra. "Tirar {x} em {atividade}" só existe no destaque da tela Matéria.
 
 ## Telas
 
@@ -68,6 +68,13 @@ Nas listas de matérias aparecem só nome, pontos e barra. "Tirar {x} no {ativid
 - Placa verde com a sala da aula de agora ou da próxima, atalhos, até 3 matérias em aberto e até 3 atividades com data.
 - "Em aberto" é matéria com nota lançada que ainda não passou. Vem primeiro a que precisa de mais nota.
 - Sair é um botão de ícone ao lado de Atualizar, por isso pede confirmação. Sem avatar.
+
+### Notas e Matéria
+
+- Grupos "Em aberto", "Passou", "Sem nota" e "Não passou", com filtro. "Não passou" só existe com a nota final no SIG.
+- "Novo" aparece por 3 dias a partir da data em que o SIG diz que a nota saiu.
+- "Tirar {x} em {atividade}" só quando falta uma avaliação. Com mais de uma, "Tirar {x} em média no que falta".
+- Quem não alcança mais os 60 vê a data da avaliação adicional, quando o plano de ensino informa.
 
 ### Atividades
 

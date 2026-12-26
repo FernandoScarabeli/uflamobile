@@ -1,18 +1,9 @@
 package io.github.fernandoscarabeli.uflamobile.ui.home
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
-import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import io.github.fernandoscarabeli.uflamobile.data.SourceError
 import io.github.fernandoscarabeli.uflamobile.data.StudentData
@@ -20,9 +11,9 @@ import io.github.fernandoscarabeli.uflamobile.ui.NewStudent
 import io.github.fernandoscarabeli.uflamobile.ui.SampleNow
 import io.github.fernandoscarabeli.uflamobile.ui.SampleStudent
 import io.github.fernandoscarabeli.uflamobile.ui.UpdateState
-import io.github.fernandoscarabeli.uflamobile.ui.components.AppNavigationBar
 import io.github.fernandoscarabeli.uflamobile.ui.components.AppTab
-import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
+import io.github.fernandoscarabeli.uflamobile.ui.saveImage
+import io.github.fernandoscarabeli.uflamobile.ui.showInApp
 import java.time.LocalDateTime
 import org.junit.Rule
 import org.junit.Test
@@ -80,17 +71,8 @@ class HomeImagesTest {
         now: LocalDateTime,
         isDark: Boolean = false,
         fontScale: Float = 1f
-    ) = composeRule.setContent {
-        CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
-            AppTheme(isDark) {
-                Column(Modifier.background(AppTheme.colors.background)) {
-                    Column(Modifier.weight(1f).fillMaxWidth()) {
-                        HomeScreen(student, update, now, recordingActions(mutableListOf()))
-                    }
-                    AppNavigationBar(AppTab.HOME, {})
-                }
-            }
-        }
+    ) = composeRule.showInApp(AppTab.HOME, isDark, fontScale) {
+        HomeScreen(student, update, now, recordingActions(mutableListOf()))
     }
 
     private fun capture(
@@ -102,6 +84,6 @@ class HomeImagesTest {
         fontScale: Float = 1f
     ) {
         show(student, update, now, isDark, fontScale)
-        composeRule.onRoot().captureRoboImage("build/screen-images/home-$name.png")
+        composeRule.saveImage("home-$name")
     }
 }

@@ -37,7 +37,6 @@
         <item quantity="other">Em %1$d dias</item>
     </plurals>
     <string name="home_today_classes">Aulas de hoje</string>
-    <string name="home_open_subjects">Em aberto</string>
     <string name="home_see_all">Ver todas</string>
     <string name="home_no_activities">Nada com data marcada</string>
     <string name="home_no_subjects">Nenhuma matéria neste período</string>
@@ -47,6 +46,33 @@
     <string name="sign_out_title">Sair do app?</string>
     <string name="sign_out_detail">Apaga sua senha e os dados baixados. O que você marcou ou editou continua neste celular.</string>
     <string name="cancel">Cancelar</string>
+
+    <string name="grades_open">Em aberto</string>
+    <string name="grades_all">Todas</string>
+    <string name="grades_passed">Passou</string>
+    <string name="grades_not_graded">Sem nota</string>
+    <string name="grades_failed">Não passou</string>
+    <string name="grades_none_here">Nenhuma matéria aqui</string>
+
+    <string name="back">Voltar</string>
+    <string name="subject_class_group">Turma %1$s</string>
+    <string name="subject_grade">Nota</string>
+    <string name="subject_final_grade">Nota final</string>
+    <string name="subject_out_of_100">/ 100</string>
+    <string name="subject_you_have">Você tem</string>
+    <string name="subject_to_pass">Pra passar</string>
+    <string name="subject_max_possible">Máximo possível</string>
+    <string name="subject_need_one">Tirar %1$s em %2$s</string>
+    <string name="subject_need_average">Tirar %1$s em média no que falta</string>
+    <string name="subject_out_of_reach">Não chega a 60 com o que falta</string>
+    <string name="subject_below">Ficou abaixo de 60</string>
+    <string name="subject_assessments">Avaliações</string>
+    <string name="subject_no_assessments">Nenhuma avaliação cadastrada</string>
+    <string name="subject_worth">vale %1$s pts</string>
+    <string name="subject_gained">+%1$s pts</string>
+    <string name="subject_needed">tirar %1$s</string>
+    <string name="subject_materials">Materiais</string>
+    <string name="subject_mark_absence">Marcar falta</string>
 
     <string name="today">Hoje</string>
     <string name="tomorrow">Amanhã</string>

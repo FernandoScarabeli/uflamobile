@@ -45,6 +45,7 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all { test ->
+            test.maxParallelForks = (Runtime.getRuntime().availableProcessors() / 4).coerceIn(1, 3)
             // Sem isso, o Gradle reaproveita o resultado antigo quando os arquivos reais mudam.
             listOf("SYLLABUS_DIR", "SIG_PAGES_DIR").mapNotNull(System::getenv).forEach { test.inputs.dir(it) }
         }

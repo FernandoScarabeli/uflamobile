@@ -90,8 +90,8 @@ class SigClientTest {
         assertTrue(calculus.syllabusUrl!!.endsWith("cod_plano_aula=901"))
         assertEquals(
             listOf(
-                Assessment("Prova 1", 40.0, 82.5, 2, LocalDate.of(2030, 3, 12)),
-                Assessment("Trabalho: maquete", 12.5, 0.0, 4, null),
+                Assessment("Prova 1", 40.0, 82.5, 2, LocalDate.of(2030, 3, 12), LocalDate.of(2030, 3, 20)),
+                Assessment("Trabalho: maquete", 12.5, 0.0, 4, null, LocalDate.of(2030, 3, 21)),
                 Assessment("Prova 2", 47.5, null, 0, LocalDate.of(2030, 4, 2))
             ),
             calculus.assessments

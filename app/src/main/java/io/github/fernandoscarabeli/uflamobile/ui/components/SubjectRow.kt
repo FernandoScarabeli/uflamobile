@@ -20,6 +20,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.fernandoscarabeli.uflamobile.R
 import io.github.fernandoscarabeli.uflamobile.domain.GradeStanding
+import io.github.fernandoscarabeli.uflamobile.domain.pointsOrNull
 import io.github.fernandoscarabeli.uflamobile.ui.asRoundedPoints
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
@@ -77,13 +78,7 @@ internal fun NameWithTag(name: String, isNew: Boolean, modifier: Modifier = Modi
 
 @Composable
 private fun Points(standing: GradeStanding) {
-    val points = when (standing) {
-        GradeStanding.NotGraded -> null
-        is GradeStanding.Passed -> standing.points
-        is GradeStanding.InProgress -> standing.points
-        is GradeStanding.OutOfReach -> standing.points
-        is GradeStanding.BelowPassing -> standing.points
-    }
+    val points = standing.pointsOrNull
     val colors = AppTheme.colors
     Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(

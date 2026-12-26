@@ -15,17 +15,20 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.fernandoscarabeli.uflamobile.domain.GradeStanding
+import io.github.fernandoscarabeli.uflamobile.domain.pointsOrNull
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppMotion
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 
 private const val MAX_POINTS = 100f
-private const val PASSING_MARK = 0.6f
+
+/** Onde fica a marca dos 60, de 0 a 1. */
+internal const val PASSING_MARK = 0.6f
 
 /** Pontos de agora, até onde ainda dá pra chegar e a marca dos 60. */
 @Composable
 fun GradeBar(standing: GradeStanding, modifier: Modifier = Modifier, thickness: Dp = 4.dp) {
     val colors = AppTheme.colors
-    val current by animatedFraction(standing.currentPoints)
+    val current by animatedFraction(standing.pointsOrNull ?: 0.0)
     val reachable by animatedFraction(standing.reachablePoints)
     val currentColor = if (standing is GradeStanding.Passed) colors.accent else colors.warningBar
 
@@ -63,15 +66,6 @@ private fun animatedFraction(points: Double) = animateFloatAsState(
     animationSpec = tween(AppMotion.GRADE_BAR_MILLIS, 0, AppMotion.enter),
     label = "gradeBar"
 )
-
-private val GradeStanding.currentPoints: Double
-    get() = when (this) {
-        GradeStanding.NotGraded -> 0.0
-        is GradeStanding.Passed -> points
-        is GradeStanding.InProgress -> points
-        is GradeStanding.OutOfReach -> points
-        is GradeStanding.BelowPassing -> points
-    }
 
 private val GradeStanding.reachablePoints: Double
     get() = when (this) {

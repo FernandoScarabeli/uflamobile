@@ -2,11 +2,12 @@ package io.github.fernandoscarabeli.uflamobile.ui.home
 
 import io.github.fernandoscarabeli.uflamobile.data.StudentData
 import io.github.fernandoscarabeli.uflamobile.domain.Activity
+import io.github.fernandoscarabeli.uflamobile.domain.GradeGroup
 import io.github.fernandoscarabeli.uflamobile.domain.GradeStanding
 import io.github.fernandoscarabeli.uflamobile.domain.Subject
 import io.github.fernandoscarabeli.uflamobile.domain.UpcomingClass
 import io.github.fernandoscarabeli.uflamobile.domain.currentOrNext
-import io.github.fernandoscarabeli.uflamobile.domain.gradeStanding
+import io.github.fernandoscarabeli.uflamobile.domain.inGroup
 import io.github.fernandoscarabeli.uflamobile.ui.capitalized
 import java.time.LocalDateTime
 
@@ -21,11 +22,7 @@ data class HomeSummary(
 )
 
 fun StudentData.homeSummary(now: LocalDateTime): HomeSummary {
-    val open = subjects.map { it to it.gradeStanding() }
-        .filter { (_, standing) -> standing is GradeStanding.InProgress || standing is GradeStanding.OutOfReach }
-        .sortedByDescending { (_, standing) ->
-            (standing as? GradeStanding.InProgress)?.neededGrade ?: Double.MAX_VALUE
-        }
+    val open = subjects.inGroup(GradeGroup.OPEN)
     return HomeSummary(
         nextClass = classes.currentOrNext(now),
         openSubjects = open.take(MAX_ROWS),

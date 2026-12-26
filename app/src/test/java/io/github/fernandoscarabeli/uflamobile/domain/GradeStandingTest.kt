@@ -1,6 +1,8 @@
 package io.github.fernandoscarabeli.uflamobile.domain
 
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -61,5 +63,32 @@ class GradeStandingTest {
     fun `official grade wins over the sum`() {
         assertEquals(GradeStanding.Passed(60.0), subject(100.0 to 40.0, officialGrade = 60.0).gradeStanding())
         assertEquals(GradeStanding.BelowPassing(59.0), subject(officialGrade = 59.0).gradeStanding())
+    }
+
+    @Test
+    fun `only the official grade says the student failed`() {
+        assertEquals(GradeGroup.OPEN, subject(100.0 to 40.0).gradeGroup())
+        assertEquals(GradeGroup.FAILED, subject(100.0 to 40.0, officialGrade = 40.0).gradeGroup())
+    }
+
+    @Test
+    fun `open subjects start with the hardest one`() {
+        val easy = subject(50.0 to 90.0, 50.0 to null)
+        val hard = subject(50.0 to 30.0, 50.0 to null)
+        val impossible = subject(80.0 to 10.0, 20.0 to null)
+
+        val open = listOf(easy, impossible, subject(100.0 to 90.0), hard).inGroup(GradeGroup.OPEN)
+
+        assertEquals(listOf(impossible, hard, easy), open.map { it.first })
+    }
+
+    @Test
+    fun `a grade is new for three days`() {
+        val today = LocalDate.of(2030, 3, 10)
+
+        assertTrue(today.isNewOn(today))
+        assertTrue(today.minusDays(2).isNewOn(today))
+        assertFalse(today.minusDays(3).isNewOn(today))
+        assertFalse(null.isNewOn(today))
     }
 }

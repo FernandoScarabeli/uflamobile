@@ -32,5 +32,17 @@ data class Assessment(
     /** Faltas lançadas junto com esta avaliação, em horas-aula. */
     val absentClassHours: Int = 0,
     /** Data digitada pelo professor no SIG. Nem sempre bate com o plano de ensino. */
-    val sigDate: LocalDate? = null
+    val sigDate: LocalDate? = null,
+    /** Dia em que o professor lançou a nota no SIG. */
+    val gradeReleasedOn: LocalDate? = null
 )
+
+private const val DAYS_AS_NEW = 3L
+
+/** Se a novidade é de hoje ou dos últimos dias, pra etiqueta "Novo". */
+fun LocalDate?.isNewOn(today: LocalDate): Boolean = this != null && this > today.minusDays(DAYS_AS_NEW)
+
+fun Subject.hasNewGrade(today: LocalDate): Boolean = assessments.any {
+    it.grade != null &&
+        it.gradeReleasedOn.isNewOn(today)
+}

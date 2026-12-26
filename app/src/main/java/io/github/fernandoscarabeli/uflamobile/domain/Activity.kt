@@ -97,19 +97,29 @@ private fun SavedActivity.applyTo(source: Activity?): Activity {
 
 private data class AssessmentActivity(val activity: Activity, val isGraded: Boolean)
 
+/**
+ * Avaliações da matéria pelo id da atividade delas, na ordem do SIG.
+ *
+ * Até o professor montar a tabela de notas, vale só o que está no plano.
+ */
+fun Subject.assessmentsById(): Map<String, Assessment> {
+    val items = assessments.ifEmpty { syllabus?.assessments.orEmpty().map { Assessment(it.name, it.weightPercent) } }
+    val repeated = mutableMapOf<String, Int>()
+    return items.associateBy { assessment ->
+        val occurrence = repeated.merge(assessment.name, 1, Int::plus)!!
+        val suffix = if (occurrence > 1) "#$occurrence" else ""
+        "sig:$enrollmentId:${assessment.name}$suffix"
+    }
+}
+
 private fun Subject.assessmentActivities(): List<AssessmentActivity> {
     val planned = syllabus?.assessments.orEmpty()
     val plannedByName = planned.associateBy { it.name.normalizedWords() }
-    // Até o professor montar a tabela de notas, vale só o que está no plano.
-    val items = assessments.ifEmpty { planned.map { Assessment(it.name, it.weightPercent) } }
-    val repeated = mutableMapOf<String, Int>()
 
-    return items.map { assessment ->
+    return assessmentsById().map { (id, assessment) ->
         val plan = plannedByName[assessment.name.normalizedWords()]
-        val occurrence = repeated.merge(assessment.name, 1, Int::plus)!!
-        val suffix = if (occurrence > 1) "#$occurrence" else ""
         val activity = Activity(
-            id = "sig:$enrollmentId:${assessment.name}$suffix",
+            id = id,
             kind = kindOf(assessment.name),
             title = assessment.name,
             subjectCode = code,

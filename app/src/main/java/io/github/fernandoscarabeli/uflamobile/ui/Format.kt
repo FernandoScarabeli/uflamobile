@@ -5,9 +5,11 @@ import androidx.compose.ui.res.stringResource
 import io.github.fernandoscarabeli.uflamobile.R
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
@@ -61,3 +63,5 @@ fun LocalDate.asDueDay(today: LocalDate): String = when (this) {
     today.plusDays(1) -> stringResource(R.string.tomorrow)
     else -> "${shortWeekday().capitalized()} ${asDayMonth()}"
 }
+
+fun Instant.toLocal(): LocalDateTime = atZone(ZoneId.systemDefault()).toLocalDateTime()
