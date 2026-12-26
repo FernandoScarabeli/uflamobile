@@ -1,0 +1,9 @@
+[
+  {"name": "Semana 1", "modules": [
+    {"id": 501, "name": "Slides P&amp;D", "modname": "resource", "url": "https://campusvirtual.ufla.br/presencial/mod/resource/view.php?id=501", "uservisible": true},
+    {"id": 502, "name": "Avisos", "modname": "forum", "url": "https://campusvirtual.ufla.br/presencial/mod/forum/view.php?id=502", "uservisible": true},
+    {"id": 503, "name": "Escondido", "modname": "resource", "url": "https://campusvirtual.ufla.br/presencial/mod/resource/view.php?id=503", "uservisible": false},
+    {"id": 504, "name": "Texto solto", "modname": "label"}
+  ]},
+  {"name": "Vazia", "modules": []}
+]

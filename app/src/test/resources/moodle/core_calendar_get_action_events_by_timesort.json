@@ -1,0 +1,4 @@
+{"events": [
+  {"id": 900, "name": "Lista 1 está marcado(a) para esta data", "activityname": "Lista 1", "timesort": 1899514740, "course": {"id": 10, "shortname": "2030_1_ABC123_10A", "fullname": "Cálculo"}, "url": "https://campusvirtual.ufla.br/presencial/mod/assign/view.php?id=77"},
+  {"id": 901, "name": "Pesquisa", "activityname": null, "timesort": 1899514800, "url": "https://outro.exemplo/x"}
+], "firstid": 900}
