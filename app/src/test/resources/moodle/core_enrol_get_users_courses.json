@@ -1,5 +1,6 @@
 [
-  {"id": 10, "shortname": "2030_1_ABC123_10A", "fullname": "Cálculo", "startdate": 1898910000},
-  {"id": 11, "shortname": "2029_1_OLD111", "fullname": "Matéria antiga", "startdate": 1867374000},
-  {"id": 12, "shortname": "calouros", "fullname": "Sala dos calouros", "startdate": 1898910000}
+  {"id": 10, "shortname": "ABC123-2030/1--10A-14A-G000", "fullname": "Cálculo (10A-14A) - DOCENTE FICTÍCIO"},
+  {"id": 11, "shortname": "OLD111-2029/2--10A-G000", "fullname": "Matéria antiga (10A) - DOCENTE FICTÍCIO"},
+  {"id": 12, "shortname": "Calouros-2030/2", "fullname": "Sala dos calouros"},
+  {"id": 13, "shortname": "Tutorial", "fullname": "Tutorial"}
 ]

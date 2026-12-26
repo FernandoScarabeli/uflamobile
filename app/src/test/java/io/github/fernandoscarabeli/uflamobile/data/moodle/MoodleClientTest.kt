@@ -62,7 +62,7 @@ class MoodleClientTest {
             listOf(
                 Material(501, "Slides P&D", "ABC123", "Semana 1", "${site.moodleUrl}mod/resource/view.php?id=501")
             ),
-            client.fetchMaterials(now)
+            client.fetchMaterials()
         )
         assertEquals(
             listOf("10"),

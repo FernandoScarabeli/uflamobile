@@ -8,7 +8,6 @@ import io.github.fernandoscarabeli.uflamobile.domain.Delivery
 import io.github.fernandoscarabeli.uflamobile.domain.DueDate
 import io.github.fernandoscarabeli.uflamobile.domain.Material
 import io.github.fernandoscarabeli.uflamobile.domain.findSubjectCode
-import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.async
@@ -60,16 +59,17 @@ class MoodleClient(private val baseUrl: HttpUrl = "https://campusvirtual.ufla.br
         )
     }
 
-    /** Materiais das matérias que começaram há menos de um semestre, contando de [now]. */
-    suspend fun fetchMaterials(now: Instant): List<Material> = coroutineScope {
+    /** Materiais das matérias do período mais recente. */
+    suspend fun fetchMaterials(): List<Material> = coroutineScope {
         val userId = call("core_webservice_get_site_info", SiteInfo.serializer()).userid
-        val termStart = now.minus(TERM_LENGTH).epochSecond
-        call(
+        val courses = call(
             "core_enrol_get_users_courses",
             ListSerializer(Course.serializer()),
             mapOf("userid" to userId.toString())
         )
-            .filter { it.startdate >= termStart }
+        val currentTerm = courses.filter { it.subjectCode != null }.mapNotNull { it.term }.maxOrNull()
+        courses
+            .filter { it.term == currentTerm }
             .mapNotNull { course -> course.subjectCode?.let { code -> async { fetchMaterials(course.id, code) } } }
             .awaitAll()
             .flatten()
@@ -115,7 +115,10 @@ class MoodleClient(private val baseUrl: HttpUrl = "https://campusvirtual.ufla.br
 
     private fun isOwnUrl(address: String) = address.startsWith(baseUrl.toString())
 
-    private val Course.subjectCode: String? get() = findSubjectCode("$shortname $fullname")
+    /** O nome curto é como "ABC123-2030/1--10A-14A". */
+    private val Course.subjectCode: String? get() = findSubjectCode(shortname)
+
+    private val Course.term: String? get() = TERM.find(shortname)?.value
 
     @Serializable
     private class TokenAnswer(val token: String? = null, val errorcode: String? = null)
@@ -137,7 +140,7 @@ class MoodleClient(private val baseUrl: HttpUrl = "https://campusvirtual.ufla.br
     )
 
     @Serializable
-    private class Course(val id: Long, val shortname: String = "", val fullname: String = "", val startdate: Long = 0)
+    private class Course(val id: Long, val shortname: String = "")
 
     @Serializable
     private class Section(val name: String = "", val modules: List<Module> = emptyList())
@@ -155,7 +158,7 @@ class MoodleClient(private val baseUrl: HttpUrl = "https://campusvirtual.ufla.br
         /** O maior valor que o Moodle aceita. */
         const val MAX_EVENTS = 50
         const val MAX_PARALLEL_REQUESTS = 3
-        val TERM_LENGTH: Duration = Duration.ofDays(200)
+        val TERM = Regex("\\d{4}/\\d")
         val CAMPUS_ZONE: ZoneId = ZoneId.of("America/Sao_Paulo")
         val MATERIAL_TYPES = setOf("resource", "folder", "url", "page", "book")
         val JSON = Json {

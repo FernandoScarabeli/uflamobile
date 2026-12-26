@@ -218,7 +218,7 @@ class StudentRepository(
         client.signIn(login.username, login.password)
         val now = clock.instant()
         val deliveries = client.fetchDeliveries(now)
-        val materials = client.fetchMaterials(now)
+        val materials = client.fetchMaterials()
         val today = LocalDate.now(clock)
         saveSnapshot(login) { snapshot ->
             val known = snapshot.materials.associateBy { it.id }
