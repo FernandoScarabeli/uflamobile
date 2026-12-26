@@ -66,7 +66,7 @@ class GradesImagesTest {
 
     private fun subject(name: String, index: Int, isDark: Boolean = false, fontScale: Float = 1f) {
         composeRule.showInApp(AppTab.GRADES, isDark, fontScale) {
-            SubjectScreen(Student, Student.subjects[index], SampleNow, SubjectActions({}, {}, {}))
+            SubjectScreen(Student, Student.subjects[index], SampleNow, SubjectActions({}, {}, {}, {}))
         }
         composeRule.saveImage("subject-$name")
     }

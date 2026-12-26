@@ -74,6 +74,19 @@
     <string name="subject_materials">Materiais</string>
     <string name="subject_mark_absence">Marcar falta</string>
 
+    <string name="absence_step">Passo %1$d de 2</string>
+    <string name="absence_which_subject">Em qual matéria você faltou?</string>
+    <string name="absence_classes_today">Aulas de hoje</string>
+    <string name="absence_other_subjects">Outras matérias</string>
+    <string name="absence_continue">Continuar</string>
+    <string name="absence_other_day">Outro dia</string>
+    <string name="absence_choose_day">Escolher</string>
+    <string name="absence_marked">Falta marcada em %1$s</string>
+    <string name="absence_unmarked">Falta desmarcada em %1$s</string>
+    <string name="absence_marked_by_you">Marcadas por você</string>
+    <string name="absence_unmark">Desmarcar</string>
+    <string name="undo">Desfazer</string>
+
     <string name="today">Hoje</string>
     <string name="tomorrow">Amanhã</string>
     <string name="points_value">%1$s pts</string>

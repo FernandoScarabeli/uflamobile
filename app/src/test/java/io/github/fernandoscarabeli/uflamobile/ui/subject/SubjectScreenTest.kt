@@ -44,9 +44,15 @@ class SubjectScreenTest {
     private fun show(subject: Subject) {
         val student = SampleStudent.copy(
             subjects = listOf(subject),
+            markedAbsences = mapOf(subject.enrollmentId to setOf(today)),
             activities = buildActivities(listOf(subject), emptyList(), emptyList())
         )
-        val actions = SubjectActions({ events += "voltar" }, { events += "materiais" }, { events += "falta" })
+        val actions = SubjectActions(
+            onBack = { events += "voltar" },
+            onMaterials = { events += "materiais" },
+            onMarkAbsence = { events += "falta" },
+            onUnmarkAbsence = { events += "tirar $it" }
+        )
         composeRule.setContent { AppTheme { SubjectScreen(student, subject, SampleNow, actions) } }
     }
 
@@ -97,6 +103,15 @@ class SubjectScreenTest {
 
         assertShows("Prova 3", "sem nota")
         composeRule.onNodeWithText("Você tem").assertDoesNotExist()
+    }
+
+    @Test
+    fun `marked day can be removed later`() {
+        show(subject(30.0 to 10.0))
+
+        composeRule.onNodeWithText("Seg 04/03").performScrollTo().performClick()
+
+        assertEquals(listOf("tirar 2030-03-04"), events)
     }
 
     @Test

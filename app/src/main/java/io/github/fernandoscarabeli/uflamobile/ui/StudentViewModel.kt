@@ -8,6 +8,7 @@ import io.github.fernandoscarabeli.uflamobile.data.StudentData
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,6 +39,7 @@ class StudentViewModel(
     student: Flow<StudentData?>,
     private val download: suspend () -> RefreshResult,
     private val eraseSession: suspend () -> Unit,
+    private val saveAbsence: suspend (enrollmentId: String, day: LocalDate, isAbsent: Boolean) -> Unit,
     private val clock: Clock = Clock.systemDefaultZone()
 ) : ViewModel() {
     val session: StateFlow<Session> = student
@@ -73,6 +75,11 @@ class StudentViewModel(
     /** O app pode ficar dias aberto em segundo plano. */
     fun refreshIfStale() {
         if (session.value is Session.SignedIn && clock.instant() >= lastRefresh + STALE_AFTER) refresh()
+    }
+
+    /** Marca ou desmarca a falta de um dia. */
+    fun setAbsence(enrollmentId: String, day: LocalDate, isAbsent: Boolean) {
+        viewModelScope.launch { saveAbsence(enrollmentId, day, isAbsent) }
     }
 
     fun signOut() {

@@ -3,6 +3,7 @@
 package io.github.fernandoscarabeli.uflamobile.domain
 
 import java.time.DayOfWeek
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import kotlinx.serialization.Serializable
@@ -48,6 +49,21 @@ fun List<ClassSession>.currentOrNext(now: LocalDateTime): UpcomingClass? = filte
         UpcomingClass(session, startsAt, isNow = !startsAt.isAfter(now))
     }
     .minByOrNull { it.startsAt }
+
+/** Os últimos [count] dias com aula até [today], do mais recente pro mais antigo, com a primeira aula de cada um. */
+fun List<ClassSession>.lastClassDays(
+    today: LocalDate,
+    except: Set<LocalDate> = emptySet(),
+    count: Int = 3
+): List<Pair<LocalDate, ClassSession>> {
+    if (isEmpty()) return emptyList()
+    val firstOfDay = sortedBy { it.start }.distinctBy { it.dayOfWeek }.associateBy { it.dayOfWeek }
+    return generateSequence(today) { it.minusDays(1) }
+        .filter { it !in except }
+        .mapNotNull { day -> firstOfDay[day.dayOfWeek]?.let { day to it } }
+        .take(count)
+        .toList()
+}
 
 private val PAVILION = Regex("Pavilhão \\w+")
 private val ROOM_NUMBER = Regex("Sala (?:de Aula )?(\\w*\\d\\w*)")

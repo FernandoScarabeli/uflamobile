@@ -32,7 +32,9 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun App(repository: StudentRepository) {
-    val viewModel = viewModel { StudentViewModel(repository.student, repository::refresh, repository::signOut) }
+    val viewModel = viewModel {
+        StudentViewModel(repository.student, repository::refresh, repository::signOut, repository::setAbsence)
+    }
     val session by viewModel.session.collectAsStateWithLifecycle()
     val update by viewModel.update.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.refreshIfStale() }
@@ -47,7 +49,13 @@ private fun App(repository: StudentRepository) {
                 }
             )
 
-            is Session.SignedIn -> StudentApp(current.student, update, viewModel::refresh, viewModel::signOut)
+            is Session.SignedIn -> StudentApp(
+                current.student,
+                update,
+                viewModel::refresh,
+                viewModel::signOut,
+                viewModel::setAbsence
+            )
         }
     }
 }

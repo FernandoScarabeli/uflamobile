@@ -10,21 +10,33 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
+import java.time.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w412dp-h926dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w412dp-h926dp-xhdpi")
 class StudentAppTest {
     @get:Rule
     val composeRule = createComposeRule()
 
     @Before
-    fun setUp() = composeRule.setContent { AppTheme { StudentApp(SampleStudent, UpdateState(), {}, {}) } }
+    fun setUp() = composeRule.setContent {
+        AppTheme {
+            StudentApp(SampleStudent, UpdateState(), {
+            }, {}, { id, day, isAbsent -> absences += Triple(id, day, isAbsent) })
+        }
+    }
+
+    private val absences = mutableListOf<Triple<String, LocalDate, Boolean>>()
 
     private fun tab(name: String) = composeRule.onNode(isSelectable() and hasText(name))
 
@@ -76,5 +88,38 @@ class StudentAppTest {
         tab("Início").performClick()
 
         composeRule.onNodeWithText("Oi, Ana").assertExists()
+    }
+
+    private fun click(text: String) = composeRule.onNode(hasText(text) and hasClickAction()).performClick()
+
+    @Test
+    fun `marks an absence from home and undoes it`() {
+        composeRule.onNode(hasText("Faltas") and hasClickAction()).performScrollTo().performClick()
+        composeRule.onNode(isSelectable() and hasText("Cálculo Numérico")).performScrollTo().performClick()
+        click("Continuar")
+        composeRule.onNodeWithText("Passo 2 de 2 · Cálculo Numérico").assertExists()
+        click("Marcar falta")
+
+        val (id, day, isAbsent) = absences.single()
+        assertEquals("ABC101", id)
+        assertTrue(isAbsent)
+        composeRule.onNodeWithText("Em qual matéria você faltou?").assertDoesNotExist()
+        composeRule.onNodeWithText("Falta marcada em", substring = true).assertExists()
+        composeRule.saveImage("absence-marked")
+
+        click("Desfazer")
+        assertEquals(Triple(id, day, false), absences.last())
+    }
+
+    @Test
+    fun `from the subject it only asks the day`() {
+        openSubject()
+        composeRule.onNode(hasText("Marcar falta") and hasClickAction()).performScrollTo().performClick()
+
+        composeRule.onNodeWithText("Em qual matéria você faltou?").assertDoesNotExist()
+        click("Cancelar")
+
+        composeRule.onNodeWithText("Outro dia").assertDoesNotExist()
+        assertTrue(absences.isEmpty())
     }
 }

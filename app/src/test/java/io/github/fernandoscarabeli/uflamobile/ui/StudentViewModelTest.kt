@@ -48,6 +48,7 @@ class StudentViewModelTest {
             answer()
         },
         eraseSession = { student.value = null },
+        saveAbsence = { _, _, _ -> },
         clock = clock
     )
 

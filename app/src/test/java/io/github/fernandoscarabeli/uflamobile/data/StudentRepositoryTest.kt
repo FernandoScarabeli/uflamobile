@@ -181,7 +181,7 @@ class StudentRepositoryTest {
         val day = LocalDate.of(2030, 3, 5)
         repository.enter()
         repository.refresh()
-        repository.markAbsence("111", day)
+        repository.setAbsence("111", day, isAbsent = true)
         repository.deleteActivity(repository.exam())
 
         repository.signOut()

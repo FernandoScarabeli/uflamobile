@@ -46,7 +46,7 @@ Pouco texto, sem frase explicativa nem tom de conversa. As frases são um conjun
 | Conexão | "Sem conexão com o {SIG ou Campus Virtual}" · "{SIG ou Campus Virtual} fora do ar" · "Não deu pra ler tudo no {SIG ou Campus Virtual}" · "Campus Virtual recusou o login" · "Dados de {hh:mm}" · "Tentar de novo" |
 | Sessão | "Sessão expirada" · "Abrir o SIG" |
 | Login | "Entrar" · "Entrando…" · "Usuário ou senha incorretos" · "Senha não foi salva no celular" |
-| Faltas | "Falta marcada" · "Desfazer" |
+| Faltas | "Falta marcada em {dd/mm}" · "Falta desmarcada em {dd/mm}" · "Desfazer" |
 
 Nas listas de matérias aparecem só nome, pontos e barra. "Tirar {x} em {atividade}" só existe no destaque da tela Matéria.
 
@@ -75,6 +75,12 @@ Nas listas de matérias aparecem só nome, pontos e barra. "Tirar {x} em {ativid
 - "Novo" aparece por 3 dias a partir da data em que o SIG diz que a nota saiu.
 - "Tirar {x} em {atividade}" só quando falta uma avaliação. Com mais de uma, "Tirar {x} em média no que falta".
 - Quem não alcança mais os 60 vê a data da avaliação adicional, quando o plano de ensino informa.
+
+### Faltas
+
+- Não é uma tela: é um painel por cima do Início (matéria e depois dia) ou da Matéria (só o dia).
+- Sugere os 3 últimos dias com aula que ainda não estão marcados. "Outro dia" abre o calendário, só até hoje.
+- Os dias marcados aparecem na Matéria, e tocar num deles desmarca. Marcar e desmarcar mostram "Desfazer".
 
 ### Atividades
 

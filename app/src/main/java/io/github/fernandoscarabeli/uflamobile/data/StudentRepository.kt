@@ -145,9 +145,8 @@ class StudentRepository(
         credentials.clear()
     }
 
-    suspend fun markAbsence(enrollmentId: String, day: LocalDate) = change { it.markAbsence(enrollmentId, day) }
-
-    suspend fun unmarkAbsence(enrollmentId: String, day: LocalDate) = change { it.unmarkAbsence(enrollmentId, day) }
+    suspend fun setAbsence(enrollmentId: String, day: LocalDate, isAbsent: Boolean) =
+        change { if (isAbsent) it.markAbsence(enrollmentId, day) else it.unmarkAbsence(enrollmentId, day) }
 
     /** Cria uma atividade do aluno. O id de [activity] é ignorado. */
     suspend fun createActivity(activity: Activity) {

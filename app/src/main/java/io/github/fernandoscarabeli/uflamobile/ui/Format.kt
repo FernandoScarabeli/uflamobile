@@ -37,6 +37,10 @@ private fun BigDecimal.asText() = if (signum() == 0) "0" else stripTrailingZeros
 /** "seg", "ter", "sáb". */
 fun LocalDate.shortWeekday(): String = dayOfWeek.getDisplayName(TextStyle.SHORT, PtBr).removeSuffix(".").lowercase(PtBr)
 
+/** "segunda", "sábado". */
+fun LocalDate.longWeekday(): String =
+    dayOfWeek.getDisplayName(TextStyle.FULL, PtBr).removeSuffix("-feira").lowercase(PtBr)
+
 /** "Sáb, 5 dez". */
 fun LocalDate.asHeaderDate(): String {
     val month = month.getDisplayName(TextStyle.SHORT, PtBr).removeSuffix(".").lowercase(PtBr)
