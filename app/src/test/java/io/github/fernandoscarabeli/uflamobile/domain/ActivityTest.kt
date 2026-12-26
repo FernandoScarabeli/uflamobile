@@ -137,6 +137,21 @@ class ActivityTest {
     }
 
     @Test
+    fun `nothing is late in a subject with a final grade`() {
+        val open = subject(emptyList())
+        val notSent = delivery.copy(submission = Submission.NOT_SENT)
+        val later = LocalDateTime.parse("2030-04-01T10:00")
+
+        fun activityIn(subject: Subject) =
+            buildActivities(listOf(subject), listOf(notSent), emptyList()).active.single()
+
+        assertEquals(ActivityStage.LATE, activityIn(open).stageAt(later))
+        val closed = activityIn(open.copy(officialGrade = 70.0))
+        assertEquals(ActivityStage.DONE, closed.stageAt(later))
+        assertEquals(Submission.NOT_SENT, closed.submission)
+    }
+
+    @Test
     fun `joins the same work from SIG and Campus Virtual`() {
         val sig = subject(listOf(Assessment("LISTA 1", 20.0), Assessment("Trabalho", 30.0)))
         val sent = delivery.copy(submission = Submission.SENT)

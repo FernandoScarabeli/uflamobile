@@ -79,7 +79,7 @@ enum class ActivityStage { PENDING, LATE, DONE }
  * Prova acaba quando a data passa ou a nota sai. Entrega, quando foi enviada ou tem nota.
  *
  * "Atrasada" só quando o Campus Virtual diz que falta enviar. Sem essa informação, como num trabalho
- * entregue em papel, a data que passou encerra a entrega.
+ * entregue em papel, a data que passou encerra a entrega. Matéria com nota final não tem atrasada.
  */
 fun Activity.stageAt(now: LocalDateTime): ActivityStage = when {
     isGraded || submission == Submission.SENT || submission == Submission.GRADED -> ActivityStage.DONE
@@ -115,7 +115,11 @@ fun buildActivities(
     deliveries: List<Delivery>,
     saved: Collection<SavedActivity>
 ): ActivityList {
-    val sources = joinSources(subjects.flatMap { it.assessmentActivities() }, deliveries).associateBy { it.id }
+    val closedCodes = subjects.filter { it.officialGrade != null }.map { it.code }.toSet()
+    val sources = joinSources(subjects.flatMap { it.assessmentActivities() }, deliveries)
+        // Matéria com nota final fechou, então não há mais o que entregar.
+        .map { if (it.subjectCode in closedCodes) it.copy(isGraded = true) else it }
+        .associateBy { it.id }
     val savedById = saved.associateBy { it.id }
 
     val merged = (sources.keys + savedById.keys).map { id ->
@@ -204,7 +208,7 @@ private fun Subject.assessmentActivities(): List<Activity> {
             weightPercent = assessment.weightPercent,
             hasSigWeight = true,
             grade = assessment.grade,
-            isGraded = assessment.grade != null || officialGrade != null
+            isGraded = assessment.grade != null
         )
     }
 }
