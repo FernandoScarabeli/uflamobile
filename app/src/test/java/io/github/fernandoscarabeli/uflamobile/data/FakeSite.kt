@@ -82,6 +82,10 @@ class FakeSite : AutoCloseable {
 
         target == "GET horario.php" -> page("horario")
 
+        target == "GET progresso_curso.php" -> page("progresso")
+
+        target == "GET dados_aluno.php" -> page("dados_aluno")
+
         target.startsWith("GET plano_aula.pdf.php") -> MockResponse(body = SYLLABUS)
 
         else -> MockResponse(code = 404)

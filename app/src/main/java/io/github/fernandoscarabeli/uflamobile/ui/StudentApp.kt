@@ -62,6 +62,7 @@ import io.github.fernandoscarabeli.uflamobile.ui.components.NoticeKind
 import io.github.fernandoscarabeli.uflamobile.ui.grades.GradesScreen
 import io.github.fernandoscarabeli.uflamobile.ui.home.HomeActions
 import io.github.fernandoscarabeli.uflamobile.ui.home.HomeScreen
+import io.github.fernandoscarabeli.uflamobile.ui.profile.ProfileScreen
 import io.github.fernandoscarabeli.uflamobile.ui.schedule.ScheduleScreen
 import io.github.fernandoscarabeli.uflamobile.ui.subject.SubjectActions
 import io.github.fernandoscarabeli.uflamobile.ui.subject.SubjectScreen
@@ -86,6 +87,9 @@ internal data object ScheduleRoute
 internal data object ActivitiesRoute
 
 @Serializable
+internal data object ProfileRoute
+
+@Serializable
 internal data class SubjectRoute(val enrollmentId: String)
 
 @Serializable
@@ -107,6 +111,7 @@ private val AppTab.route: Any
         AppTab.GRADES -> GradesRoute
         AppTab.SCHEDULE -> ScheduleRoute
         AppTab.ACTIVITIES -> ActivitiesRoute
+        AppTab.PROFILE -> ProfileRoute
     }
 
 /** A aba da tela aberta. O formulário não tem barra, então fica sem aba. */
@@ -131,7 +136,7 @@ class StudentActions(
     val onResolveChangedDue: (activity: Activity, useNewDue: Boolean) -> Unit
 )
 
-/** As telas de quem entrou, com a barra de baixo nas quatro abas. */
+/** As telas de quem entrou, com a barra de baixo nas abas. */
 @Composable
 fun StudentApp(student: StudentData, update: UpdateState, actions: StudentActions) {
     val navController = rememberNavController()
@@ -193,7 +198,6 @@ fun StudentApp(student: StudentData, update: UpdateState, actions: StudentAction
                 composable<HomeRoute> {
                     val homeActions = HomeActions(
                         onRefresh = actions.onRefresh,
-                        onSignOut = actions.onSignOut,
                         onGrades = { openTab(AppTab.GRADES) },
                         onSchedule = { day ->
                             openTab(AppTab.SCHEDULE)
@@ -224,6 +228,9 @@ fun StudentApp(student: StudentData, update: UpdateState, actions: StudentAction
                     )
                     val hasNotice = notices.currentSnackbarData != null
                     ActivitiesScreen(student, update, now, activitiesActions, hasNotice)
+                }
+                composable<ProfileRoute> {
+                    ProfileScreen(student, update, now.toLocalDate(), actions.onRefresh, actions.onSignOut)
                 }
                 composable<DoneActivitiesRoute> { DoneActivitiesScreen(student, now, goBack, openActivity) }
                 composable<DeletedActivitiesRoute> {

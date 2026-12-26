@@ -41,7 +41,7 @@ Pouco texto, sem frase explicativa nem tom de conversa. As frases são um conjun
 | Onde | Frases |
 |---|---|
 | Prazos | "Hoje {hh:mm}" · "Amanhã {hh:mm}" · "{Dia} {dd/mm} {hh:mm}" |
-| Aulas | "Agora" · "Acaba em {n} min" · "Em {n} min" · "Em {n} dias" · "Online" |
+| Aulas | "Sua próxima aula" · "Sua aula agora" · "Até {hh:mm}" · "Acaba em {n} min" · "Em {n} min" · "Em {n} dias" · "Online" |
 | Atualização | "Atualizado {hh:mm}" · "Atualizando…" |
 | Conexão | "Sem conexão com o {SIG ou Campus Virtual}" · "{SIG ou Campus Virtual} fora do ar" · "Não deu pra ler tudo no {SIG ou Campus Virtual}" · "Campus Virtual recusou o login" · "Tentar de novo" |
 | Sessão | "Sessão expirada" · "Abrir o SIG" |
@@ -52,7 +52,7 @@ Nas listas de matérias aparecem só nome, pontos e barra. "Tirar {x} em {ativid
 
 ## Cabeçalho
 
-- As quatro abas usam o mesmo: "Atualizado {hh:mm}", o título e o botão Atualizar. Nada mais entra ali, só o Sair no Início.
+- As cinco abas usam o mesmo: "Atualizado {hh:mm}", o título e o botão Atualizar. Nada mais entra ali.
 - Se um site falhar, o aviso é um cartão logo abaixo, igual em todas. O título não muda de lugar.
 - Tela aberta a partir de outra tem Voltar e o título embaixo.
 - O conteúdo começa 20 dp abaixo do cabeçalho.
@@ -72,9 +72,8 @@ Nas listas de matérias aparecem só nome, pontos e barra. "Tirar {x} em {ativid
 
 ### Início
 
-- Placa verde com a sala da aula de agora ou da próxima, atalhos, até 3 matérias em aberto e até 3 atividades com data.
+- Placa verde com a matéria, a sala e a hora da aula de agora ou da próxima, atalhos, até 3 matérias em aberto e até 3 atividades com data.
 - "Em aberto" é matéria com nota lançada que ainda não passou. Vem primeiro a que precisa de mais nota.
-- Sair é um botão de ícone ao lado de Atualizar, por isso pede confirmação. Sem avatar.
 
 ### Notas e Matéria
 
@@ -111,6 +110,14 @@ Nas listas de matérias aparecem só nome, pontos e barra. "Tirar {x} em {ativid
 - Questionário aparece enquanto está aberto e some depois: o Campus Virtual só lista o que falta fazer.
 - Apagados vão pra "Apagadas", com "Restaurar". Logo após apagar, aparece "Desfazer".
 - Material abre no navegador. Link externo abre direto, sem passar pelo login do Campus Virtual.
+
+### Meu perfil
+
+- Nome, período e matrícula, a placa verde do curso, o que falta, o CRA e Sair, que pede confirmação.
+- A porcentagem é a que o SIG calcula, arredondada pra baixo. As horas somam obrigatórias, eletivas e estágio, sem contar o que passa do exigido num grupo.
+- "Faltam" já desconta o que o aluno está cursando. Se o resto todo está em andamento, a linha mostra "Cursando". Só vira "Feito" quando o SIG conta como concluído.
+- O CRA mostra os 6 últimos semestres (3 com letra grande).
+- Da página de dados do aluno, o app lê só a previsão de formatura.
 
 ## Teste do Cafezinho
 

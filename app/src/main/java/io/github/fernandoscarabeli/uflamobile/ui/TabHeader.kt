@@ -33,7 +33,7 @@ import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
 import java.time.LocalDate
 
 /**
- * Topo das quatro abas, sempre igual: a hora dos dados, o título e Atualizar. Se um site falhar, o
+ * Topo das abas, sempre igual: a hora dos dados, o título e Atualizar. Se um site falhar, o
  * aviso vem logo abaixo. Com [usesMoodle] falso, o Campus Virtual não entra na conta.
  */
 @Composable
@@ -43,8 +43,7 @@ fun TabHeader(
     update: UpdateState,
     today: LocalDate,
     onRefresh: () -> Unit,
-    usesMoodle: Boolean = true,
-    extraAction: @Composable () -> Unit = {}
+    usesMoodle: Boolean = true
 ) {
     val colors = AppTheme.colors
     // Com dois sites, vale a hora do mais desatualizado.
@@ -80,7 +79,6 @@ fun TabHeader(
             onRefresh,
             isEnabled = !update.isUpdating
         )
-        extraAction()
     }
     UpdateProblem(updateProblems(update.sigError, update.moodleError.takeIf { usesMoodle }), onRefresh)
 }

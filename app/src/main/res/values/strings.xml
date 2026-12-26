@@ -29,8 +29,6 @@
     <string name="home_greeting">Oi, %1$s</string>
     <string name="home_greeting_no_name">Oi</string>
     <string name="home_refresh">Atualizar</string>
-    <string name="home_next_class">Próxima aula presencial</string>
-    <string name="home_class_now">Agora</string>
     <plurals name="home_class_in_days">
         <item quantity="one">Em %1$d dia</item>
         <item quantity="many">Em %1$d dias</item>
@@ -45,6 +43,26 @@
     <string name="sign_out_title">Sair do app?</string>
     <string name="sign_out_detail">Apaga sua senha e os dados baixados. O que você marcou ou editou continua neste celular.</string>
     <string name="cancel">Cancelar</string>
+
+    <string name="profile_title">Meu perfil</string>
+    <string name="profile_period">%1$s período</string>
+    <string name="profile_enrollment">Matrícula %1$s</string>
+    <string name="profile_percent">%1$d%%</string>
+    <string name="profile_concluded">concluído</string>
+    <string name="profile_done">Feito</string>
+    <string name="profile_ongoing">Cursando</string>
+    <string name="profile_left">Falta</string>
+    <string name="profile_expected_end">Previsão no SIG</string>
+    <string name="profile_missing">O que falta</string>
+    <string name="profile_missing_hours">faltam</string>
+    <string name="profile_out_of">de %1$d</string>
+    <string name="profile_mandatory">Obrigatórias</string>
+    <string name="profile_electives">Eletivas</string>
+    <string name="profile_internship">Estágio</string>
+    <string name="profile_complementary">Atividades complementares</string>
+    <string name="profile_extension">Atividades de extensão</string>
+    <string name="profile_cra">CRA</string>
+    <string name="profile_no_course">Sem dados do curso ainda</string>
 
     <string name="grades_open">Em aberto</string>
     <string name="grades_all">Todas</string>
@@ -176,12 +194,16 @@
     <string name="tab_grades">Notas</string>
     <string name="tab_schedule">Aulas</string>
     <string name="tab_activities">Atividades</string>
+    <string name="tab_profile">Perfil</string>
 
     <string name="points_unit">pts</string>
     <string name="no_points">—</string>
     <string name="tag_new">Novo</string>
     <string name="tag_not_graded">sem nota</string>
 
+    <string name="class_next">Sua próxima aula</string>
+    <string name="class_now">Sua aula agora</string>
+    <string name="class_until">Até %1$s</string>
     <string name="class_ends_in">Acaba em %1$d min</string>
     <string name="class_starts_in">Em %1$d min</string>
     <string name="class_online">Online</string>

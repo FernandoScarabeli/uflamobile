@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +32,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.fernandoscarabeli.uflamobile.R
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppMotion
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
@@ -40,7 +42,8 @@ enum class AppTab(@param:StringRes val label: Int, @param:DrawableRes val icon: 
     HOME(R.string.tab_home, R.drawable.ic_home),
     GRADES(R.string.tab_grades, R.drawable.ic_grades),
     SCHEDULE(R.string.tab_schedule, R.drawable.ic_calendar),
-    ACTIVITIES(R.string.tab_activities, R.drawable.ic_activities)
+    ACTIVITIES(R.string.tab_activities, R.drawable.ic_activities),
+    PROFILE(R.string.tab_profile, R.drawable.ic_user)
 }
 
 /** Barra de baixo. A pílula verde desliza até a aba escolhida. */
@@ -90,7 +93,9 @@ fun AppNavigationBar(selected: AppTab, onSelect: (AppTab) -> Unit, modifier: Mod
                     text = stringResource(tab.label),
                     color = if (isSelected) colors.text else colors.secondaryText,
                     style = if (isSelected) AppType.captionStrong else AppType.caption,
-                    maxLines = 1
+                    maxLines = 1,
+                    // Com cinco abas e letra grande, "Atividades" não cabe.
+                    autoSize = TextAutoSize.StepBased(8.sp, AppType.caption.fontSize)
                 )
             }
         }

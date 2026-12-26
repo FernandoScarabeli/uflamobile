@@ -1,4 +1,4 @@
-package io.github.fernandoscarabeli.uflamobile.ui.home
+package io.github.fernandoscarabeli.uflamobile.ui.profile
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape

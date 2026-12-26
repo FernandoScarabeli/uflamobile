@@ -5,6 +5,9 @@ import io.github.fernandoscarabeli.uflamobile.data.SourceError
 import io.github.fernandoscarabeli.uflamobile.data.sourceErrorOf
 import io.github.fernandoscarabeli.uflamobile.domain.Assessment
 import io.github.fernandoscarabeli.uflamobile.domain.ClassSession
+import io.github.fernandoscarabeli.uflamobile.domain.CourseProgress
+import io.github.fernandoscarabeli.uflamobile.domain.Requirement
+import io.github.fernandoscarabeli.uflamobile.domain.TermCra
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -128,6 +131,38 @@ class SigClientTest {
             ),
             fetchTerm().classes
         )
+    }
+
+    @Test
+    fun `reads the progress in the course`() = runTest {
+        assertEquals(
+            CourseProgress(
+                studentName = "ANA DE EXEMPLO",
+                enrollmentNumber = "203010001",
+                course = "Curso Fictício",
+                period = "3º",
+                percentDone = 40.25,
+                mandatory = Requirement("", 800, 200, 2000),
+                electives = Requirement("", 150, 100, 300),
+                electiveGroups = listOf(Requirement("Exatas", 150, 0, 100), Requirement("Humanas", 0, 100, 200)),
+                complementary = Requirement("", 2, 0, 7),
+                cra = 78.05,
+                craByTerm = listOf(TermCra("2029/1", 70.1), TermCra("2029/2", 86.0)),
+                expectedEnd = "2032/2"
+            ),
+            fetchTerm().progress
+        )
+    }
+
+    @Test
+    fun `an unreadable progress page does not lose the subjects`() = runTest {
+        site.overrides["GET progresso_curso.php"] = MockResponse(body = "<p>Em manutenção</p>")
+
+        val term = fetchTerm()
+
+        assertNull(term.progress)
+        assertTrue(term.hasUnreadablePart)
+        assertEquals(2, term.subjects.size)
     }
 
     @Test

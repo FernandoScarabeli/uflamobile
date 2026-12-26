@@ -8,6 +8,7 @@ import io.github.fernandoscarabeli.uflamobile.data.newHttpClient
 import io.github.fernandoscarabeli.uflamobile.data.postForm
 import io.github.fernandoscarabeli.uflamobile.domain.Assessment
 import io.github.fernandoscarabeli.uflamobile.domain.ClassSession
+import io.github.fernandoscarabeli.uflamobile.domain.CourseProgress
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -20,9 +21,14 @@ import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 
 /** O que o SIG mostra do período atual. Parte nula é página que o app não conseguiu ler. */
-data class SigTerm(val subjects: List<SigSubject>, val credits: Map<String, Int>?, val classes: List<ClassSession>?) {
+data class SigTerm(
+    val subjects: List<SigSubject>,
+    val credits: Map<String, Int>?,
+    val classes: List<ClassSession>?,
+    val progress: CourseProgress?
+) {
     val hasUnreadablePart: Boolean
-        get() = credits == null || classes == null || subjects.any { it.assessments == null }
+        get() = credits == null || classes == null || progress == null || subjects.any { it.assessments == null }
 }
 
 data class SigSubject(
@@ -55,6 +61,7 @@ class SigClient(private val baseUrl: HttpUrl = "https://sig.ufla.br/".toHttpUrl(
         val credits =
             async { orNullIfUnreadable { SigPages.credits(getPage("$STUDENT_PAGES/dados_matriz_curricular.php")) } }
         val classes = async { orNullIfUnreadable { SigPages.classes(getPage("$STUDENT_PAGES/horario.php")) } }
+        val progress = async { orNullIfUnreadable { fetchProgress() } }
         val subjects = fetchSubjectRows().map { row ->
             async {
                 SigSubject(
@@ -68,7 +75,13 @@ class SigClient(private val baseUrl: HttpUrl = "https://sig.ufla.br/".toHttpUrl(
                 )
             }
         }
-        SigTerm(subjects.awaitAll(), credits.await(), classes.await())
+        SigTerm(subjects.awaitAll(), credits.await(), classes.await(), progress.await())
+    }
+
+    /** Da página de dados do aluno, que tem muita coisa pessoal, o app só tira a previsão de formatura. */
+    private suspend fun fetchProgress(): CourseProgress = coroutineScope {
+        val expectedEnd = async { SigPages.expectedEnd(getPage("$STUDENT_PAGES/dados_aluno.php")) }
+        SigPages.progress(getPage("$STUDENT_PAGES/progresso_curso.php")).copy(expectedEnd = expectedEnd.await())
     }
 
     /** PDF do plano de ensino. */

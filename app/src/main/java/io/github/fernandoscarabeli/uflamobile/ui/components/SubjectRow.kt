@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.fernandoscarabeli.uflamobile.R
@@ -77,7 +78,7 @@ internal fun NameWithTag(name: String, isNew: Boolean, modifier: Modifier = Modi
 }
 
 @Composable
-private fun Points(standing: GradeStanding) {
+internal fun Points(standing: GradeStanding, style: TextStyle = AppType.numberSmall) {
     val points = standing.pointsOrNull
     val colors = AppTheme.colors
     Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -85,7 +86,7 @@ private fun Points(standing: GradeStanding) {
             text = points?.asRoundedPoints() ?: stringResource(R.string.no_points),
             modifier = Modifier.alignByBaseline(),
             color = colors.text,
-            style = AppType.numberSmall
+            style = style
         )
         if (points != null) {
             Text(

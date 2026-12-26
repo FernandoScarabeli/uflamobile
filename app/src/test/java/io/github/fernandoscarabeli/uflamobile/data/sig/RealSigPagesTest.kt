@@ -7,6 +7,7 @@ import java.io.File
 import org.jsoup.Jsoup
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -47,6 +48,9 @@ class RealSigPagesTest {
                 assessments
             )
         }
+        val progress = SigPages.progress(page("central_progresso"))
+        assertTrue(progress.mandatory.required > 0 && progress.craByTerm.isNotEmpty())
+        assertNotNull(SigPages.expectedEnd(page("central_dados_de_aluno")))
         val report = subjects.map { "${it.code} ${it.gradeStanding()} ${it.absenceCount(emptySet())}" } + classes
         File("build/sig.txt").writeText(report.joinToString("\n"))
     }

@@ -10,7 +10,6 @@ import io.github.fernandoscarabeli.uflamobile.domain.ActivityStage
 import io.github.fernandoscarabeli.uflamobile.domain.isMissedAt
 import io.github.fernandoscarabeli.uflamobile.domain.isNewOn
 import io.github.fernandoscarabeli.uflamobile.domain.stageAt
-import io.github.fernandoscarabeli.uflamobile.ui.asDueDay
 import io.github.fernandoscarabeli.uflamobile.ui.asGrade
 import io.github.fernandoscarabeli.uflamobile.ui.asHour
 import io.github.fernandoscarabeli.uflamobile.ui.asText
@@ -79,19 +78,4 @@ private fun Activity.pendingStatus(look: ActivityLook, today: LocalDate): String
     look == ActivityLook.LATE -> stringResource(R.string.activity_late)
     due.date <= today.plusDays(1) -> due.asText(today)
     else -> due.time?.asHour()
-}
-
-/** Uma atividade no Início, onde não há um título dizendo a semana. */
-@Composable
-fun UpcomingActivityItem(activity: Activity, subjectName: String, now: LocalDateTime, onClick: () -> Unit) {
-    val worth = activity.weightPercent?.let { stringResource(R.string.points_value, it.asGrade()) }
-    ActivityRow(
-        title = activity.title,
-        subject = subjectName,
-        look = activity.lookAt(now),
-        date = activity.due?.date,
-        status = activity.due?.date?.asDueDay(now.toLocalDate()),
-        onClick = onClick,
-        value = listOfNotNull(activity.due?.time?.asHour(), worth).joinToString(" · ").ifEmpty { null }
-    )
 }

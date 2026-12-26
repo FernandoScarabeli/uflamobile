@@ -65,6 +65,20 @@ fun LocalDate.asDayMonth(): String = DAY_MONTH.format(this)
 
 fun String.capitalized(): String = replaceFirstChar { it.titlecase(PtBr) }
 
+fun String.uncapitalized(): String = replaceFirstChar { it.lowercase(PtBr) }
+
+private val NAME_PARTICLES = setOf("da", "das", "de", "do", "dos", "e")
+
+/** O SIG grita: "ANA DE EXEMPLO" vira "Ana de Exemplo". */
+fun String.asPersonName(): String = lowercase(PtBr).split(' ').filter(String::isNotEmpty)
+    .joinToString(" ") { if (it in NAME_PARTICLES) it else it.capitalized() }
+
+/** "1.768 h". */
+fun Int.asHours(): String = String.format(PtBr, "%,d h", this)
+
+/** "78,0", sempre com uma casa. */
+fun Double.asCra(): String = toDecimal(1, RoundingMode.HALF_UP).toPlainString().replace('.', ',')
+
 private val HOUR = DateTimeFormatter.ofPattern("HH:mm", PtBr)
 private val DAY_MONTH = DateTimeFormatter.ofPattern("dd/MM", PtBr)
 

@@ -4,6 +4,9 @@ import io.github.fernandoscarabeli.uflamobile.data.SourceError
 import io.github.fernandoscarabeli.uflamobile.data.SourceException
 import io.github.fernandoscarabeli.uflamobile.domain.Assessment
 import io.github.fernandoscarabeli.uflamobile.domain.ClassSession
+import io.github.fernandoscarabeli.uflamobile.domain.CourseProgress
+import io.github.fernandoscarabeli.uflamobile.domain.Requirement
+import io.github.fernandoscarabeli.uflamobile.domain.TermCra
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -128,6 +131,61 @@ internal object SigPages {
             .sortedWith(compareBy({ it.dayOfWeek }, { it.start }))
     }
 
+    /** A página "Progresso no Curso". A previsão de formatura fica em outra, em [expectedEnd]. */
+    fun progress(page: Document): CourseProgress {
+        val rows = page.select("table#tabela_dados_academicos tr").map { it.select("> td") }.filter { it.isNotEmpty() }
+
+        fun hours(cells: List<Element>, name: String): Requirement {
+            val (done, ongoing, _, required) = cells.drop(1).map {
+                it.number()?.toInt() ?: unreadable("horas do curso")
+            }
+            return Requirement(name, done, ongoing, required)
+        }
+
+        fun total(label: String): Requirement? =
+            rows.firstOrNull { it.size == HOURS_COLUMNS && it[0].text().startsWith(label) }?.let { hours(it, "") }
+
+        /** Atividades não têm "Matriculado". O curso que não exige mostra 0. */
+        fun activities(label: String): Requirement? {
+            val cells =
+                rows.firstOrNull { it.size == ACTIVITY_COLUMNS && it[0].text().startsWith(label) } ?: return null
+            val required = cells[2].number()?.toInt() ?: return null
+            return Requirement("", cells[1].number()?.toInt() ?: 0, 0, required).takeIf { required > 0 }
+        }
+        return CourseProgress(
+            studentName = page.field("Nome") ?: unreadable("nome do aluno"),
+            enrollmentNumber = page.field("Matrícula") ?: unreadable("matrícula"),
+            // "G014 - Sistemas de Informação (Bacharelado)"
+            course = page.field("Curso")?.substringAfter(" - ")?.substringBeforeLast(" (") ?: unreadable("curso"),
+            period = page.field("Período"),
+            percentDone = page.field("Percentual da Matriz Curricular Concluído")?.let(::numberOrNull)
+                ?: unreadable("progresso no curso"),
+            mandatory = total("Obrigatória") ?: unreadable("horas obrigatórias"),
+            electives = total("Eletiva") ?: unreadable("horas eletivas"),
+            electiveGroups = rows.filter { it.size == HOURS_COLUMNS && it[0].text().startsWith("Subgrupo") }
+                // "Subgrupo A: Computação"
+                .map { hours(it, it[0].text().substringAfter(": ")) },
+            internship = total("Estágio")?.takeIf { it.required > 0 },
+            complementary = activities("Atividades Acadêmico"),
+            extension = activities("Atividades Curriculares de Extensão"),
+            cra = page.field("CRA Geral")?.let(::numberOrNull),
+            craByTerm = page.select("table.tabela tr").mapNotNull { row ->
+                val cells = row.select("> td")
+                val term = cells.firstOrNull()?.text()?.takeIf(TERM::matches) ?: return@mapNotNull null
+                cells.getOrNull(1)?.number()?.let { TermCra(term, it) }
+            }
+        )
+    }
+
+    /** "2028/1", da página "Dados de Aluno". */
+    fun expectedEnd(page: Document): String? =
+        page.field("Semestre Letivo de Previsão de Término")?.takeIf(TERM::matches)
+
+    /** O texto depois do rótulo, em `<p><strong>Rótulo:</strong> texto</p>`. */
+    private fun Document.field(label: String): String? = select("p:has(> strong)").firstOrNull {
+        it.selectFirst("strong")!!.text() == "$label:"
+    }?.ownText()?.ifEmpty { null }
+
     private fun classSession(box: Element, day: DayOfWeek): ClassSession {
         val subject = box.selectFirst("strong abbr") ?: unreadable("matéria no horário")
         // "Sistemas Distribuídos / 21:00:00 - 22:40:00"
@@ -164,7 +222,9 @@ internal object SigPages {
             .associate { it.attr("name") to it.attr("value") }
 
     /** "18,6" e "30%". Nulo se estiver vazio, com "-" ou com o relógio de "Aguarde". */
-    private fun Element.number(): Double? = text().removeSuffix("%").trim().replace(',', '.').toDoubleOrNull()
+    private fun Element.number(): Double? = numberOrNull(text())
+
+    private fun numberOrNull(text: String): Double? = text.removeSuffix("%").trim().replace(',', '.').toDoubleOrNull()
 
     private fun dateOrNull(text: String): LocalDate? = try {
         LocalDate.parse(text, DATE_FORMAT)
@@ -180,7 +240,10 @@ internal object SigPages {
     private const val GRADE_COLUMN = 5
     private const val RECOVERED_GRADE_COLUMN = 6
     private const val SUBJECT_COLUMNS = 7
+    private const val HOURS_COLUMNS = 5
+    private const val ACTIVITY_COLUMNS = 3
 
+    private val TERM = Regex("\\d{4}/\\d")
     private val SUBJECT_CODE = Regex("[A-Z]{3}\\d{3}")
     private val CLASS_HOURS = Regex("(\\d{2}:\\d{2}):\\d{2} - (\\d{2}:\\d{2}):\\d{2}")
     private val ROOM_CAPACITY = Regex("\\(Capacidade[^)]*\\)")

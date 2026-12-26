@@ -12,20 +12,16 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,9 +31,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.fernandoscarabeli.uflamobile.R
 import io.github.fernandoscarabeli.uflamobile.data.StudentData
 import io.github.fernandoscarabeli.uflamobile.domain.Activity
@@ -45,24 +39,22 @@ import io.github.fernandoscarabeli.uflamobile.domain.UpcomingClass
 import io.github.fernandoscarabeli.uflamobile.domain.hasNewGrade
 import io.github.fernandoscarabeli.uflamobile.ui.TabHeader
 import io.github.fernandoscarabeli.uflamobile.ui.UpdateState
-import io.github.fernandoscarabeli.uflamobile.ui.activities.UpcomingActivityItem
 import io.github.fernandoscarabeli.uflamobile.ui.activities.subjectNameOf
 import io.github.fernandoscarabeli.uflamobile.ui.asHour
 import io.github.fernandoscarabeli.uflamobile.ui.capitalized
 import io.github.fernandoscarabeli.uflamobile.ui.components.EmptyCard
 import io.github.fernandoscarabeli.uflamobile.ui.components.ListCard
-import io.github.fernandoscarabeli.uflamobile.ui.components.RoundIconButton
 import io.github.fernandoscarabeli.uflamobile.ui.components.ScreenColumn
 import io.github.fernandoscarabeli.uflamobile.ui.components.SectionTitle
 import io.github.fernandoscarabeli.uflamobile.ui.components.SkeletonBlock
 import io.github.fernandoscarabeli.uflamobile.ui.components.SkeletonRow
-import io.github.fernandoscarabeli.uflamobile.ui.components.SubjectRow
 import io.github.fernandoscarabeli.uflamobile.ui.components.isLargeText
 import io.github.fernandoscarabeli.uflamobile.ui.minutesUntil
 import io.github.fernandoscarabeli.uflamobile.ui.shortWeekday
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
 import io.github.fernandoscarabeli.uflamobile.ui.theme.pressScale
+import io.github.fernandoscarabeli.uflamobile.ui.uncapitalized
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
@@ -70,7 +62,6 @@ import java.time.temporal.ChronoUnit
 /** Pra onde o Início leva. */
 class HomeActions(
     val onRefresh: () -> Unit,
-    val onSignOut: () -> Unit,
     val onGrades: () -> Unit,
     /** Nulo abre em hoje. */
     val onSchedule: (LocalDate?) -> Unit,
@@ -83,7 +74,6 @@ class HomeActions(
 
 @Composable
 fun HomeScreen(student: StudentData, update: UpdateState, now: LocalDateTime, actions: HomeActions) {
-    var isSigningOut by rememberSaveable { mutableStateOf(false) }
     ScreenColumn {
         TabHeader(
             firstNameOf(student.username)?.let { stringResource(R.string.home_greeting, it) }
@@ -92,23 +82,12 @@ fun HomeScreen(student: StudentData, update: UpdateState, now: LocalDateTime, ac
             update,
             now.toLocalDate(),
             actions.onRefresh
-        ) {
-            RoundIconButton(R.drawable.ic_sign_out, stringResource(R.string.sign_out), { isSigningOut = true })
-        }
+        )
         if (student.sigUpdatedAt == null && update.sigError == null) {
             Skeleton()
         } else {
             Content(student, now, actions)
         }
-    }
-    if (isSigningOut) {
-        SignOutDialog(
-            onConfirm = {
-                isSigningOut = false
-                actions.onSignOut()
-            },
-            onDismiss = { isSigningOut = false }
-        )
     }
 }
 
@@ -133,13 +112,8 @@ private fun ColumnScope.Content(student: StudentData, now: LocalDateTime, action
             }
         )
         ListCard(summary.openSubjects) { (subject, standing) ->
-            SubjectRow(
-                subject.code,
-                subject.name,
-                standing,
-                onClick = { actions.onSubject(subject.enrollmentId) },
-                isNew = subject.hasNewGrade(now.toLocalDate())
-            )
+            val isNew = subject.hasNewGrade(now.toLocalDate())
+            OpenSubjectRow(subject.code, subject.name, standing, isNew) { actions.onSubject(subject.enrollmentId) }
         }
     }
     if (student.subjects.isNotEmpty() || summary.activities.isNotEmpty()) {
@@ -148,13 +122,13 @@ private fun ColumnScope.Content(student: StudentData, now: LocalDateTime, action
             EmptyCard(stringResource(R.string.home_no_activities))
         } else {
             ListCard(summary.activities) {
-                UpcomingActivityItem(it, student.subjectNameOf(it), now, onClick = { actions.onActivity(it) })
+                UpcomingActivityRow(it, student.subjectNameOf(it), now.toLocalDate()) { actions.onActivity(it) }
             }
         }
     }
 }
 
-/** A placa verde do campus: onde é a aula de agora ou a próxima. */
+/** A placa verde do campus: a aula de agora ou a próxima, onde é e quando. */
 @Composable
 private fun ClassSign(next: UpcomingClass, now: LocalDateTime, onClick: () -> Unit) {
     val colors = AppTheme.colors
@@ -169,65 +143,41 @@ private fun ClassSign(next: UpcomingClass, now: LocalDateTime, onClick: () -> Un
             .background(colors.sign)
             .clickable(interactionSource, ripple(), role = Role.Button, onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(if (next.isNow) R.string.home_class_now else R.string.home_next_class),
-                Modifier.weight(1f),
-                colors.onSignSecondary,
-                style = AppType.labelStrong
-            )
-            Text(
-                next.timeLeft(now),
-                Modifier
-                    .background(colors.onSign.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
-                    .padding(start = 10.dp, top = 5.dp, end = 10.dp, bottom = 3.dp),
-                colors.onSign,
-                style = AppType.captionStrong
-            )
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    stringResource(if (next.isNow) R.string.class_now else R.string.class_next),
+                    color = colors.onSignSecondary,
+                    style = AppType.labelStrong
+                )
+                Text(next.timeLeft(now), color = colors.onSign, style = AppType.labelStrong)
+            }
+            Text(session.subjectName, color = colors.onSign, style = AppType.titleLarge)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(painterResource(R.drawable.ic_place), null, Modifier.size(26.dp), colors.onSign)
+                Text(session.room, color = colors.onSign, style = AppType.titleLarge)
+            }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                session.room,
-                Modifier.weight(1f),
-                colors.onSign,
-                style = AppType.numberHuge,
-                maxLines = 1,
-                // "PV2-107" não cabe inteiro num celular estreito.
-                autoSize = TextAutoSize.StepBased(28.sp, AppType.numberHuge.fontSize)
-            )
-            Icon(painterResource(R.drawable.ic_forward), null, Modifier.size(36.dp), colors.onSign)
-        }
-        session.place?.let { Text(it, color = colors.onSignSecondary, style = AppType.bodyMedium) }
-        HorizontalDivider(color = colors.onSign.copy(alpha = 0.25f))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            val day = next.startsAt.toLocalDate().shortWeekday().capitalized()
-            Text(
-                "$day · ${session.start.asHour()}–${session.end.asHour()}",
-                color = colors.onSign,
-                style = AppType.bodyStrong
-            )
-            Text(
-                session.subjectName,
-                Modifier.weight(1f),
-                colors.onSign,
-                style = AppType.bodyMedium,
-                textAlign = TextAlign.End,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val time = if (next.isNow) {
+                stringResource(R.string.class_until, session.end.asHour())
+            } else {
+                "${next.startsAt.toLocalDate().shortWeekday().capitalized()} ${session.start.asHour()}"
+            }
+            Text(time, Modifier.weight(1f), colors.onSignSecondary, style = AppType.bodyMedium)
+            Icon(painterResource(R.drawable.ic_forward), null, Modifier.size(20.dp), colors.onSign)
         }
     }
 }
 
 private const val MINUTES_IN_HOUR = 60
 
+/** "em 2 dias", "hoje", "acaba em 35 min". */
 @Composable
 private fun UpcomingClass.timeLeft(now: LocalDateTime): String {
-    if (isNow) {
-        return stringResource(R.string.class_ends_in, now.minutesUntil(startsAt.toLocalDate().atTime(session.end)))
-    }
+    if (isNow) return stringResource(R.string.class_ends_in, now.minutesUntil(endsAt)).uncapitalized()
     val minutes = now.minutesUntil(startsAt)
     val days = ChronoUnit.DAYS.between(now.toLocalDate(), startsAt.toLocalDate()).toInt()
     return when {
@@ -235,7 +185,7 @@ private fun UpcomingClass.timeLeft(now: LocalDateTime): String {
         days == 0 -> stringResource(R.string.today)
         days == 1 -> stringResource(R.string.tomorrow)
         else -> pluralStringResource(R.plurals.home_class_in_days, days, days)
-    }
+    }.uncapitalized()
 }
 
 @Composable
@@ -289,7 +239,7 @@ private fun Skeleton() {
         Modifier
             .padding(top = 20.dp)
             .fillMaxWidth()
-            .heightIn(min = 200.dp)
+            .height(166.dp)
             .background(AppTheme.colors.skeleton, RoundedCornerShape(20.dp))
     )
     Row(Modifier.padding(vertical = 24.dp).fillMaxWidth()) {

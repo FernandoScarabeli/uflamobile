@@ -3,14 +3,17 @@ package io.github.fernandoscarabeli.uflamobile.ui
 import io.github.fernandoscarabeli.uflamobile.data.StudentData
 import io.github.fernandoscarabeli.uflamobile.domain.Assessment
 import io.github.fernandoscarabeli.uflamobile.domain.ClassSession
+import io.github.fernandoscarabeli.uflamobile.domain.CourseProgress
 import io.github.fernandoscarabeli.uflamobile.domain.Delivery
 import io.github.fernandoscarabeli.uflamobile.domain.DueDate
 import io.github.fernandoscarabeli.uflamobile.domain.Material
 import io.github.fernandoscarabeli.uflamobile.domain.MaterialKind
+import io.github.fernandoscarabeli.uflamobile.domain.Requirement
 import io.github.fernandoscarabeli.uflamobile.domain.Subject
 import io.github.fernandoscarabeli.uflamobile.domain.Submission
 import io.github.fernandoscarabeli.uflamobile.domain.Syllabus
 import io.github.fernandoscarabeli.uflamobile.domain.SyllabusAssessment
+import io.github.fernandoscarabeli.uflamobile.domain.TermCra
 import io.github.fernandoscarabeli.uflamobile.domain.buildActivities
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -45,6 +48,29 @@ private fun session(code: String, name: String, day: DayOfWeek, start: String, e
         room,
         "Sala 107 de Aula do Pavilhão 2 - 1º Andar"
     )
+
+private val SampleProgress = CourseProgress(
+    studentName = "ANA DE EXEMPLO",
+    enrollmentNumber = "203010001",
+    course = "Sistemas de Informação",
+    period = "6º",
+    percentDone = 57.84,
+    mandatory = Requirement("", 1632, 272, 2720),
+    electives = Requirement("", 136, 68, 340),
+    electiveGroups = listOf(
+        Requirement("Computação", 136, 0, 136),
+        Requirement("Administração, Economia e Ciências Humanas", 0, 68, 204)
+    ),
+    complementary = Requirement("", 3, 0, 7),
+    cra = 78.0,
+    craByTerm = listOf(
+        TermCra("2028/1", 71.2),
+        TermCra("2028/2", 84.6),
+        TermCra("2029/1", 78.9),
+        TermCra("2029/2", 74.3)
+    ),
+    expectedEnd = "2032/2"
+)
 
 /** Aluna inventada, com um pouco de tudo que as telas mostram. */
 val SampleStudent: StudentData = run {
@@ -93,7 +119,8 @@ val SampleStudent: StudentData = run {
         ),
         markedAbsences = mapOf("ABC101" to setOf(Today)),
         sigUpdatedAt = SampleNow.atZone(ZoneId.systemDefault()).toInstant(),
-        moodleUpdatedAt = SampleNow.atZone(ZoneId.systemDefault()).toInstant()
+        moodleUpdatedAt = SampleNow.atZone(ZoneId.systemDefault()).toInstant(),
+        progress = SampleProgress
     )
 }
 

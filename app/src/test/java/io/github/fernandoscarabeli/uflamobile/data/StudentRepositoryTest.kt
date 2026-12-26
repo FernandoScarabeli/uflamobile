@@ -99,6 +99,7 @@ class StudentRepositoryTest {
         assertEquals(FakeSite.USERNAME, student.username)
         assertEquals(listOf(4, null), student.subjects.map { it.credits })
         assertEquals(2, student.classes.size)
+        assertEquals("Curso Fictício", student.progress?.course)
         assertEquals(4, student.materials.size)
         val pending = student.activities.active.filter { !it.isGraded }
         assertEquals(listOf("Lista 1", "Pesquisa", "Prova 2"), pending.map { it.title }.sorted())

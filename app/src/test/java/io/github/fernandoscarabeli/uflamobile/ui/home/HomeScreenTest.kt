@@ -41,27 +41,13 @@ class HomeScreenTest {
     private fun assertShows(vararg texts: String) = texts.forEach { composeRule.onNodeWithText(it).assertExists() }
 
     @Test
-    fun `sign out asks first`() {
-        show()
-
-        composeRule.onNodeWithContentDescription("Sair").performClick()
-        composeRule.onNodeWithText("Cancelar").performClick()
-        assertEquals(emptyList<String>(), events)
-
-        composeRule.onNodeWithContentDescription("Sair").performClick()
-        composeRule.onNodeWithText("Sair").performClick()
-        assertEquals(listOf("sair"), events)
-        composeRule.onNodeWithText("Sair do app?").assertDoesNotExist()
-    }
-
-    @Test
     fun `sign tells how long until the class`() {
         val times = mapOf(
-            "2030-03-04T15:20" to "Em 2 dias",
-            "2030-03-05T15:20" to "Amanhã",
-            "2030-03-06T15:20" to "Hoje",
-            "2030-03-06T16:45" to "Em 15 min",
-            "2030-03-06T18:05" to "Acaba em 35 min"
+            "2030-03-04T15:20" to "em 2 dias",
+            "2030-03-05T15:20" to "amanhã",
+            "2030-03-06T15:20" to "hoje",
+            "2030-03-06T16:45" to "em 15 min",
+            "2030-03-06T18:05" to "acaba em 35 min"
         )
         val shown = mutableStateOf(SampleNow)
         composeRule.setContent {
@@ -74,6 +60,7 @@ class HomeScreenTest {
             shown.value = LocalDateTime.parse(time)
             assertShows(text)
         }
+        assertShows("Sua aula agora", "Até 18:40")
     }
 
     @Test
@@ -127,7 +114,6 @@ private fun StudentData.withoutActivities() = copy(activities = activities.copy(
 
 fun recordingActions(events: MutableList<String>) = HomeActions(
     onRefresh = { events += "atualizar" },
-    onSignOut = { events += "sair" },
     onGrades = { events += "notas" },
     onSchedule = { events += "aulas ${it ?: "hoje"}" },
     onActivities = { events += "atividades" },

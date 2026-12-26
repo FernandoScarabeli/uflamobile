@@ -1,10 +1,6 @@
 package io.github.fernandoscarabeli.uflamobile.ui.home
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.performClick
-import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
-import com.github.takahirom.roborazzi.captureScreenRoboImage
 import io.github.fernandoscarabeli.uflamobile.data.SourceError
 import io.github.fernandoscarabeli.uflamobile.data.StudentData
 import io.github.fernandoscarabeli.uflamobile.ui.NewStudent
@@ -55,15 +51,6 @@ class HomeImagesTest {
     @Test
     @Config(qualifiers = "w360dp-h1300dp-xhdpi")
     fun narrowWithLargeText() = capture("narrow-large-text", fontScale = 1.5f)
-
-    @OptIn(ExperimentalRoborazziApi::class)
-    @Test
-    fun signOut() {
-        show(SampleStudent, UpdateState(), SampleNow)
-        composeRule.onNodeWithContentDescription("Sair").performClick()
-        composeRule.waitForIdle()
-        captureScreenRoboImage("build/screen-images/home-sign-out.png")
-    }
 
     private fun show(
         student: StudentData,

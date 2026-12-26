@@ -20,6 +20,7 @@ import io.github.fernandoscarabeli.uflamobile.data.syllabus.SyllabusParser
 import io.github.fernandoscarabeli.uflamobile.domain.Activity
 import io.github.fernandoscarabeli.uflamobile.domain.ActivityList
 import io.github.fernandoscarabeli.uflamobile.domain.ClassSession
+import io.github.fernandoscarabeli.uflamobile.domain.CourseProgress
 import io.github.fernandoscarabeli.uflamobile.domain.Material
 import io.github.fernandoscarabeli.uflamobile.domain.Subject
 import io.github.fernandoscarabeli.uflamobile.domain.Syllabus
@@ -55,7 +56,8 @@ data class StudentData(
     /** Dias de falta marcados pelo aluno, por matrícula na turma. */
     val markedAbsences: Map<String, Set<LocalDate>>,
     val sigUpdatedAt: Instant?,
-    val moodleUpdatedAt: Instant?
+    val moodleUpdatedAt: Instant?,
+    val progress: CourseProgress? = null
 )
 
 /** Nulo é sucesso. Um site com erro não impede o outro de atualizar. */
@@ -95,7 +97,8 @@ class StudentRepository(
                 materials = snapshot.materials,
                 markedAbsences = own.absences,
                 sigUpdatedAt = snapshot.sigUpdatedAt,
-                moodleUpdatedAt = snapshot.moodleUpdatedAt
+                moodleUpdatedAt = snapshot.moodleUpdatedAt,
+                progress = snapshot.progress
             )
         }
 
@@ -203,6 +206,7 @@ class StudentRepository(
                 )
             },
             classes = term.classes ?: classes,
+            progress = term.progress ?: progress,
             sigUpdatedAt = clock.instant()
         )
     }

@@ -3,6 +3,7 @@
 package io.github.fernandoscarabeli.uflamobile.data.local
 
 import io.github.fernandoscarabeli.uflamobile.domain.ClassSession
+import io.github.fernandoscarabeli.uflamobile.domain.CourseProgress
 import io.github.fernandoscarabeli.uflamobile.domain.Delivery
 import io.github.fernandoscarabeli.uflamobile.domain.InstantSerializer
 import io.github.fernandoscarabeli.uflamobile.domain.LocalDateSerializer
@@ -21,6 +22,8 @@ data class Snapshot(
     val isSessionExpired: Boolean = false,
     val subjects: List<Subject> = emptyList(),
     val classes: List<ClassSession> = emptyList(),
+    /** Nulo se o SIG nunca mostrou o progresso no curso. */
+    val progress: CourseProgress? = null,
     val deliveries: List<Delivery> = emptyList(),
     val materials: List<Material> = emptyList(),
     /** Nulo se o SIG nunca atualizou. */

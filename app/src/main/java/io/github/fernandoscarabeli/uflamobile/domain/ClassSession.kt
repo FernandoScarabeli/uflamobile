@@ -37,7 +37,9 @@ data class ClassSession(
         }
 }
 
-data class UpcomingClass(val session: ClassSession, val startsAt: LocalDateTime, val isNow: Boolean)
+data class UpcomingClass(val session: ClassSession, val startsAt: LocalDateTime, val isNow: Boolean) {
+    val endsAt: LocalDateTime get() = startsAt.toLocalDate().atTime(session.end)
+}
 
 /** A aula presencial que está acontecendo ou, se não houver, a próxima. */
 fun List<ClassSession>.currentOrNext(now: LocalDateTime): UpcomingClass? = filterNot { it.isOnline }
