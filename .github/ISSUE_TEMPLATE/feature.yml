@@ -1,0 +1,16 @@
+name: Sugestão
+description: Ideia para o app
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Que problema isso resolve?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Como poderia funcionar?
+    validations:
+      required: true

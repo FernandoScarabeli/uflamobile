@@ -1,0 +1,34 @@
+name: Problema
+description: Algo não funciona como deveria
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Não envie senha, nome, matrícula, nota nem página do SIG. Cubra esses dados nos prints.
+  - type: textarea
+    id: what
+    attributes:
+      label: O que aconteceu e o que você esperava?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Como repetir
+      placeholder: |
+        1. Abri a tela...
+        2. Toquei em...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versão do app
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Celular e versão do Android
+    validations:
+      required: true
