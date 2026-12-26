@@ -1,0 +1,128 @@
+# UFLAmobile: especificação da v0.1.0
+
+## Objetivo
+
+App Android não oficial que junta, num lugar só, o que o aluno da UFLA hoje procura em dois sites: o SIG (notas, faltas, horário, planos de ensino) e o Campus Virtual (entregas e materiais).
+
+**Problema:** pra saber quanto falta pra passar, quantas faltas ainda pode ter ou quando é a próxima prova, o aluno entra em dois sistemas, abre matéria por matéria e faz a conta na mão.
+
+**Pra quem:** alunos de graduação presencial da UFLA com Android 8 ou mais novo.
+
+**Princípios**
+- Sem servidor: o app fala só com `sig.ufla.br` e `campusvirtual.ufla.br`.
+- A senha fica no celular, cifrada.
+- Só leitura: o app nunca altera nada no SIG nem no Campus Virtual.
+- Usável de primeira, sem explicação e sem jargão.
+
+## Funcionalidades
+
+| Tela | O que faz |
+|---|---|
+| **Login** | Usuário e senha do SIG. "É o login da UFLA?" abre um resumo de privacidade. |
+| **Início** | Aula atual ou próxima, próximas atividades e notas. Botões Atualizar e Sair (com confirmação). |
+| **Notas** | Todas as matérias com pontos e barra. Filtro: todas, ainda não passou, já passou e não lançou. |
+| **Matéria** | Avaliações com peso e nota, e quanto tirar no que falta. |
+| **Faltas** | Faltas do SIG somadas às marcadas pelo aluno, contra o limite. Marcar e desfazer. |
+| **Aulas** | Grade da semana com horário e sala. |
+| **Atividades** | "Provas e entregas", por data, e "Materiais", por matéria. Criar, editar, apagar e restaurar. |
+
+O app abre com os últimos dados salvos e atualiza em seguida. O SIG e o Campus Virtual atualizam separados: se um cair, o outro continua funcionando.
+
+### Regras de negócio
+
+- **Aprovação:** média 60. A UFLA arredonda a nota final, então o alvo real é 59,5.
+- **Limite de faltas:** 2 dias por crédito (4 créditos = 8 dias). Os créditos vêm da matriz curricular, nunca do horário.
+- **Falta marcada:** no máximo uma por dia em cada matéria.
+- **Provas:** nomes, pesos e datas vêm do PDF do plano de ensino. Sem data no cronograma, aparece "Sem data".
+- **Edições do aluno têm prioridade:** item editado ou apagado nunca é sobrescrito. Se o plano mudar, o app mostra "Mudou" e o aluno escolhe a data.
+- **Login recusado:** só a recusa do SIG volta pro Login. A recusa do Campus Virtual vira um aviso na tela.
+- **Sair:** apaga senha, sessão e dados baixados. Faltas marcadas e edições ficam no aparelho, ligadas ao usuário, e só aparecem se ele entrar de novo.
+
+### Estados de toda tela
+
+Carregando, com dados, vazio, sem conexão (com os dados salvos), SIG fora do ar e sessão expirada.
+
+### Fora da v0.1.0
+
+Notificações, RU e cardápio, CRA, widget, iPhone e publicação em loja.
+
+## Tecnologias
+
+| Escolha | Motivo |
+|---|---|
+| Kotlin 2.5 e Jetpack Compose (Material 3) | Padrão atual do Android. |
+| AGP 9.5, Gradle 9, JDK 21 | Versões estáveis atuais. |
+| `minSdk` 26, `compileSdk` 37 | O 26 traz `java.time` sem biblioteca extra. |
+| Navigation Compose | Navegação oficial, com botão voltar e estado das abas. |
+| OkHttp | Cookies e formulários, necessários pro login do SIG. |
+| jsoup | O SIG não tem API: os dados saem do HTML. |
+| kotlinx.serialization | JSON do Moodle e dados salvos. |
+| DataStore | Um só mecanismo pra dados baixados, faltas marcadas e edições. São poucos dados, então banco (Room) seria excesso. |
+| Android Keystore (AES-GCM) | Cifra a senha. Substitui `EncryptedSharedPreferences`, descontinuada pelo Google. |
+| ComposePdfReader (módulo `pdfium`, licença MIT) | Extrai do plano de ensino o texto e a posição de cada caractere, no próprio celular. A posição é necessária porque em alguns planos a data e a descrição ficam desalinhadas. Também roda no PC, então dá pra testar sem celular. Plano B: PdfBox-Android. |
+| JUnit, Robolectric e Roborazzi | Testes de regra e de tela no PC. As imagens geradas também servem de print no README. |
+| Spotless (ktlint) e Android Lint | Formatação e análise. |
+
+**Sem:** framework de injeção de dependência, vários módulos Gradle e analytics. O app é pequeno e não precisa.
+
+## Estrutura
+
+A raiz do repositório é a raiz do projeto Gradle. Código em inglês, textos do app em português.
+
+```text
+.
+├── .github/                  CI, Dependabot, modelos de issue e PR
+├── app/src/
+│   ├── main/java/io/github/fernandoscarabeli/uflamobile/
+│   │   ├── data/
+│   │   │   ├── sig/          cliente e leitores do HTML do SIG
+│   │   │   ├── moodle/       cliente da API do Campus Virtual
+│   │   │   ├── syllabus/     leitor do PDF do plano de ensino
+│   │   │   ├── local/        credenciais e dados salvos
+│   │   │   └── StudentRepository.kt
+│   │   ├── domain/           modelos e regras (notas, faltas, atividades)
+│   │   └── ui/
+│   │       ├── theme/        cores, tipografia e movimento
+│   │       ├── components/
+│   │       └── login/ home/ grades/ subject/ absences/ schedule/ activities/
+│   └── test/                 testes, páginas fictícias e imagens de tela
+├── docs/                     design e imagens do README
+└── gradle/libs.versions.toml
+```
+
+Fluxo: `clientes → StudentRepository → ViewModel → tela`. A pasta `domain/` não depende de Android nem de rede.
+
+## Privacidade no repositório
+
+- Páginas reais do SIG, planos de ensino reais e a foto atual do campus (direitos reservados) não entram no Git, nem no histórico.
+- A chave de assinatura do APK e as senhas dela não entram no Git.
+- Os testes usam páginas fictícias com a mesma estrutura das reais.
+- A conferência com páginas reais roda só na máquina do desenvolvedor, lendo uma pasta fora do repositório.
+- A foto do Login tem licença livre, com autor, fonte e licença registrados no repositório. Até ela chegar, o fundo é verde liso.
+- A fonte Overpass e os ícones Solar entram com crédito, depois de conferida a licença.
+- O app e o README avisam que o projeto não é oficial.
+
+## Etapas
+
+1. **Base:** projeto Gradle, formatador, lint, CI e arquivos do repositório.
+2. **Prova do PDF:** ler os 5 planos reais com o `pdfium` e ligar cada data à descrição pela posição na página. Se falhar, testa o plano B antes de seguir.
+3. **Regras e dados:** domínio, SIG, Moodle, plano de ensino e armazenamento, com testes.
+4. **Tema e componentes:** claro e escuro, conforme o Figma.
+5. **Telas:** Login, Início, Notas, Matéria, Faltas, Aulas e Atividades. Cada desenho é aprovado antes do código.
+6. **Publicação:** README, revisão de segredos, GitHub e release com APK assinado e SHA-256.
+
+## Pronto quando
+
+- [ ] As 7 telas funcionam com uma conta real num celular Android.
+- [ ] Cada tela tem todos os estados listados acima, em claro e escuro.
+- [ ] Sem internet, o app abre com os últimos dados.
+- [ ] Notas, faltas e horário conferem com o SIG.
+- [ ] O leitor de planos acerta nomes e pesos nos planos reais de teste, e não inventa data.
+- [ ] Edições e exclusões sobrevivem a uma atualização.
+- [ ] Alvos de toque têm 48 dp ou mais, e o app respeita fonte grande e "remover animações".
+- [ ] A senha não aparece em log, backup nem em texto puro no aparelho.
+- [ ] Formatador, lint, build e testes passam no PC e no CI.
+- [ ] Não há segredo, dado pessoal nem a foto em nenhum commit.
+- [ ] Um clone novo compila seguindo só o README.
+- [ ] A release v0.1.0 está publicada com o CI verde, o APK assinado e o SHA-256 dele.
+- [ ] O APK baixado da release instala e abre num celular.
