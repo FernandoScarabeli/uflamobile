@@ -1,0 +1,251 @@
+package io.github.fernandoscarabeli.uflamobile.data
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.core.DataStoreFactory
+import io.github.fernandoscarabeli.uflamobile.data.local.CredentialStore
+import io.github.fernandoscarabeli.uflamobile.data.local.Credentials
+import io.github.fernandoscarabeli.uflamobile.data.local.EncryptedCredentials
+import io.github.fernandoscarabeli.uflamobile.data.local.JsonSerializer
+import io.github.fernandoscarabeli.uflamobile.data.local.MemoryKey
+import io.github.fernandoscarabeli.uflamobile.data.local.Snapshot
+import io.github.fernandoscarabeli.uflamobile.data.local.StudentChanges
+import io.github.fernandoscarabeli.uflamobile.data.moodle.MoodleClient
+import io.github.fernandoscarabeli.uflamobile.data.sig.SigClient
+import io.github.fernandoscarabeli.uflamobile.domain.DueDate
+import io.github.fernandoscarabeli.uflamobile.domain.Syllabus
+import io.github.fernandoscarabeli.uflamobile.domain.SyllabusAssessment
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.nullable
+import kotlinx.serialization.builtins.serializer
+import mockwebserver3.MockResponse
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class StudentRepositoryTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private val site = FakeSite()
+    private var now = Instant.parse("2030-03-08T12:00:00Z")
+    private var examDate = LocalDate.of(2030, 3, 12)
+    private lateinit var credentials: CredentialStore
+
+    private val clock = object : Clock() {
+        override fun getZone(): ZoneId = ZoneId.of("America/Sao_Paulo")
+
+        override fun withZone(zone: ZoneId) = this
+
+        override fun instant() = now
+    }
+
+    @After
+    fun close() = site.close()
+
+    private fun <T> TestScope.store(name: String, serializer: KSerializer<T>, default: T): DataStore<T> =
+        DataStoreFactory.create(JsonSerializer(serializer, default), scope = backgroundScope) {
+            folder.root.resolve("$name.json")
+        }
+
+    private fun TestScope.newRepository(): StudentRepository {
+        credentials = CredentialStore(store("login", EncryptedCredentials.serializer().nullable, null), MemoryKey())
+        return StudentRepository(
+            credentials = credentials,
+            snapshots = store("snapshot", Snapshot.serializer(), Snapshot()),
+            changes = store("changes", MapSerializer(String.serializer(), StudentChanges.serializer()), emptyMap()),
+            newSigClient = { SigClient(site.sigUrl) },
+            newMoodleClient = { MoodleClient(site.moodleUrl) },
+            readSyllabus = { pdf ->
+                assertEquals(FakeSite.SYLLABUS, pdf.decodeToString())
+                Syllabus(listOf(SyllabusAssessment("Prova 2", 47.5, examDate, emptyList())), emptyList())
+            },
+            clock = clock
+        )
+    }
+
+    private suspend fun StudentRepository.enter(username: String = FakeSite.USERNAME) =
+        signIn(username, FakeSite.PASSWORD)
+
+    private suspend fun StudentRepository.current() = student.first()!!
+
+    private suspend fun StudentRepository.exam() = current().activities.active.single { it.title == "Prova 2" }
+
+    @Test
+    fun `signs in with the whole email and downloads everything`() = runTest {
+        val repository = newRepository()
+        assertNull(repository.student.first())
+
+        assertNull(repository.enter(" ${FakeSite.USERNAME.uppercase()}@estudante.ufla.br "))
+        assertEquals(RefreshResult(null, null), repository.refresh())
+
+        val student = repository.current()
+        assertEquals(FakeSite.USERNAME, student.username)
+        assertEquals(listOf(4, null), student.subjects.map { it.credits })
+        assertEquals(2, student.classes.size)
+        assertEquals(1, student.materials.size)
+        assertEquals(listOf("Lista 1", "Pesquisa", "Prova 2"), student.activities.active.map { it.title }.sorted())
+        assertEquals(now, student.sigUpdatedAt)
+        assertEquals(now, student.moodleUpdatedAt)
+    }
+
+    @Test
+    fun `does not save a refused password`() = runTest {
+        val repository = newRepository()
+
+        assertEquals(SourceError.REJECTED, repository.signIn(FakeSite.USERNAME, "errada"))
+        assertNull(repository.student.first())
+        assertNull(credentials.read())
+    }
+
+    @Test
+    fun `one site down does not stop the other and keeps its old data`() = runTest {
+        val repository = newRepository()
+        repository.enter()
+        repository.refresh()
+        val before = repository.current()
+        now += Duration.ofHours(1)
+
+        site.overrides["POST token.php"] = MockResponse(code = 503)
+        assertEquals(RefreshResult(null, SourceError.UNAVAILABLE), repository.refresh())
+        val withoutMoodle = repository.current()
+        site.overrides.clear()
+        site.overrides["GET index.php"] = MockResponse(code = 503)
+        assertEquals(RefreshResult(SourceError.UNAVAILABLE, null), repository.refresh())
+        val withoutSig = repository.current()
+
+        assertEquals(before.materials, withoutMoodle.materials)
+        assertEquals(before.moodleUpdatedAt, withoutMoodle.moodleUpdatedAt)
+        assertEquals(now, withoutMoodle.sigUpdatedAt)
+        assertEquals(before.subjects, withoutSig.subjects)
+        assertEquals(now, withoutSig.moodleUpdatedAt)
+    }
+
+    @Test
+    fun `keeps the old part when a SIG page is unreadable`() = runTest {
+        val repository = newRepository()
+        repository.enter()
+        repository.refresh()
+        val before = repository.current()
+
+        val broken = MockResponse(body = "<p>Em manutenção</p>")
+        site.overrides["GET horario.php"] = broken
+        site.overrides["GET dados_matriz_curricular.php"] = broken
+        site.overrides["GET notas_atividades.php cod_matricula_oferta_disciplina=111"] = broken
+
+        assertEquals(RefreshResult(SourceError.UNREADABLE, null), repository.refresh())
+        assertEquals(before.classes, repository.current().classes)
+        assertEquals(before.subjects, repository.current().subjects)
+    }
+
+    @Test
+    fun `only a SIG refusal sends the student back to the login`() = runTest {
+        val repository = newRepository()
+        repository.enter()
+
+        site.overrides["POST token.php"] = site.json("""{"errorcode":"invalidlogin"}""")
+        assertEquals(RefreshResult(null, SourceError.REJECTED), repository.refresh())
+        assertNotNull(repository.student.first())
+
+        site.overrides["POST index.php"] = site.page("login")
+        assertEquals(SourceError.REJECTED, repository.refresh().sigError)
+        assertNull(repository.student.first())
+        assertNull(credentials.read())
+    }
+
+    @Test
+    fun `signing out erases downloads but keeps the student's changes for that user`() = runTest {
+        val repository = newRepository()
+        val day = LocalDate.of(2030, 3, 5)
+        repository.enter()
+        repository.refresh()
+        repository.markAbsence("111", day)
+        repository.deleteActivity(repository.exam())
+
+        repository.signOut()
+        assertNull(repository.student.first())
+        assertNull(credentials.read())
+        val snapshotFile = folder.root.resolve("snapshot.json").readText()
+        assertTrue(snapshotFile, "ABC123" !in snapshotFile && FakeSite.USERNAME !in snapshotFile)
+
+        // Outro aluno no mesmo aparelho não vê nada disso.
+        credentials.save(Credentials("outra.pessoa", FakeSite.PASSWORD))
+        assertEquals(emptyMap<String, Set<LocalDate>>(), repository.current().markedAbsences)
+
+        repository.enter()
+        repository.refresh()
+        assertEquals(mapOf("111" to setOf(day)), repository.current().markedAbsences)
+        assertEquals(listOf("Prova 2"), repository.current().activities.deleted.map { it.title })
+    }
+
+    @Test
+    fun `an edit survives the update and the new date is offered the next day`() = runTest {
+        val repository = newRepository()
+        repository.enter()
+        repository.refresh()
+        val exam = repository.exam()
+        val chosen = DueDate(LocalDate.of(2030, 3, 15))
+        repository.editActivity(exam, exam.copy(due = chosen))
+
+        examDate = LocalDate.of(2030, 3, 19)
+        repository.refresh()
+        assertNull("O plano só é lido uma vez por dia", repository.exam().changedDue)
+
+        now += Duration.ofDays(1)
+        repository.refresh()
+        assertEquals(chosen, repository.exam().due)
+        assertEquals(DueDate(examDate), repository.exam().changedDue)
+
+        repository.resolveChangedDue(repository.exam(), useNewDue = true)
+        assertEquals(DueDate(examDate), repository.exam().due)
+        assertNull(repository.exam().changedDue)
+    }
+
+    @Test
+    fun `creates an own activity`() = runTest {
+        val repository = newRepository()
+        repository.enter()
+        repository.refresh()
+        val exam = repository.exam()
+
+        repository.createActivity(exam.copy(title = "Estudar"))
+
+        val own = repository.current().activities.active.single { it.title == "Estudar" }
+        assertTrue(own.id.startsWith("own:"))
+        assertEquals(exam.due, own.due)
+        assertNull(own.changedDue)
+    }
+
+    @Test
+    fun `only materials that appear later are new`() = runTest {
+        val repository = newRepository()
+        val contents = "POST server.php core_course_get_contents"
+        repository.enter()
+        site.overrides[contents] = site.json("[]")
+        repository.refresh()
+
+        site.overrides.clear()
+        repository.refresh()
+        assertEquals(LocalDate.of(2030, 3, 8), repository.current().materials.single().firstSeenOn)
+
+        now += Duration.ofDays(1)
+        repository.refresh()
+        assertEquals(LocalDate.of(2030, 3, 8), repository.current().materials.single().firstSeenOn)
+    }
+}
