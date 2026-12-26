@@ -37,6 +37,7 @@ O app abre com os últimos dados salvos e atualiza em seguida. O SIG e o Campus 
 - **Falta marcada:** no máximo uma por dia em cada matéria.
 - **Provas:** nomes, pesos e datas vêm do PDF do plano de ensino. O app só afirma a data quando o cronograma aponta um único dia. Senão, aparece "Sem data", com sugestões quando houver. A data que o professor digita no SIG entra só como sugestão, porque nem sempre bate com o plano.
 - **Edições do aluno têm prioridade:** item editado ou apagado nunca é sobrescrito. Se o plano mudar, o app mostra "Mudou" e o aluno escolhe a data.
+- **Feitas e atrasadas:** prova vai pra "Feitas" quando a data passa ou a nota sai. Entrega, quando foi enviada ou tem nota. Prazo vencido sem envio vira "Atrasada".
 - **Login recusado:** só a recusa do SIG volta pro Login, e a senha salva é apagada, pra não insistir com ela e bloquear a conta. A recusa do Campus Virtual vira um aviso na tela.
 - **Sair:** apaga senha, sessão e dados baixados. Faltas marcadas e edições ficam no aparelho, ligadas ao usuário, e só aparecem se ele entrar de novo.
 
@@ -100,8 +101,8 @@ Fluxo: `clientes → StudentRepository → ViewModel → tela`. A pasta `domain/
 - A chave de assinatura do APK e as senhas dela não entram no Git.
 - Os testes usam páginas fictícias com a mesma estrutura das reais.
 - A conferência com páginas reais roda só na máquina do desenvolvedor, lendo uma pasta fora do repositório.
-- A foto do Login tem licença livre, com autor, fonte e licença registrados no repositório. Até ela chegar, o fundo é verde liso.
-- A fonte Overpass e os ícones Solar entram com crédito, depois de conferida a licença.
+- O fundo do Login é um desenho original do campus, sem foto de terceiros.
+- A fonte Overpass (OFL 1.1) e os ícones Solar (CC BY 4.0) entram com crédito em `docs/licenses/`.
 - O app e o README avisam que o projeto não é oficial.
 
 ## Etapas

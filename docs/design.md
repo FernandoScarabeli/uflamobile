@@ -9,16 +9,17 @@ A direção é "placa de campus": as placas verdes de sinalização da universid
 | Fundo | `#F3F3F0` | `#1C1C1D` |
 | Card | `#FFFFFF` | `#262627` |
 | Borda | `#E2E3DE` | `#343436` |
-| Barra de navegação | – | `#222223` |
+| Barra de navegação | `#FFFFFF` | `#222223` |
 | Texto | `#121412` | `#EDEDED` |
 | Texto secundário | `#5C605B` | `#A6A6A8` |
+| Texto terciário (contagem, horário) | `#6B6F69` | `#8D8D90` |
 | Placa | `#0B6640` | `#11724A` |
 | Destaque (texto e ícone) | `#0B6640` | `#7FD9A8` |
 | Pílula | `#D6EADD` | `#2B3F34` |
 | Atenção | `#9A5300` (barra `#C26A00`) | `#F0B35A` |
-| Erro | `#B3261E` | – |
+| Erro | `#B3261E` | `#F2B8B5` |
 
-O modo escuro é cinza neutro, nunca quase preto nem esverdeado. Os dois valores com "–" ainda não foram definidos.
+O modo escuro é cinza neutro, nunca quase preto nem esverdeado. A lista completa está em `ui/theme/Color.kt`, e um teste garante contraste de 4,5 em todo texto.
 
 ## Movimento
 
@@ -53,7 +54,7 @@ Nas listas de matérias aparecem só nome, pontos e barra. "Tirar {x} no {ativid
 
 ### Login
 
-- Foto do campus com um painel embaixo e o logo "UFLA mobile". Sem título, slogan nem filtro escuro sobre a foto.
+- Campus desenhado em faixas (serra, avenida, ipês e pavilhões, no traço do letreiro) com um painel embaixo e o letreiro "UFLA mobile". Sem título nem slogan. O desenho é igual no claro e no escuro.
 - Campos Usuário e Senha. O usuário é a parte do e-mail antes do `@`.
 - "É o login da UFLA?" abre um painel curto:
   - "Sim, o mesmo do SIG"
@@ -64,14 +65,16 @@ Nas listas de matérias aparecem só nome, pontos e barra. "Tirar {x} no {ativid
 
 ### Início
 
-Sair fica ao lado de Atualizar, por isso pede confirmação. Sem avatar.
+Sair é um botão de ícone ao lado de Atualizar, por isso pede confirmação. Sem avatar.
 
 ### Atividades
 
 - Dois segmentos: "Provas e entregas" (lista única por data) e "Materiais" (novos e por matéria).
-- Placa de data: verde é prova, clara é entrega, laranja é hoje ou amanhã, tracejada é sem data.
+- Placa de data: verde é prova, clara é entrega, laranja é entrega de hoje ou amanhã, vermelha é atrasada, tracejada é sem data.
 - Item sem data mostra "Sem data" e sugestões.
 - Se o plano mudar uma data que o aluno editou, aparece "Mudou", com "Usar {data}" e "Manter {data}".
+- Prova vai pra "Feitas" quando a data passa ou a nota sai. Entrega, quando foi enviada ou tem nota.
+- Entrega com prazo vencido e sem envio fica "Atrasada".
 - Apagados vão pra "Apagadas", com "Restaurar". Logo após apagar, aparece "Desfazer".
 
 ## Teste do Cafezinho
