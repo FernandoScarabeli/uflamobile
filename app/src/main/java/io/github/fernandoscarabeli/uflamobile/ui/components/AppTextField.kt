@@ -42,8 +42,8 @@ import androidx.compose.ui.unit.dp
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
 
-private val FieldShape = RoundedCornerShape(14.dp)
-private const val DISABLED_ALPHA = 0.5f
+internal val FieldShape = RoundedCornerShape(14.dp)
+internal const val DISABLED_FIELD_ALPHA = 0.5f
 
 /** Como o texto aparece. Os dois modos de senha também tiram o copiar e o corretor do teclado. */
 enum class TextVisibility { PLAIN, SECRET_HIDDEN, SECRET_SHOWN }
@@ -76,7 +76,7 @@ fun AppTextField(
     }
 
     Column(
-        modifier.fillMaxWidth().alpha(if (isEnabled) 1f else DISABLED_ALPHA),
+        modifier.fillMaxWidth().alpha(if (isEnabled) 1f else DISABLED_FIELD_ALPHA),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         // O leitor de tela já lê o rótulo e o erro no próprio campo.

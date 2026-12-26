@@ -1,6 +1,7 @@
 package io.github.fernandoscarabeli.uflamobile.ui
 
 import java.time.LocalDate
+import java.time.YearMonth
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -36,5 +37,21 @@ class FormatTest {
             listOf("seg", "ter", "qua", "qui", "sex", "sáb", "dom"),
             List(7) { monday.plusDays(it.toLong()).shortWeekday() }
         )
+    }
+
+    @Test
+    fun `file size uses the unit that reads best`() {
+        assertEquals("1 KB", 1L.asFileSize())
+        assertEquals("340 KB", 348_160L.asFileSize())
+        assertEquals("1 MB", 1_048_576L.asFileSize())
+        assertEquals("1,2 MB", 1_258_291L.asFileSize())
+    }
+
+    @Test
+    fun `month shows the year only when it is another one`() {
+        val today = LocalDate.of(2030, 3, 4)
+
+        assertEquals("Março", YearMonth.of(2030, 3).asTitle(today))
+        assertEquals("Dezembro de 2029", YearMonth.of(2029, 12).asTitle(today))
     }
 }

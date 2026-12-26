@@ -3,6 +3,7 @@
 package io.github.fernandoscarabeli.uflamobile.domain
 
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
@@ -12,9 +13,24 @@ enum class ActivityKind { EXAM, DELIVERY }
 @Serializable
 data class DueDate(val date: LocalDate, val time: LocalTime? = null)
 
+/** O que o Campus Virtual diz do envio. Rascunho ainda é [NOT_SENT]. */
+enum class Submission { SENT, NOT_SENT, GRADED }
+
 /** Uma entrega com prazo no Campus Virtual. */
 @Serializable
-data class Delivery(val id: Long, val title: String, val subjectCode: String?, val due: DueDate, val url: String?)
+data class Delivery(
+    val id: Long,
+    val title: String,
+    val subjectCode: String?,
+    val due: DueDate,
+    val url: String?,
+    /** Nulo se não há o que enviar ou se não deu pra saber. */
+    val submission: Submission? = null,
+    /** Dia em que apareceu no app. Nulo se já estava lá na primeira vez. */
+    val firstSeenOn: LocalDate? = null
+)
+
+enum class MaterialKind { FILE, FOLDER, LINK, PAGE }
 
 /** Um material publicado no Campus Virtual. */
 @Serializable
@@ -24,9 +40,15 @@ data class Material(
     val subjectCode: String,
     val section: String,
     val url: String,
+    val kind: MaterialKind = MaterialKind.PAGE,
+    /** "pdf", "zip". Só em arquivo. */
+    val extension: String? = null,
+    val sizeBytes: Long? = null,
     /** Dia em que apareceu no app. Nulo se já estava lá na primeira vez. */
     val firstSeenOn: LocalDate? = null
 )
+
+enum class ActivityOrigin { SYLLABUS, SIG, MOODLE, STUDENT }
 
 /** Uma prova ou entrega do jeito que aparece pro aluno. */
 data class Activity(
@@ -36,12 +58,38 @@ data class Activity(
     val subjectCode: String?,
     /** Nulo vira "Sem data", com [suggestedDates]. */
     val due: DueDate?,
+    val origin: ActivityOrigin = ActivityOrigin.STUDENT,
     val suggestedDates: List<LocalDate> = emptyList(),
     val weightPercent: Double? = null,
+    /** O valor veio do SIG, então o aluno não muda. */
+    val hasSigWeight: Boolean = false,
+    val grade: Double? = null,
+    /** A nota da avaliação ou a nota final da matéria já saiu. */
+    val isGraded: Boolean = false,
+    val submission: Submission? = null,
     val url: String? = null,
+    val firstSeenOn: LocalDate? = null,
     /** Nova data na origem, depois de o aluno ter editado. Ele escolhe com qual fica. */
     val changedDue: DueDate? = null
 )
+
+enum class ActivityStage { PENDING, LATE, DONE }
+
+/**
+ * Prova acaba quando a data passa ou a nota sai. Entrega, quando foi enviada ou tem nota.
+ *
+ * "Atrasada" só quando o Campus Virtual diz que falta enviar. Sem essa informação, como num trabalho
+ * entregue em papel, a data que passou encerra a entrega.
+ */
+fun Activity.stageAt(now: LocalDateTime): ActivityStage = when {
+    isGraded || submission == Submission.SENT || submission == Submission.GRADED -> ActivityStage.DONE
+    due == null || !due.isOver(now) -> ActivityStage.PENDING
+    kind == ActivityKind.DELIVERY && submission == Submission.NOT_SENT -> ActivityStage.LATE
+    else -> ActivityStage.DONE
+}
+
+/** Sem hora, vale até o fim do dia. */
+fun DueDate.isOver(now: LocalDateTime): Boolean = now > date.atTime(time ?: LocalTime.MAX)
 
 /** O que o aluno criou, editou ou apagou. Nunca é sobrescrito pelos dados baixados. */
 @Serializable
@@ -51,6 +99,8 @@ data class SavedActivity(
     val title: String,
     val subjectCode: String?,
     val due: DueDate?,
+    /** Só vale quando a origem não diz quanto vale. */
+    val weightPercent: Double? = null,
     /** Data que a origem mostrava quando o aluno editou, pra perceber se ela mudar. */
     val sourceDue: DueDate? = null,
     val isEdited: Boolean = true,
@@ -65,12 +115,10 @@ fun buildActivities(
     deliveries: List<Delivery>,
     saved: Collection<SavedActivity>
 ): ActivityList {
-    val assessments = subjects.flatMap { it.assessmentActivities() }
-    val gradedIds = assessments.filter { it.isGraded }.mapTo(mutableSetOf()) { it.activity.id }
-    val sources = (assessments.map { it.activity } + deliveries.map { it.toActivity() }).associateBy { it.id }
+    val sources = joinSources(subjects.flatMap { it.assessmentActivities() }, deliveries).associateBy { it.id }
     val savedById = saved.associateBy { it.id }
 
-    val merged = (sources.keys + savedById.keys).filterNot { it in gradedIds }.map { id ->
+    val merged = (sources.keys + savedById.keys).map { id ->
         val source = sources[id]
         val change = savedById[id]
         (if (change == null) source!! else change.applyTo(source)) to (change?.isDeleted == true)
@@ -79,23 +127,45 @@ fun buildActivities(
     return ActivityList(active.map { it.first }.sortedWith(BY_DUE), deleted.map { it.first }.sortedWith(BY_DUE))
 }
 
+/**
+ * O mesmo trabalho pode estar no SIG, com o valor, e no Campus Virtual, com o prazo e o envio. Vira um
+ * item só quando a matéria e o nome batem e não há outro parecido.
+ */
+private fun joinSources(assessments: List<Activity>, deliveries: List<Delivery>): List<Activity> {
+    fun key(title: String, subjectCode: String?) = subjectCode to title.normalizedWords()
+
+    val deliveriesByKey = deliveries.filter { it.subjectCode != null }.groupBy { key(it.title, it.subjectCode) }
+    val assessmentsByKey = assessments.groupBy { key(it.title, it.subjectCode) }
+    val joined = mutableSetOf<Long>()
+    val fromSig = assessments.map { assessment ->
+        val key = key(assessment.title, assessment.subjectCode)
+        val delivery = deliveriesByKey[key]?.singleOrNull()
+        if (delivery == null || assessmentsByKey.getValue(key).size > 1) return@map assessment
+        joined += delivery.id
+        assessment.copy(
+            due = delivery.due,
+            origin = ActivityOrigin.MOODLE,
+            suggestedDates = emptyList(),
+            submission = delivery.submission,
+            url = delivery.url,
+            firstSeenOn = delivery.firstSeenOn
+        )
+    }
+    return fromSig + deliveries.filter { it.id !in joined }.map { it.toActivity() }
+}
+
 private fun SavedActivity.applyTo(source: Activity?): Activity {
     if (source != null && !isEdited) return source
-    val newDue = source?.due
-    return Activity(
-        id = id,
+    return (source ?: Activity(id, kind, title, subjectCode, due)).copy(
         kind = kind,
         title = title,
         subjectCode = subjectCode,
         due = due,
         suggestedDates = if (due == null) source?.suggestedDates.orEmpty() else emptyList(),
-        weightPercent = source?.weightPercent,
-        url = source?.url,
-        changedDue = newDue.takeIf { it != sourceDue && it != due }
+        weightPercent = source?.weightPercent ?: weightPercent,
+        changedDue = source?.takeUnless { it.isGraded }?.due.takeIf { it != sourceDue && it != due }
     )
 }
-
-private data class AssessmentActivity(val activity: Activity, val isGraded: Boolean)
 
 /**
  * Avaliações da matéria pelo id da atividade delas, na ordem do SIG.
@@ -112,26 +182,30 @@ fun Subject.assessmentsById(): Map<String, Assessment> {
     }
 }
 
-private fun Subject.assessmentActivities(): List<AssessmentActivity> {
+private fun Subject.assessmentActivities(): List<Activity> {
     val planned = syllabus?.assessments.orEmpty()
     val plannedByName = planned.associateBy { it.name.normalizedWords() }
 
     return assessmentsById().map { (id, assessment) ->
         val plan = plannedByName[assessment.name.normalizedWords()]
-        val activity = Activity(
+        Activity(
             id = id,
             kind = kindOf(assessment.name),
             title = assessment.name,
             subjectCode = code,
-            due = plan?.date?.let { DueDate(it) },
+            // Com a nota lançada, a data do SIG é a da avaliação.
+            due = (plan?.date ?: assessment.sigDate.takeIf { assessment.grade != null })?.let { DueDate(it) },
+            origin = if (plan?.date != null) ActivityOrigin.SYLLABUS else ActivityOrigin.SIG,
             suggestedDates = if (plan?.date != null) {
                 emptyList()
             } else {
                 (plan?.suggestedDates.orEmpty() + listOfNotNull(assessment.sigDate)).distinct().sorted()
             },
-            weightPercent = assessment.weightPercent
+            weightPercent = assessment.weightPercent,
+            hasSigWeight = true,
+            grade = assessment.grade,
+            isGraded = assessment.grade != null || officialGrade != null
         )
-        AssessmentActivity(activity, isGraded = assessment.grade != null || officialGrade != null)
     }
 }
 
@@ -141,7 +215,10 @@ private fun Delivery.toActivity() = Activity(
     title = title,
     subjectCode = subjectCode,
     due = due,
-    url = url
+    origin = ActivityOrigin.MOODLE,
+    submission = submission,
+    url = url,
+    firstSeenOn = firstSeenOn
 )
 
 /** "Prova objetiva" e "P1" são provas. O resto é entrega. */

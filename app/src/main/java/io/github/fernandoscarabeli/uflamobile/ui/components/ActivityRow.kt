@@ -37,7 +37,7 @@ import java.time.LocalDate
 /** Placa verde é prova, clara é entrega. "Perto" é hoje ou amanhã. */
 enum class ActivityLook { EXAM, EXAM_NEAR, DELIVERY, DELIVERY_NEAR, LATE, DONE }
 
-/** Uma prova ou entrega na lista. Sem [date], a placa fica tracejada e [status] vira a ação de pôr a data. */
+/** Uma prova ou entrega na lista. Sem [date], a placa fica tracejada. [isAction] é quando [status] diz o que o toque faz. */
 @Composable
 fun ActivityRow(
     title: String,
@@ -48,7 +48,8 @@ fun ActivityRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     value: String? = null,
-    tag: String? = null
+    tag: String? = null,
+    isAction: Boolean = date == null
 ) {
     val colors = AppTheme.colors
     Row(
@@ -59,7 +60,7 @@ fun ActivityRow(
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (date == null) NoDatePlate() else DatePlate(date, look)
+        DatePlate(date, look)
         Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
             Text(
                 text = title,
@@ -68,22 +69,24 @@ fun ActivityRow(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
+            val isLarge = isLargeText()
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = subject,
                     modifier = Modifier.weight(1f, fill = false),
                     color = colors.secondaryText,
                     style = AppType.label,
-                    maxLines = 1,
+                    maxLines = if (isLarge) 2 else 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                if (tag != null) Tag(tag)
+                if (tag != null && !isLarge) Tag(tag)
             }
+            if (tag != null && isLarge) Tag(tag)
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
             if (status != null) {
                 val color = when {
-                    date == null -> colors.accent
+                    isAction -> colors.accent
                     look == ActivityLook.EXAM_NEAR || look == ActivityLook.DELIVERY_NEAR -> colors.warning
                     look == ActivityLook.LATE -> colors.error
                     else -> colors.text
@@ -97,8 +100,14 @@ fun ActivityRow(
 
 private val DateShape = RoundedCornerShape(12.dp)
 
+/** O dia da semana e do mês. Tracejada quando ainda não tem data. */
 @Composable
-private fun DatePlate(date: LocalDate, look: ActivityLook) {
+fun DatePlate(date: LocalDate?, look: ActivityLook, modifier: Modifier = Modifier, isLarge: Boolean = false) {
+    val size = if (isLarge) 64.dp else 52.dp
+    if (date == null) {
+        NoDatePlate(modifier.size(size))
+        return
+    }
     val colors = AppTheme.colors
     val background = when (look) {
         ActivityLook.EXAM, ActivityLook.EXAM_NEAR -> colors.sign
@@ -114,20 +123,24 @@ private fun DatePlate(date: LocalDate, look: ActivityLook) {
         ActivityLook.LATE -> colors.error to colors.error
     }
     Column(
-        Modifier.defaultMinSize(52.dp, 52.dp).background(background, DateShape).padding(4.dp),
+        modifier.defaultMinSize(size, size).background(background, DateShape).padding(4.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(date.shortWeekday().uppercase(PtBr), color = dayColor, style = AppType.dateDay)
-        Text("%02d".format(PtBr, date.dayOfMonth), color = numberColor, style = AppType.dateNumber)
+        Text(
+            "%02d".format(PtBr, date.dayOfMonth),
+            color = numberColor,
+            style = if (isLarge) AppType.numberMedium else AppType.dateNumber
+        )
     }
 }
 
 @Composable
-private fun NoDatePlate() {
+private fun NoDatePlate(modifier: Modifier) {
     val colors = AppTheme.colors
     Box(
-        Modifier.size(52.dp).dashedBorder(colors.tertiaryText, 1.5.dp, 12.dp),
+        modifier.dashedBorder(colors.tertiaryText, 1.5.dp, 12.dp),
         contentAlignment = Alignment.Center
     ) {
         Icon(painterResource(R.drawable.ic_calendar), null, Modifier.size(22.dp), colors.secondaryText)

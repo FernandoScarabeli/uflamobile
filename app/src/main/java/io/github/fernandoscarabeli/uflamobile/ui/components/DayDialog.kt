@@ -1,4 +1,4 @@
-package io.github.fernandoscarabeli.uflamobile.ui.absences
+package io.github.fernandoscarabeli.uflamobile.ui.components
 
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
@@ -11,25 +11,30 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import io.github.fernandoscarabeli.uflamobile.R
 import io.github.fernandoscarabeli.uflamobile.ui.PtBr
-import io.github.fernandoscarabeli.uflamobile.ui.components.AppButton
-import io.github.fernandoscarabeli.uflamobile.ui.components.ButtonLook
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-/** Calendário até hoje, sem os dias já marcados. */
+/** Calendário pra escolher um dia. Abre em [selected] ou, sem ele, no mês de hoje. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PastDayDialog(today: LocalDate, unavailable: Set<LocalDate>, onPick: (LocalDate) -> Unit, onDismiss: () -> Unit) {
+fun DayDialog(
+    today: LocalDate,
+    onPick: (LocalDate) -> Unit,
+    onDismiss: () -> Unit,
+    selected: LocalDate? = null,
+    isAvailable: (LocalDate) -> Boolean = { true }
+) {
     val state = remember {
+        val shown = selected ?: today
         DatePickerState(
             locale = PtBr,
-            initialDisplayedMonthMillis = today.toUtcMillis(),
-            yearRange = today.year - 1..today.year,
+            initialSelectedDateMillis = selected?.toUtcMillis(),
+            initialDisplayedMonthMillis = shown.toUtcMillis(),
+            yearRange = minOf(shown.year, today.year - 1)..maxOf(shown.year, today.year + 1),
             selectableDates = object : SelectableDates {
-                override fun isSelectableDate(utcTimeMillis: Long) =
-                    utcTimeMillis.toUtcDate().let { it <= today && it !in unavailable }
+                override fun isSelectableDate(utcTimeMillis: Long) = isAvailable(utcTimeMillis.toUtcDate())
             }
         )
     }
@@ -49,7 +54,7 @@ fun PastDayDialog(today: LocalDate, unavailable: Set<LocalDate>, onPick: (LocalD
         confirmButton = {
             val day = state.selectedDateMillis?.toUtcDate()
             AppButton(
-                stringResource(R.string.absence_choose_day),
+                stringResource(R.string.choose),
                 { day?.let(onPick) },
                 look = ButtonLook.TEXT,
                 isEnabled = day != null

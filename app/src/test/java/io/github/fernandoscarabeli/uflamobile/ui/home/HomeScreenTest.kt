@@ -131,6 +131,7 @@ fun recordingActions(events: MutableList<String>) = HomeActions(
     onGrades = { events += "notas" },
     onSchedule = { events += "aulas ${it ?: "hoje"}" },
     onActivities = { events += "atividades" },
+    onActivity = { events += it.title },
     onAbsences = { events += "faltas" },
     onSubject = { events += it }
 )

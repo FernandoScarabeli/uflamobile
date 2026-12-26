@@ -51,7 +51,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -76,6 +75,7 @@ import io.github.fernandoscarabeli.uflamobile.ui.components.ButtonLook
 import io.github.fernandoscarabeli.uflamobile.ui.components.Notice
 import io.github.fernandoscarabeli.uflamobile.ui.components.NoticeKind
 import io.github.fernandoscarabeli.uflamobile.ui.components.TextVisibility
+import io.github.fernandoscarabeli.uflamobile.ui.rememberOpenUrl
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppMotion
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
@@ -223,16 +223,10 @@ private fun LoginProblemAction(problem: LoginProblem?, onRetry: () -> Unit) {
         null -> return
 
         LoginProblem.REJECTED -> {
-            val uriHandler = LocalUriHandler.current
+            val openUrl = rememberOpenUrl()
             AppButton(
                 stringResource(R.string.open_sig),
-                onClick = {
-                    try {
-                        uriHandler.openUri(SIG_URL)
-                    } catch (_: IllegalArgumentException) {
-                        // Celular sem navegador: não há onde abrir.
-                    }
-                },
+                onClick = { openUrl(SIG_URL) },
                 Modifier.fillMaxWidth(),
                 look = ButtonLook.TEXT
             )

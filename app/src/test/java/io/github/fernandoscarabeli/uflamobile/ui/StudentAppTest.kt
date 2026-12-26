@@ -1,7 +1,10 @@
 package io.github.fernandoscarabeli.uflamobile.ui
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isSelectable
@@ -9,6 +12,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
@@ -31,11 +35,19 @@ class StudentAppTest {
     @Before
     fun setUp() = composeRule.setContent {
         AppTheme {
-            StudentApp(SampleStudent, UpdateState(), {
-            }, {}, { id, day, isAbsent -> absences += Triple(id, day, isAbsent) })
+            val actions = StudentActions(
+                onRefresh = {},
+                onSignOut = {},
+                onSetAbsence = { id, day, isAbsent -> absences += Triple(id, day, isAbsent) },
+                onSaveActivity = { original, edited -> changes += "${original?.title} virou ${edited.title}" },
+                onSetActivityDeleted = { activity, isDeleted -> changes += "${activity.title} $isDeleted" },
+                onResolveChangedDue = { _, _ -> }
+            )
+            StudentApp(SampleStudent, UpdateState(), actions)
         }
     }
 
+    private val changes = mutableListOf<String>()
     private val absences = mutableListOf<Triple<String, LocalDate, Boolean>>()
 
     private fun tab(name: String) = composeRule.onNode(isSelectable() and hasText(name))
@@ -46,6 +58,8 @@ class StudentAppTest {
     private fun assertSubjectIsOpen() = composeRule.onNodeWithText("Turma 10A").assertExists()
 
     private fun assertGradesListIsOpen() = composeRule.onNode(isHeading() and hasText("Notas")).assertExists()
+
+    private fun hasError(message: String) = SemanticsMatcher.expectValue(SemanticsProperties.Error, message)
 
     @Test
     fun `back returns to where the subject was opened`() {
@@ -133,5 +147,77 @@ class StudentAppTest {
         tab("Aulas").performClick()
 
         composeRule.onNode(isHeading() and hasText("Hoje")).assertExists()
+    }
+
+    private fun scrollAndClick(text: String) =
+        composeRule.onNode(hasText(text) and hasClickAction()).performScrollTo().performClick()
+
+    @Test
+    fun `deletes an activity from home and undoes it`() {
+        scrollAndClick("Trabalho 2")
+        click("Apagar")
+        composeRule.onNodeWithText("Trabalho 2 foi pra Apagadas").assertExists()
+
+        click("Desfazer")
+
+        assertEquals(listOf("Trabalho 2 true", "Trabalho 2 false"), changes)
+    }
+
+    @Test
+    fun `edits an activity and comes back`() {
+        tab("Atividades").performClick()
+        scrollAndClick("Relatório")
+        click("Editar")
+        composeRule.onNode(isSelectable() and hasText("Início")).assertDoesNotExist()
+
+        composeRule.onNode(hasSetTextAction() and hasText("Relatório")).performTextReplacement("Relatório final")
+        click("Salvar")
+
+        assertEquals(listOf("Relatório virou Relatório final"), changes)
+        tab("Atividades").assertIsSelected()
+        composeRule.onNode(isSelectable() and hasText("Provas e entregas")).assertIsSelected()
+    }
+
+    @Test
+    fun `saving without changing anything is not an edit`() {
+        tab("Atividades").performClick()
+        scrollAndClick("Relatório")
+        click("Editar")
+
+        click("Salvar")
+
+        assertTrue(changes.isEmpty())
+    }
+
+    @Test
+    fun `the notice does not cover the add button`() {
+        tab("Atividades").performClick()
+        scrollAndClick("Trabalho 2")
+        click("Apagar")
+        composeRule.waitForIdle()
+        composeRule.saveImage("activity-deleted")
+
+        click("Adicionar")
+        click("Salvar")
+        composeRule.onNode(hasError("Falta o nome")).assertExists()
+    }
+
+    @Test
+    fun `an undated activity goes straight to the form`() {
+        tab("Atividades").performClick()
+        composeRule.onAllNodes(hasText("Pôr data") and hasClickAction())[0].performScrollTo().performClick()
+
+        composeRule.onNode(hasText("Salvar") and hasClickAction()).assertExists()
+    }
+
+    @Test
+    fun `subject opens its own materials`() {
+        openSubject()
+        scrollAndClick("Materiais")
+
+        composeRule.onNodeWithText("Exemplos da aula").assertExists()
+        tab("Atividades").assertIsSelected()
+        click("Voltar")
+        assertSubjectIsOpen()
     }
 }

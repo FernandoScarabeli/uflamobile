@@ -3,6 +3,7 @@
 package io.github.fernandoscarabeli.uflamobile.data.local
 
 import io.github.fernandoscarabeli.uflamobile.domain.Activity
+import io.github.fernandoscarabeli.uflamobile.domain.DueDate
 import io.github.fernandoscarabeli.uflamobile.domain.LocalDateSerializer
 import io.github.fernandoscarabeli.uflamobile.domain.SavedActivity
 import java.time.LocalDate
@@ -31,6 +32,7 @@ data class StudentChanges(
             title = edited.title,
             subjectCode = edited.subjectCode,
             due = edited.due,
+            weightPercent = edited.weightPercent,
             sourceDue = sourceDueOf(original)
         )
     )
@@ -42,6 +44,7 @@ data class StudentChanges(
             title = activity.title,
             subjectCode = activity.subjectCode,
             due = activity.due,
+            weightPercent = activity.weightPercent,
             sourceDue = activity.due,
             isEdited = false
         )
@@ -63,13 +66,8 @@ data class StudentChanges(
     private fun save(activity: SavedActivity) = copy(activities = activities + (activity.id to activity))
 
     /** Editar de novo não responde ao "Mudou", então a data da origem continua a da primeira edição. */
-    private fun sourceDueOf(activity: Activity) = activities[activity.id].let {
-        if (it ==
-            null
-        ) {
-            activity.due
-        } else {
-            it.sourceDue
-        }
+    private fun sourceDueOf(activity: Activity): DueDate? {
+        val saved = activities[activity.id] ?: return activity.due
+        return saved.sourceDue
     }
 }

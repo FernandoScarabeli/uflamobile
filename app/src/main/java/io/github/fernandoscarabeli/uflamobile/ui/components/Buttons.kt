@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -24,9 +25,11 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import io.github.fernandoscarabeli.uflamobile.R
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
 import io.github.fernandoscarabeli.uflamobile.ui.theme.pressScale
@@ -110,5 +113,25 @@ fun RoundIconButton(
         contentAlignment = Alignment.Center
     ) {
         Icon(painterResource(icon), description, Modifier.size(24.dp), colors.secondaryText)
+    }
+}
+
+/** Volta pra tela anterior. Fica no topo das telas abertas a partir de outra. */
+@Composable
+fun BackButton(onClick: () -> Unit) {
+    val colors = AppTheme.colors
+    Row(
+        Modifier
+            .clip(CircleShape)
+            .background(colors.surface)
+            .border(1.dp, colors.border, CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 48.dp)
+            .padding(start = 10.dp, end = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(painterResource(R.drawable.ic_back), null, Modifier.size(22.dp), colors.text)
+        Text(stringResource(R.string.back), Modifier.padding(top = 3.dp), colors.text, style = AppType.bodyStrong)
     }
 }

@@ -1,8 +1,11 @@
 [
   {"name": "Semana 1", "modules": [
-    {"id": 501, "name": "Slides P&amp;D", "modname": "resource", "url": "https://campusvirtual.ufla.br/presencial/mod/resource/view.php?id=501", "uservisible": true},
+    {"id": 501, "name": "Slides P&amp;D", "modname": "resource", "url": "https://campusvirtual.ufla.br/presencial/mod/resource/view.php?id=501", "uservisible": true, "contents": [{"type": "file", "filename": "Slides 1.PDF", "filesize": 1258291, "fileurl": "https://campusvirtual.ufla.br/presencial/webservice/pluginfile.php/1/slides.pdf"}]},
     {"id": 502, "name": "Avisos", "modname": "forum", "url": "https://campusvirtual.ufla.br/presencial/mod/forum/view.php?id=502", "uservisible": true},
     {"id": 503, "name": "Escondido", "modname": "resource", "url": "https://campusvirtual.ufla.br/presencial/mod/resource/view.php?id=503", "uservisible": false},
+    {"id": 505, "name": "Aula gravada", "modname": "url", "url": "https://campusvirtual.ufla.br/presencial/mod/url/view.php?id=505", "uservisible": true, "contents": [{"type": "url", "filename": "Aula gravada", "filesize": 0, "fileurl": "https://video.exemplo/aula"}]},
+    {"id": 506, "name": "Link estranho", "modname": "url", "url": "https://campusvirtual.ufla.br/presencial/mod/url/view.php?id=506", "contents": [{"type": "url", "filename": "x", "filesize": 0, "fileurl": "intent://x"}]},
+    {"id": 507, "name": "Exemplos", "modname": "folder", "url": "https://campusvirtual.ufla.br/presencial/mod/folder/view.php?id=507", "contents": [{"type": "file", "filename": "a.zip", "filesize": 1000}, {"type": "file", "filename": "b.zip", "filesize": 500}]},
     {"id": 504, "name": "Texto solto", "modname": "label"}
   ]},
   {"name": "Vazia", "modules": []}

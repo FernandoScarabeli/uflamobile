@@ -1,21 +1,14 @@
 package io.github.fernandoscarabeli.uflamobile.ui.grades
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.fernandoscarabeli.uflamobile.R
 import io.github.fernandoscarabeli.uflamobile.data.StudentData
@@ -25,16 +18,13 @@ import io.github.fernandoscarabeli.uflamobile.domain.inGroup
 import io.github.fernandoscarabeli.uflamobile.ui.UpdateState
 import io.github.fernandoscarabeli.uflamobile.ui.components.EmptyCard
 import io.github.fernandoscarabeli.uflamobile.ui.components.ListCard
-import io.github.fernandoscarabeli.uflamobile.ui.components.RefreshStatus
-import io.github.fernandoscarabeli.uflamobile.ui.components.RoundIconButton
 import io.github.fernandoscarabeli.uflamobile.ui.components.ScreenColumn
 import io.github.fernandoscarabeli.uflamobile.ui.components.SectionTitle
 import io.github.fernandoscarabeli.uflamobile.ui.components.SegmentedSelector
 import io.github.fernandoscarabeli.uflamobile.ui.components.SkeletonRow
 import io.github.fernandoscarabeli.uflamobile.ui.components.SubjectRow
+import io.github.fernandoscarabeli.uflamobile.ui.components.TabHeader
 import io.github.fernandoscarabeli.uflamobile.ui.sigStatus
-import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
-import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
 import java.time.LocalDate
 
 private enum class GradeFilter(@param:StringRes val label: Int, val groups: List<GradeGroup>) {
@@ -63,23 +53,12 @@ fun GradesScreen(
 ) {
     var filter by rememberSaveable { mutableStateOf(GradeFilter.ALL) }
     ScreenColumn {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
-                update.sigStatus(student.sigUpdatedAt, today)?.let { RefreshStatus(it, onRefresh) }
-                Text(
-                    stringResource(R.string.tab_grades),
-                    Modifier.semantics { heading() },
-                    AppTheme.colors.text,
-                    style = AppType.titleLarge
-                )
-            }
-            RoundIconButton(
-                R.drawable.ic_refresh,
-                stringResource(R.string.home_refresh),
-                onRefresh,
-                isEnabled = !update.isUpdating
-            )
-        }
+        TabHeader(
+            stringResource(R.string.tab_grades),
+            update.sigStatus(student.sigUpdatedAt, today),
+            onRefresh,
+            isUpdating = update.isUpdating
+        )
         when {
             student.subjects.isNotEmpty() -> {
                 SegmentedSelector(

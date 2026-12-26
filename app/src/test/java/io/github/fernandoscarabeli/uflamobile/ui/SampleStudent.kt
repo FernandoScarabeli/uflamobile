@@ -6,7 +6,9 @@ import io.github.fernandoscarabeli.uflamobile.domain.ClassSession
 import io.github.fernandoscarabeli.uflamobile.domain.Delivery
 import io.github.fernandoscarabeli.uflamobile.domain.DueDate
 import io.github.fernandoscarabeli.uflamobile.domain.Material
+import io.github.fernandoscarabeli.uflamobile.domain.MaterialKind
 import io.github.fernandoscarabeli.uflamobile.domain.Subject
+import io.github.fernandoscarabeli.uflamobile.domain.Submission
 import io.github.fernandoscarabeli.uflamobile.domain.Syllabus
 import io.github.fernandoscarabeli.uflamobile.domain.SyllabusAssessment
 import io.github.fernandoscarabeli.uflamobile.domain.buildActivities
@@ -53,7 +55,15 @@ val SampleStudent: StudentData = run {
         subject("ABC104", "Estatística", null, null, null, null)
     )
     val deliveries = listOf(
-        Delivery(1, "Trabalho 2", "ABC102", DueDate(Today.plusDays(1), LocalTime.of(23, 59)), null),
+        Delivery(
+            1,
+            "Trabalho 2",
+            "ABC102",
+            DueDate(Today.plusDays(1), LocalTime.of(23, 59)),
+            "https://exemplo.invalid/d1",
+            Submission.NOT_SENT,
+            Today
+        ),
         Delivery(2, "Relatório", "ABC103", DueDate(Today.plusDays(7), LocalTime.of(18, 0)), null)
     )
     StudentData(
@@ -64,7 +74,23 @@ val SampleStudent: StudentData = run {
             session("ABC102", subjects[1].name, DayOfWeek.THURSDAY, "19:00", "20:40", "PV2-107")
         ),
         activities = buildActivities(subjects, deliveries, emptyList()),
-        materials = listOf(Material(1, "Lista 1", "ABC101", "Semana 1", "https://exemplo.invalid", Today)),
+        materials = listOf(
+            Material(
+                1, "Lista 1", "ABC101", "Semana 1", "https://exemplo.invalid/1",
+                MaterialKind.FILE, "pdf", 1_258_291, Today
+            ),
+            Material(2, "Aula gravada", "ABC101", "Semana 1", "https://video.exemplo.invalid/2", MaterialKind.LINK),
+            Material(
+                3,
+                "Exemplos da aula",
+                "ABC102",
+                "Interface Gráfica",
+                "https://exemplo.invalid/3",
+                MaterialKind.FILE,
+                "zip",
+                340_000
+            )
+        ),
         markedAbsences = mapOf("ABC101" to setOf(Today)),
         sigUpdatedAt = SampleNow.atZone(ZoneId.systemDefault()).toInstant(),
         moodleUpdatedAt = SampleNow.atZone(ZoneId.systemDefault()).toInstant()

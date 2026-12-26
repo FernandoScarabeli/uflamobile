@@ -36,6 +36,8 @@ private fun AppColors.toMaterial(darkTheme: Boolean) = (if (darkTheme) darkColor
     background = background,
     onBackground = text,
     surface = surface,
+    // Sem isso, os diálogos ganham um tom lilás por cima da cor.
+    surfaceTint = surface,
     onSurface = text,
     onSurfaceVariant = secondaryText,
     surfaceContainerLow = surface,

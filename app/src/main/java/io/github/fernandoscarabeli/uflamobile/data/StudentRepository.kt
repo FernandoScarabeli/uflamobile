@@ -70,7 +70,7 @@ class StudentRepository(
     private val newMoodleClient: () -> MoodleClient,
     private val readSyllabus: suspend (ByteArray) -> Syllabus?,
     private val clock: Clock = Clock.systemDefaultZone()
-) {
+) : StudentEditor {
     private val refreshLock = Mutex()
 
     /** Evita que uma atualização em andamento grave dados depois de o aluno sair. */
@@ -145,22 +145,23 @@ class StudentRepository(
         credentials.clear()
     }
 
-    suspend fun setAbsence(enrollmentId: String, day: LocalDate, isAbsent: Boolean) =
+    override suspend fun setAbsence(enrollmentId: String, day: LocalDate, isAbsent: Boolean) =
         change { if (isAbsent) it.markAbsence(enrollmentId, day) else it.unmarkAbsence(enrollmentId, day) }
 
-    /** Cria uma atividade do aluno. O id de [activity] é ignorado. */
-    suspend fun createActivity(activity: Activity) {
+    override suspend fun createActivity(activity: Activity) {
         val own = activity.copy(id = "own:${UUID.randomUUID()}")
         change { it.editActivity(own.copy(due = null), own) }
     }
 
-    suspend fun editActivity(original: Activity, edited: Activity) = change { it.editActivity(original, edited) }
+    override suspend fun editActivity(original: Activity, edited: Activity) = change {
+        it.editActivity(original, edited)
+    }
 
-    suspend fun deleteActivity(activity: Activity) = change { it.deleteActivity(activity) }
+    override suspend fun deleteActivity(activity: Activity) = change { it.deleteActivity(activity) }
 
-    suspend fun restoreActivity(id: String) = change { it.restoreActivity(id) }
+    override suspend fun restoreActivity(id: String) = change { it.restoreActivity(id) }
 
-    suspend fun resolveChangedDue(activity: Activity, useNewDue: Boolean) =
+    override suspend fun resolveChangedDue(activity: Activity, useNewDue: Boolean) =
         change { it.resolveChangedDue(activity, useNewDue) }
 
     private suspend fun change(transform: (StudentChanges) -> StudentChanges) {
@@ -229,18 +230,29 @@ class StudentRepository(
         val client = newMoodleClient()
         client.signIn(login.username, login.password)
         val now = clock.instant()
-        val deliveries = client.fetchDeliveries(now)
-        val materials = client.fetchMaterials()
+        val courses = client.fetchCourses()
+        val saved = snapshots.data.first()
+        val (deliveries, materials) = coroutineScope {
+            val deliveries = async { client.fetchDeliveries(courses, now, saved.deliveries) }
+            val materials = async { client.fetchMaterials(courses) }
+            deliveries.await() to materials.await()
+        }
         val today = LocalDate.now(clock)
         saveSnapshot(login) { snapshot ->
-            val known = snapshot.materials.associateBy { it.id }
             val isFirstTime = snapshot.moodleUpdatedAt == null
+            val knownDeliveries = snapshot.deliveries.associate { it.id to it.firstSeenOn }
+            val knownMaterials = snapshot.materials.associate { it.id to it.firstSeenOn }
+
+            fun firstSeenOn(id: Long, known: Map<Long, LocalDate?>) = if (isFirstTime ||
+                id in known
+            ) {
+                known[id]
+            } else {
+                today
+            }
             snapshot.copy(
-                deliveries = deliveries,
-                materials = materials.map { material ->
-                    val old = known[material.id]
-                    material.copy(firstSeenOn = if (old != null || isFirstTime) old?.firstSeenOn else today)
-                },
+                deliveries = deliveries.map { it.copy(firstSeenOn = firstSeenOn(it.id, knownDeliveries)) },
+                materials = materials.map { it.copy(firstSeenOn = firstSeenOn(it.id, knownMaterials)) },
                 moodleUpdatedAt = now
             )
         }

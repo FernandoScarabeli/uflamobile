@@ -1,0 +1,6 @@
+{"courses": [
+  {"id": 10, "shortname": "ABC123-2030/1--10A-14A-G000", "assignments": [
+    {"id": 7, "cmid": 77, "course": 10, "name": "Lista 1", "nosubmissions": 0, "duedate": 1899514740},
+    {"id": 8, "cmid": 78, "course": 10, "name": "Sem prazo", "nosubmissions": 0, "duedate": 0}
+  ]}
+], "warnings": []}

@@ -1,6 +1,7 @@
 package io.github.fernandoscarabeli.uflamobile.ui.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -21,6 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.fernandoscarabeli.uflamobile.R
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
@@ -69,5 +72,22 @@ fun SectionTitle(title: String, modifier: Modifier = Modifier, count: Int? = nul
 fun EmptyCard(text: String, modifier: Modifier = Modifier) {
     ListCard(listOf(text), modifier) {
         Text(it, Modifier.padding(16.dp), AppTheme.colors.secondaryText, style = AppType.bodyMedium)
+    }
+}
+
+/** Topo de uma aba: situação dos dados, título e Atualizar. */
+@Composable
+fun TabHeader(title: String, status: RefreshState?, onRefresh: () -> Unit, isUpdating: Boolean) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+            if (status != null) RefreshStatus(status, onRefresh)
+            Text(title, Modifier.semantics { heading() }, AppTheme.colors.text, style = AppType.titleLarge)
+        }
+        RoundIconButton(
+            R.drawable.ic_refresh,
+            stringResource(R.string.home_refresh),
+            onRefresh,
+            isEnabled = !isUpdating
+        )
     }
 }

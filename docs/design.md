@@ -92,11 +92,16 @@ Nas listas de matérias aparecem só nome, pontos e barra. "Tirar {x} em {ativid
 
 - Dois segmentos: "Provas e entregas" (lista única por data) e "Materiais" (novos e por matéria).
 - Placa de data: verde é prova, clara é entrega, laranja é entrega de hoje ou amanhã, vermelha é atrasada, tracejada é sem data.
-- Item sem data mostra "Sem data" e sugestões.
-- Se o plano mudar uma data que o aluno editou, aparece "Mudou", com "Usar {data}" e "Manter {data}".
+- A lista vem em blocos: "Atrasadas", "Esta semana" (até domingo), "Semana que vem", "Depois" e "Sem data".
+- O mesmo trabalho no SIG e no Campus Virtual, com o mesmo nome e matéria, vira um item só: valor do SIG, prazo e envio do Campus Virtual.
+- Tocar abre os detalhes. Item sem data vai direto pro formulário, com as datas que o plano ou o SIG citam.
+- O valor que vem do SIG não é editável, porque a conta da nota usa ele.
+- Se a origem mudar uma data que o aluno editou, aparece "Mudou", com "Usar {data}" e "Manter {data}".
 - Prova vai pra "Feitas" quando a data passa ou a nota sai. Entrega, quando foi enviada ou tem nota.
-- Entrega com prazo vencido e sem envio fica "Atrasada".
+- Entrega com prazo vencido fica "Atrasada" só se o Campus Virtual disser que não foi enviada. Sem essa informação, vai pra "Feitas".
+- Questionário aparece enquanto está aberto e some depois: o Campus Virtual só lista o que falta fazer.
 - Apagados vão pra "Apagadas", com "Restaurar". Logo após apagar, aparece "Desfazer".
+- Material abre no navegador. Link externo abre direto, sem passar pelo login do Campus Virtual.
 
 ## Teste do Cafezinho
 

@@ -99,8 +99,9 @@ class StudentRepositoryTest {
         assertEquals(FakeSite.USERNAME, student.username)
         assertEquals(listOf(4, null), student.subjects.map { it.credits })
         assertEquals(2, student.classes.size)
-        assertEquals(1, student.materials.size)
-        assertEquals(listOf("Lista 1", "Pesquisa", "Prova 2"), student.activities.active.map { it.title }.sorted())
+        assertEquals(4, student.materials.size)
+        val pending = student.activities.active.filter { !it.isGraded }
+        assertEquals(listOf("Lista 1", "Pesquisa", "Prova 2"), pending.map { it.title }.sorted())
         assertEquals(now, student.sigUpdatedAt)
         assertEquals(now, student.moodleUpdatedAt)
     }
@@ -249,10 +250,29 @@ class StudentRepositoryTest {
 
         site.overrides.clear()
         repository.refresh()
-        assertEquals(LocalDate.of(2030, 3, 8), repository.current().materials.single().firstSeenOn)
+        assertEquals(setOf(LocalDate.of(2030, 3, 8)), repository.materialDays())
 
         now += Duration.ofDays(1)
         repository.refresh()
-        assertEquals(LocalDate.of(2030, 3, 8), repository.current().materials.single().firstSeenOn)
+        assertEquals(setOf(LocalDate.of(2030, 3, 8)), repository.materialDays())
+    }
+
+    private suspend fun StudentRepository.materialDays() = current().materials.map { it.firstSeenOn }.toSet()
+
+    @Test
+    fun `only deliveries that appear later are new`() = runTest {
+        val repository = newRepository()
+        val assignments = "POST server.php mod_assign_get_assignments"
+        val events = "POST server.php core_calendar_get_action_events_by_timesort"
+        repository.enter()
+        site.overrides[assignments] = site.json("""{"courses":[]}""")
+        site.overrides[events] = site.json("""{"events":[]}""")
+        repository.refresh()
+
+        site.overrides -= assignments
+        repository.refresh()
+
+        val delivery = repository.current().activities.active.single { it.title == "Lista 1" }
+        assertEquals(LocalDate.of(2030, 3, 8), delivery.firstSeenOn)
     }
 }

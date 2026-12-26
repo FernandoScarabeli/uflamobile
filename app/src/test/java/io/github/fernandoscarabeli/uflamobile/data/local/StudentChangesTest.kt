@@ -24,10 +24,14 @@ class StudentChangesTest {
     @Test
     fun `remembers the source date across edits`() {
         val once = StudentChanges().editActivity(exam, exam.copy(due = due(15)))
-        val twice = once.editActivity(exam.copy(due = due(15)), exam.copy(title = "Provão", due = due(16)))
+        val twice = once.editActivity(
+            exam.copy(due = due(15)),
+            exam.copy(title = "Provão", due = due(16), weightPercent = 30.0)
+        )
 
         val saved = twice.activities.getValue(exam.id)
         assertEquals("Provão", saved.title)
+        assertEquals(30.0, saved.weightPercent)
         assertEquals(due(16), saved.due)
         assertEquals(due(12), saved.sourceDue)
     }

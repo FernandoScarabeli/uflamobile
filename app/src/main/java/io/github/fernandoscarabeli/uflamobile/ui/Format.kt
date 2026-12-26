@@ -3,6 +3,7 @@ package io.github.fernandoscarabeli.uflamobile.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import io.github.fernandoscarabeli.uflamobile.R
+import io.github.fernandoscarabeli.uflamobile.domain.DueDate
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.Duration
@@ -10,11 +11,13 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
+import kotlin.math.ceil
 
 /** O app só existe em português, qualquer que seja o idioma do celular. */
 val PtBr: Locale = Locale.forLanguageTag("pt-BR")
@@ -80,3 +83,25 @@ fun Instant.toLocal(): LocalDateTime = atZone(ZoneId.systemDefault()).toLocalDat
 
 fun LocalDateTime.minutesUntil(end: LocalDateTime) =
     Duration.between(truncatedTo(ChronoUnit.MINUTES), end).toMinutes().toInt()
+
+/** "Hoje 23:59", "Amanhã" ou "Seg 05/03 18:00". */
+@Composable
+fun DueDate.asText(today: LocalDate): String = listOfNotNull(date.asDueDay(today), time?.asHour()).joinToString(" ")
+
+/** "Outubro", ou "Outubro de 2029" se não for do ano de [today]. */
+fun YearMonth.asTitle(today: LocalDate): String {
+    val name = month.getDisplayName(TextStyle.FULL_STANDALONE, PtBr).capitalized()
+    return if (year == today.year) name else "$name de $year"
+}
+
+private const val BYTES_IN_KB = 1024.0
+
+/** "1,2 MB" ou "340 KB". */
+fun Long.asFileSize(): String {
+    val kilobytes = this / BYTES_IN_KB
+    return if (kilobytes < BYTES_IN_KB) {
+        "${ceil(kilobytes).toInt()} KB"
+    } else {
+        "${(kilobytes / BYTES_IN_KB).toDecimal(1, RoundingMode.HALF_UP).asText()} MB"
+    }
+}

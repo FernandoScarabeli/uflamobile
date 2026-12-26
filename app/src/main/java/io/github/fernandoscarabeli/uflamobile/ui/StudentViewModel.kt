@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import io.github.fernandoscarabeli.uflamobile.data.RefreshResult
 import io.github.fernandoscarabeli.uflamobile.data.SourceError
 import io.github.fernandoscarabeli.uflamobile.data.StudentData
+import io.github.fernandoscarabeli.uflamobile.data.StudentEditor
+import io.github.fernandoscarabeli.uflamobile.domain.Activity
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -39,7 +41,7 @@ class StudentViewModel(
     student: Flow<StudentData?>,
     private val download: suspend () -> RefreshResult,
     private val eraseSession: suspend () -> Unit,
-    private val saveAbsence: suspend (enrollmentId: String, day: LocalDate, isAbsent: Boolean) -> Unit,
+    private val editor: StudentEditor,
     private val clock: Clock = Clock.systemDefaultZone()
 ) : ViewModel() {
     val session: StateFlow<Session> = student
@@ -79,7 +81,24 @@ class StudentViewModel(
 
     /** Marca ou desmarca a falta de um dia. */
     fun setAbsence(enrollmentId: String, day: LocalDate, isAbsent: Boolean) {
-        viewModelScope.launch { saveAbsence(enrollmentId, day, isAbsent) }
+        viewModelScope.launch { editor.setAbsence(enrollmentId, day, isAbsent) }
+    }
+
+    /** Guarda [edited]. Sem [original], é uma atividade nova. */
+    fun saveActivity(original: Activity?, edited: Activity) {
+        viewModelScope.launch {
+            if (original == null) editor.createActivity(edited) else editor.editActivity(original, edited)
+        }
+    }
+
+    fun setActivityDeleted(activity: Activity, isDeleted: Boolean) {
+        viewModelScope.launch {
+            if (isDeleted) editor.deleteActivity(activity) else editor.restoreActivity(activity.id)
+        }
+    }
+
+    fun resolveChangedDue(activity: Activity, useNewDue: Boolean) {
+        viewModelScope.launch { editor.resolveChangedDue(activity, useNewDue) }
     }
 
     fun signOut() {

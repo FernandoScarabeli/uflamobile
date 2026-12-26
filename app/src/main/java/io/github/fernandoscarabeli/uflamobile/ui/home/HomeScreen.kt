@@ -45,18 +45,15 @@ import androidx.compose.ui.unit.sp
 import io.github.fernandoscarabeli.uflamobile.R
 import io.github.fernandoscarabeli.uflamobile.data.StudentData
 import io.github.fernandoscarabeli.uflamobile.domain.Activity
-import io.github.fernandoscarabeli.uflamobile.domain.ActivityKind
 import io.github.fernandoscarabeli.uflamobile.domain.UpcomingClass
 import io.github.fernandoscarabeli.uflamobile.domain.hasNewGrade
 import io.github.fernandoscarabeli.uflamobile.ui.UpdateState
-import io.github.fernandoscarabeli.uflamobile.ui.asDueDay
-import io.github.fernandoscarabeli.uflamobile.ui.asGrade
+import io.github.fernandoscarabeli.uflamobile.ui.activities.UpcomingActivityItem
+import io.github.fernandoscarabeli.uflamobile.ui.activities.subjectNameOf
 import io.github.fernandoscarabeli.uflamobile.ui.asHeaderDate
 import io.github.fernandoscarabeli.uflamobile.ui.asHour
 import io.github.fernandoscarabeli.uflamobile.ui.asUpdateTime
 import io.github.fernandoscarabeli.uflamobile.ui.capitalized
-import io.github.fernandoscarabeli.uflamobile.ui.components.ActivityLook
-import io.github.fernandoscarabeli.uflamobile.ui.components.ActivityRow
 import io.github.fernandoscarabeli.uflamobile.ui.components.EmptyCard
 import io.github.fernandoscarabeli.uflamobile.ui.components.ListCard
 import io.github.fernandoscarabeli.uflamobile.ui.components.RoundIconButton
@@ -73,7 +70,6 @@ import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
 import io.github.fernandoscarabeli.uflamobile.ui.theme.pressScale
 import io.github.fernandoscarabeli.uflamobile.ui.toLocal
 import io.github.fernandoscarabeli.uflamobile.ui.updateProblems
-import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
@@ -86,6 +82,7 @@ class HomeActions(
     /** Nulo abre em hoje. */
     val onSchedule: (LocalDate?) -> Unit,
     val onActivities: () -> Unit,
+    val onActivity: (Activity) -> Unit,
     val onAbsences: () -> Unit,
     /** Recebe a matrícula na turma. */
     val onSubject: (String) -> Unit
@@ -240,33 +237,11 @@ private fun ColumnScope.Content(student: StudentData, now: LocalDateTime, action
         if (summary.activities.isEmpty()) {
             EmptyCard(stringResource(R.string.home_no_activities))
         } else {
-            val names = student.subjects.associate { it.code to it.name }
-            ListCard(summary.activities) { activity ->
-                UpcomingActivity(activity, names[activity.subjectCode], now.toLocalDate(), actions.onActivities)
+            ListCard(summary.activities) {
+                UpcomingActivityItem(it, student.subjectNameOf(it), now, onClick = { actions.onActivity(it) })
             }
         }
     }
-}
-
-@Composable
-private fun UpcomingActivity(activity: Activity, subjectName: String?, today: LocalDate, onClick: () -> Unit) {
-    val due = activity.due ?: return
-    val isNear = due.date <= today.plusDays(1)
-    ActivityRow(
-        title = activity.title,
-        subject = subjectName ?: activity.subjectCode.orEmpty(),
-        look = when (activity.kind) {
-            ActivityKind.EXAM -> if (isNear) ActivityLook.EXAM_NEAR else ActivityLook.EXAM
-            ActivityKind.DELIVERY -> if (isNear) ActivityLook.DELIVERY_NEAR else ActivityLook.DELIVERY
-        },
-        date = due.date,
-        status = due.date.asDueDay(today),
-        onClick = onClick,
-        value = listOfNotNull(
-            due.time?.asHour(),
-            activity.weightPercent?.let { stringResource(R.string.points_value, it.asGrade()) }
-        ).joinToString(" · ").ifEmpty { null }
-    )
 }
 
 /** A placa verde do campus: onde é a aula de agora ou a próxima. */

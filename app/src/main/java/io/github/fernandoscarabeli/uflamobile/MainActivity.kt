@@ -15,6 +15,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.fernandoscarabeli.uflamobile.data.StudentRepository
 import io.github.fernandoscarabeli.uflamobile.ui.Session
+import io.github.fernandoscarabeli.uflamobile.ui.StudentActions
 import io.github.fernandoscarabeli.uflamobile.ui.StudentApp
 import io.github.fernandoscarabeli.uflamobile.ui.StudentViewModel
 import io.github.fernandoscarabeli.uflamobile.ui.login.LoginScreen
@@ -33,7 +34,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun App(repository: StudentRepository) {
     val viewModel = viewModel {
-        StudentViewModel(repository.student, repository::refresh, repository::signOut, repository::setAbsence)
+        StudentViewModel(repository.student, repository::refresh, repository::signOut, repository)
     }
     val session by viewModel.session.collectAsStateWithLifecycle()
     val update by viewModel.update.collectAsStateWithLifecycle()
@@ -52,9 +53,14 @@ private fun App(repository: StudentRepository) {
             is Session.SignedIn -> StudentApp(
                 current.student,
                 update,
-                viewModel::refresh,
-                viewModel::signOut,
-                viewModel::setAbsence
+                StudentActions(
+                    onRefresh = viewModel::refresh,
+                    onSignOut = viewModel::signOut,
+                    onSetAbsence = viewModel::setAbsence,
+                    onSaveActivity = viewModel::saveActivity,
+                    onSetActivityDeleted = viewModel::setActivityDeleted,
+                    onResolveChangedDue = viewModel::resolveChangedDue
+                )
             )
         }
     }

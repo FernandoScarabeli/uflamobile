@@ -1,6 +1,7 @@
 package io.github.fernandoscarabeli.uflamobile.domain
 
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -88,13 +89,89 @@ class ActivityTest {
     }
 
     @Test
-    fun `hides what was already graded, even if edited`() {
-        val graded = subject(listOf(Assessment("Prova 1", 50.0, grade = 0.0)))
+    fun `a graded assessment keeps the grade and the SIG date`() {
+        val graded = subject(listOf(Assessment("Prova 1", 50.0, grade = 0.0, sigDate = date(3, 9))))
+
+        val plain = buildActivities(listOf(graded), emptyList(), emptyList()).active.single()
+        val edited = buildActivities(listOf(graded), emptyList(), listOf(savedExam)).active.single()
+
+        assertEquals(due(3, 9), plain.due)
+        assertEquals(0.0, plain.grade)
+        assertEquals(true, plain.isGraded)
+        assertEquals(due(3, 15), edited.due)
+        assertEquals(0.0, edited.grade)
+        assertNull("Depois da nota, a data nova não importa", edited.changedDue)
+    }
+
+    private fun stage(
+        kind: ActivityKind,
+        time: String,
+        due: DueDate? = DueDate(date(3, 10), LocalTime.of(18, 0)),
+        submission: Submission? = null,
+        isGraded: Boolean = false
+    ) = Activity("1", kind, "x", null, due, submission = submission, isGraded = isGraded)
+        .stageAt(LocalDateTime.parse("2030-03-$time"))
+
+    @Test
+    fun `an exam is done when the date passes or the grade is out`() {
+        val allDay = due(3, 10)
+
+        assertEquals(ActivityStage.PENDING, stage(ActivityKind.EXAM, "10T18:00"))
+        assertEquals(ActivityStage.DONE, stage(ActivityKind.EXAM, "10T18:01"))
+        assertEquals(ActivityStage.PENDING, stage(ActivityKind.EXAM, "10T23:59", allDay))
+        assertEquals(ActivityStage.DONE, stage(ActivityKind.EXAM, "11T00:00", allDay))
+        assertEquals(ActivityStage.PENDING, stage(ActivityKind.EXAM, "11T00:00", due = null))
+        assertEquals(ActivityStage.DONE, stage(ActivityKind.EXAM, "01T00:00", due = null, isGraded = true))
+    }
+
+    @Test
+    fun `a delivery is late only when we know it was not sent`() {
+        val before = "10T10:00"
+        val after = "10T20:00"
+
+        assertEquals(ActivityStage.DONE, stage(ActivityKind.DELIVERY, before, submission = Submission.SENT))
+        assertEquals(ActivityStage.DONE, stage(ActivityKind.DELIVERY, before, submission = Submission.GRADED))
+        assertEquals(ActivityStage.PENDING, stage(ActivityKind.DELIVERY, before, submission = Submission.NOT_SENT))
+        assertEquals(ActivityStage.LATE, stage(ActivityKind.DELIVERY, after, submission = Submission.NOT_SENT))
+        assertEquals(ActivityStage.DONE, stage(ActivityKind.DELIVERY, after))
+    }
+
+    @Test
+    fun `joins the same work from SIG and Campus Virtual`() {
+        val sig = subject(listOf(Assessment("LISTA 1", 20.0), Assessment("Trabalho", 30.0)))
+        val sent = delivery.copy(submission = Submission.SENT)
+
+        val joined = buildActivities(listOf(sig), listOf(sent), emptyList()).active.first()
+
+        assertEquals("sig:77:LISTA 1", joined.id)
+        assertEquals(20.0, joined.weightPercent)
+        assertEquals(delivery.due to Submission.SENT, joined.due to joined.submission)
+        assertEquals(delivery.url to ActivityOrigin.MOODLE, joined.url to joined.origin)
+    }
+
+    @Test
+    fun `does not guess which one is the same work`() {
+        val twice = subject(listOf(Assessment("Lista 1", 20.0), Assessment("Lista 1", 30.0)))
+        val once = subject(listOf(Assessment("Lista 1", 20.0)))
+        val otherSubject = delivery.copy(subjectCode = "XYZ999")
+
+        assertEquals(3, buildActivities(listOf(twice), listOf(delivery), emptyList()).active.size)
+        assertEquals(
+            3,
+            buildActivities(listOf(once), listOf(delivery, delivery.copy(id = 10)), emptyList()).active.size
+        )
+        assertEquals(2, buildActivities(listOf(once), listOf(otherSubject), emptyList()).active.size)
+    }
+
+    @Test
+    fun `the SIG value wins over the one the student typed`() {
+        val saved = savedExam.copy(weightPercent = 5.0)
 
         assertEquals(
-            ActivityList(emptyList(), emptyList()),
-            buildActivities(listOf(graded), emptyList(), listOf(savedExam))
+            50.0,
+            buildActivities(listOf(exam(null)), emptyList(), listOf(saved)).active.single().weightPercent
         )
+        assertEquals(5.0, buildActivities(emptyList(), emptyList(), listOf(saved)).active.single().weightPercent)
     }
 
     @Test

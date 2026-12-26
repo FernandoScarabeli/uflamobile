@@ -52,6 +52,7 @@ import io.github.fernandoscarabeli.uflamobile.ui.components.AbsenceHeader
 import io.github.fernandoscarabeli.uflamobile.ui.components.AbsenceMeter
 import io.github.fernandoscarabeli.uflamobile.ui.components.AppButton
 import io.github.fernandoscarabeli.uflamobile.ui.components.AssessmentRow
+import io.github.fernandoscarabeli.uflamobile.ui.components.BackButton
 import io.github.fernandoscarabeli.uflamobile.ui.components.ButtonLook
 import io.github.fernandoscarabeli.uflamobile.ui.components.EmptyCard
 import io.github.fernandoscarabeli.uflamobile.ui.components.GradeBar
@@ -96,25 +97,6 @@ fun SubjectScreen(student: StudentData, subject: Subject, now: LocalDateTime, ac
         if (materials.isNotEmpty()) MaterialsLink(materials.any { it.firstSeenOn.isNewOn(today) }, actions.onMaterials)
         Absences(student, subject, actions)
         if (nextClass != null) NextClass(nextClass)
-    }
-}
-
-@Composable
-private fun BackButton(onClick: () -> Unit) {
-    val colors = AppTheme.colors
-    Row(
-        Modifier
-            .clip(CircleShape)
-            .background(colors.surface)
-            .border(1.dp, colors.border, CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 48.dp)
-            .padding(start = 10.dp, end = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(painterResource(R.drawable.ic_back), null, Modifier.size(22.dp), colors.text)
-        Text(stringResource(R.string.back), Modifier.padding(top = 3.dp), colors.text, style = AppType.bodyStrong)
     }
 }
 
@@ -327,7 +309,7 @@ private fun MaterialsLink(hasNew: Boolean, onClick: () -> Unit) {
         ) {
             Icon(painterResource(R.drawable.ic_document), null, Modifier.size(22.dp), colors.secondaryText)
             Text(
-                stringResource(R.string.subject_materials),
+                stringResource(R.string.materials),
                 Modifier.weight(1f),
                 colors.text,
                 style = AppType.bodyStrong

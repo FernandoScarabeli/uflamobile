@@ -8,6 +8,7 @@ Mudanças relevantes do projeto. O formato segue o [Keep a Changelog](https://ke
 
 - Base do projeto Android, com formatador, lint, testes e CI.
 - Leitura de notas, faltas, horário e planos de ensino do SIG, e de entregas e materiais do Campus Virtual.
+- Tela Atividades, com provas e entregas por data, feitas, atrasadas, apagadas e materiais. Dá pra criar, editar, apagar e restaurar.
 - Tela Aulas, com a semana e o andamento da aula de agora.
 - Marcar falta pelo Início ou pela Matéria, com desfazer.
 - Telas Notas, com filtro por situação, e Matéria, com quanto tirar no que falta.

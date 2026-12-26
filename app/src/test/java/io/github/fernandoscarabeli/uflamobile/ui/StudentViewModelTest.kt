@@ -3,9 +3,13 @@ package io.github.fernandoscarabeli.uflamobile.ui
 import io.github.fernandoscarabeli.uflamobile.data.RefreshResult
 import io.github.fernandoscarabeli.uflamobile.data.SourceError
 import io.github.fernandoscarabeli.uflamobile.data.StudentData
+import io.github.fernandoscarabeli.uflamobile.data.StudentEditor
+import io.github.fernandoscarabeli.uflamobile.domain.Activity
+import io.github.fernandoscarabeli.uflamobile.domain.ActivityKind
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlinx.coroutines.CompletableDeferred
@@ -41,6 +45,33 @@ class StudentViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
+    private val changes = mutableListOf<String>()
+    private val editor = object : StudentEditor {
+        override suspend fun setAbsence(enrollmentId: String, day: LocalDate, isAbsent: Boolean) {
+            changes += "falta $enrollmentId $isAbsent"
+        }
+
+        override suspend fun createActivity(activity: Activity) {
+            changes += "criou ${activity.title}"
+        }
+
+        override suspend fun editActivity(original: Activity, edited: Activity) {
+            changes += "${original.title} virou ${edited.title}"
+        }
+
+        override suspend fun deleteActivity(activity: Activity) {
+            changes += "apagou ${activity.id}"
+        }
+
+        override suspend fun restoreActivity(id: String) {
+            changes += "restaurou $id"
+        }
+
+        override suspend fun resolveChangedDue(activity: Activity, useNewDue: Boolean) {
+            changes += "data nova $useNewDue"
+        }
+    }
+
     private fun newViewModel() = StudentViewModel(
         student,
         download = {
@@ -48,7 +79,7 @@ class StudentViewModelTest {
             answer()
         },
         eraseSession = { student.value = null },
-        saveAbsence = { _, _, _ -> },
+        editor = editor,
         clock = clock
     )
 
@@ -110,5 +141,23 @@ class StudentViewModelTest {
         assertEquals(Session.SignedOut, viewModel.session.value)
         assertEquals(UpdateState(), viewModel.update.value)
         assertEquals(1, downloads)
+    }
+
+    @Test
+    fun `sends each change to the right place`() {
+        val viewModel = newViewModel()
+        val exam = Activity("1", ActivityKind.EXAM, "Prova", null, null)
+
+        viewModel.setAbsence("77", LocalDate.of(2030, 3, 4), isAbsent = true)
+        viewModel.saveActivity(null, exam)
+        viewModel.saveActivity(exam, exam.copy(title = "Provão"))
+        viewModel.setActivityDeleted(exam, isDeleted = true)
+        viewModel.setActivityDeleted(exam, isDeleted = false)
+        viewModel.resolveChangedDue(exam, useNewDue = true)
+
+        assertEquals(
+            listOf("falta 77 true", "criou Prova", "Prova virou Provão", "apagou 1", "restaurou 1", "data nova true"),
+            changes
+        )
     }
 }

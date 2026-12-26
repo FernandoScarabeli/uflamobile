@@ -32,7 +32,7 @@ class HomeSummaryTest {
     @Test
     fun `activities leave out what has no date or is over`() {
         val today = SampleNow.toLocalDate()
-        val base = SampleStudent.activities.active.first()
+        val base = SampleStudent.activities.active.first { !it.isGraded }
         fun with(id: String, due: DueDate?) = base.copy(id = id, due = due)
         val active = listOf(
             with("ontem", DueDate(today.minusDays(1))),

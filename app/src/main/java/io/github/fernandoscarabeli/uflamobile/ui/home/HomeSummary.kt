@@ -2,12 +2,14 @@ package io.github.fernandoscarabeli.uflamobile.ui.home
 
 import io.github.fernandoscarabeli.uflamobile.data.StudentData
 import io.github.fernandoscarabeli.uflamobile.domain.Activity
+import io.github.fernandoscarabeli.uflamobile.domain.ActivityStage
 import io.github.fernandoscarabeli.uflamobile.domain.GradeGroup
 import io.github.fernandoscarabeli.uflamobile.domain.GradeStanding
 import io.github.fernandoscarabeli.uflamobile.domain.Subject
 import io.github.fernandoscarabeli.uflamobile.domain.UpcomingClass
 import io.github.fernandoscarabeli.uflamobile.domain.currentOrNext
 import io.github.fernandoscarabeli.uflamobile.domain.inGroup
+import io.github.fernandoscarabeli.uflamobile.domain.stageAt
 import io.github.fernandoscarabeli.uflamobile.ui.capitalized
 import java.time.LocalDateTime
 
@@ -27,15 +29,10 @@ fun StudentData.homeSummary(now: LocalDateTime): HomeSummary {
         nextClass = classes.currentOrNext(now),
         openSubjects = open.take(MAX_ROWS),
         hasMoreOpenSubjects = open.size > MAX_ROWS,
-        activities = activities.active.filter { it.isAhead(now) }.take(MAX_ROWS)
+        activities = activities.active.filter {
+            it.due != null && it.stageAt(now) == ActivityStage.PENDING
+        }.take(MAX_ROWS)
     )
-}
-
-/** Sem hora, vale até o fim do dia. */
-private fun Activity.isAhead(now: LocalDateTime): Boolean {
-    val due = due ?: return false
-    return due.date > now.toLocalDate() ||
-        (due.date == now.toLocalDate() && (due.time == null || due.time >= now.toLocalTime()))
 }
 
 /** "ana.exemplo" vira "Ana". Nulo se o usuário não começar com um nome. */
