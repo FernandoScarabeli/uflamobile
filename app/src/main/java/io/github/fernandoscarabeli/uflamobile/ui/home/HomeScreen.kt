@@ -50,7 +50,6 @@ import io.github.fernandoscarabeli.uflamobile.domain.hasNewGrade
 import io.github.fernandoscarabeli.uflamobile.ui.UpdateState
 import io.github.fernandoscarabeli.uflamobile.ui.activities.UpcomingActivityItem
 import io.github.fernandoscarabeli.uflamobile.ui.activities.subjectNameOf
-import io.github.fernandoscarabeli.uflamobile.ui.asHeaderDate
 import io.github.fernandoscarabeli.uflamobile.ui.asHour
 import io.github.fernandoscarabeli.uflamobile.ui.asUpdateTime
 import io.github.fernandoscarabeli.uflamobile.ui.capitalized
@@ -128,12 +127,14 @@ private fun Header(
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
-            Text(
-                listOfNotNull(today.asHeaderDate(), status).joinToString(" · "),
-                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                colors.secondaryText,
-                style = AppType.label
-            )
+            if (status != null) {
+                Text(
+                    status,
+                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    colors.secondaryText,
+                    style = AppType.label
+                )
+            }
             Text(
                 firstNameOf(student.username)?.let { stringResource(R.string.home_greeting, it) }
                     ?: stringResource(R.string.home_greeting_no_name),

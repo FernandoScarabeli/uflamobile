@@ -74,11 +74,17 @@ class SigClient(private val baseUrl: HttpUrl = "https://sig.ufla.br/".toHttpUrl(
     /** PDF do plano de ensino. */
     suspend fun fetchSyllabus(syllabusUrl: String): ByteArray = slots.withPermit { http.getBytes(ownUrl(syllabusUrl)) }
 
+    /** Nas férias o SIG já marca o período seguinte, ainda sem matérias. Aí vale o que acabou de fechar. */
     private suspend fun fetchSubjectRows(): List<SubjectRow> {
         val pageUrl = url("$STUDENT_PAGES/disciplinas_cursadas.php")
-        val form = SigPages.currentTermForm(getPage(pageUrl))
-        val html = slots.withPermit { http.postForm(ownUrl(form.action), form.fields) }
-        return SigPages.subjects(signedInPage(html, pageUrl))
+
+        suspend fun send(form: SigForm): Document =
+            signedInPage(slots.withPermit { http.postForm(ownUrl(form.action), form.fields) }, pageUrl)
+
+        val current = send(SigPages.currentTermForm(getPage(pageUrl)))
+        val subjects = SigPages.subjects(current)
+        if (subjects.isNotEmpty()) return subjects
+        return SigPages.previousTermForm(current)?.let { SigPages.subjects(send(it)) }.orEmpty()
     }
 
     private suspend fun getPage(path: String): Document = getPage(url(path))

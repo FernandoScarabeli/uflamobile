@@ -110,7 +110,7 @@ class HomeScreenTest {
     fun `first update shows only the frame of the screen`() {
         show(NewStudent, UpdateState(isUpdating = true))
 
-        assertShows("Oi, Ana", "Seg, 4 mar · Atualizando…")
+        assertShows("Oi, Ana", "Atualizando…")
         composeRule.onNodeWithContentDescription("Atualizar").assertIsNotEnabled()
         composeRule.onNodeWithText("Atividades").assertDoesNotExist()
     }

@@ -46,9 +46,6 @@ fun LocalDate.shortWeekday(): String = dayOfWeek.getDisplayName(TextStyle.SHORT,
 fun LocalDate.longWeekday(): String =
     dayOfWeek.getDisplayName(TextStyle.FULL, PtBr).removeSuffix("-feira").lowercase(PtBr)
 
-/** "Sáb, 5 dez". */
-fun LocalDate.asHeaderDate(): String = "${shortWeekday().capitalized()}, $dayOfMonth ${shortMonth()}"
-
 /** A semana que começa neste dia: "7 – 13 dez" ou "30 nov – 6 dez". */
 fun LocalDate.asWeekRange(): String {
     val last = plusDays(6)

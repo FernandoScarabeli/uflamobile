@@ -138,6 +138,16 @@ class SigClientTest {
     }
 
     @Test
+    fun `an empty term falls back to the previous one`() = runTest {
+        site.emptyTerms += "2"
+
+        assertEquals(listOf("111", "222"), fetchTerm().subjects.map { it.enrollmentId })
+        val searches = site.requests.filter { it.target == "POST disciplinas_cursadas.php" }.map { it.fields }
+        assertEquals(listOf("2", "1"), searches.map { it["cod_periodo_letivo"] })
+        assertEquals("token-novo", searches.last()["token_csrf"])
+    }
+
+    @Test
     fun `one unreadable page does not lose the others`() = runTest {
         site.overrides["GET horario.php"] = MockResponse(body = "<p>Em manutenção</p>")
         site.overrides["GET notas_atividades.php cod_matricula_oferta_disciplina=222"] = MockResponse(body = "<p>?</p>")

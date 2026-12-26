@@ -45,8 +45,13 @@ internal object SigPages {
     /** Filtro que o SIG já traz com o período atual marcado. */
     fun currentTermForm(page: Document): SigForm {
         val form = page.termForm() ?: unreadable("filtro de período")
-        val term = form.selectFirst("select[name=cod_periodo_letivo] option[selected]") ?: unreadable("período atual")
-        return SigForm(form.absUrl("action"), form.fixedFields() + ("cod_periodo_letivo" to term.attr("value")))
+        return form.forTerm(form.selectedTerm())
+    }
+
+    /** O mesmo filtro no período anterior ao marcado. Nulo se não houver. */
+    fun previousTermForm(page: Document): SigForm? {
+        val form = page.termForm() ?: unreadable("filtro de período")
+        return form.selectedTerm().previousElementSibling()?.let { form.forTerm(it) }
     }
 
     fun subjects(page: Document): List<SubjectRow> {
@@ -147,6 +152,12 @@ internal object SigPages {
     }
 
     private fun Document.termForm(): Element? = selectFirst("form:has(select[name=cod_periodo_letivo])")
+
+    private fun Element.selectedTerm(): Element =
+        selectFirst("select[name=cod_periodo_letivo] option[selected]") ?: unreadable("período atual")
+
+    private fun Element.forTerm(term: Element) =
+        SigForm(absUrl("action"), fixedFields() + ("cod_periodo_letivo" to term.attr("value")))
 
     private fun Element.fixedFields(): Map<String, String> =
         select("input[type=hidden], input[type=submit]").filter { it.hasAttr("name") }

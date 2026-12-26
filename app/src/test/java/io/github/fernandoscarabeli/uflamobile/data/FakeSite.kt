@@ -11,6 +11,9 @@ class FakeSite : AutoCloseable {
 
     /** Troca a resposta de um pedido: [Request.target] pra resposta. */
     val overrides = mutableMapOf<String, MockResponse>()
+
+    /** Períodos em que o aluno não tem matéria. */
+    val emptyTerms = mutableSetOf<String>()
     val requests = java.util.concurrent.ConcurrentLinkedQueue<Request>()
 
     class Request(val target: String, val fields: Map<String, String>, val cookie: String?)
@@ -67,7 +70,11 @@ class FakeSite : AutoCloseable {
 
         target == "GET disciplinas_cursadas.php" -> page("filtro")
 
-        target == "POST disciplinas_cursadas.php" -> page("disciplinas")
+        target == "POST disciplinas_cursadas.php" -> if (fields["cod_periodo_letivo"] in emptyTerms) {
+            MockResponse(body = resource("sig/filtro.html").replace("token-do-filtro", "token-novo"))
+        } else {
+            page("disciplinas")
+        }
 
         target.startsWith("GET notas_atividades.php") -> page("notas_" + target.substringAfter('='))
 
