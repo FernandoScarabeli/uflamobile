@@ -4,7 +4,7 @@ import java.text.Normalizer
 
 private val ACCENTS = Regex("\\p{Mn}+")
 private val NOT_ALPHANUMERIC = Regex("[^a-z0-9]+")
-private val SUBJECT_CODE = Regex("\\b[A-Z]{3}\\d{3}\\b")
+private val SUBJECT_CODE = Regex("(?<![A-Z])[A-Z]{3}\\d{3}(?!\\d)")
 
 /** Palavras em minúsculas e sem acento, pra comparar textos digitados de jeitos diferentes. */
 fun String.normalizedWords(): List<String> = Normalizer.normalize(this, Normalizer.Form.NFD)

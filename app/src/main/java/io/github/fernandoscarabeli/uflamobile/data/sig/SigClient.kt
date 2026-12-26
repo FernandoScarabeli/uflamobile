@@ -1,0 +1,112 @@
+package io.github.fernandoscarabeli.uflamobile.data.sig
+
+import io.github.fernandoscarabeli.uflamobile.data.SourceError
+import io.github.fernandoscarabeli.uflamobile.data.SourceException
+import io.github.fernandoscarabeli.uflamobile.data.getBytes
+import io.github.fernandoscarabeli.uflamobile.data.getText
+import io.github.fernandoscarabeli.uflamobile.data.newHttpClient
+import io.github.fernandoscarabeli.uflamobile.data.postForm
+import io.github.fernandoscarabeli.uflamobile.domain.Assessment
+import io.github.fernandoscarabeli.uflamobile.domain.ClassSession
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import org.jsoup.Jsoup
+import org.jsoup.nodes.Document
+
+/** O que o SIG mostra do período atual. Parte nula é página que o app não conseguiu ler. */
+data class SigTerm(val subjects: List<SigSubject>, val credits: Map<String, Int>?, val classes: List<ClassSession>?) {
+    val hasUnreadablePart: Boolean
+        get() = credits == null || classes == null || subjects.any { it.assessments == null }
+}
+
+data class SigSubject(
+    val enrollmentId: String,
+    val code: String,
+    val name: String,
+    val classGroup: String,
+    val officialGrade: Double?,
+    val assessments: List<Assessment>?,
+    val syllabusUrl: String?
+)
+
+/** Uma sessão no SIG, só de leitura. Chame [signIn] antes do resto. */
+class SigClient(private val baseUrl: HttpUrl = "https://sig.ufla.br/".toHttpUrl()) {
+    private val http = newHttpClient()
+
+    /** Poucos pedidos por vez, pra não pesar no SIG. */
+    private val slots = Semaphore(MAX_PARALLEL_REQUESTS)
+
+    suspend fun signIn(username: String, password: String) {
+        val loginUrl = url("modulos/login/index.php")
+        val form = SigPages.loginForm(Jsoup.parse(http.getText(loginUrl), loginUrl.toString()), username, password)
+        val response = Jsoup.parse(http.postForm(ownUrl(form.action), form.fields))
+        if (SigPages.hasLoginForm(response)) {
+            throw SourceException(SourceError.REJECTED, "O SIG recusou o login")
+        }
+    }
+
+    suspend fun fetchTerm(): SigTerm = coroutineScope {
+        val credits =
+            async { orNullIfUnreadable { SigPages.credits(getPage("$STUDENT_PAGES/dados_matriz_curricular.php")) } }
+        val classes = async { orNullIfUnreadable { SigPages.classes(getPage("$STUDENT_PAGES/horario.php")) } }
+        val subjects = fetchSubjectRows().map { row ->
+            async {
+                SigSubject(
+                    enrollmentId = row.enrollmentId,
+                    code = row.code,
+                    name = row.name,
+                    classGroup = row.classGroup,
+                    officialGrade = row.officialGrade,
+                    assessments = orNullIfUnreadable { SigPages.assessments(getPage(ownUrl(row.gradesUrl))) },
+                    syllabusUrl = row.syllabusUrl
+                )
+            }
+        }
+        SigTerm(subjects.awaitAll(), credits.await(), classes.await())
+    }
+
+    /** PDF do plano de ensino. */
+    suspend fun fetchSyllabus(syllabusUrl: String): ByteArray = slots.withPermit { http.getBytes(ownUrl(syllabusUrl)) }
+
+    private suspend fun fetchSubjectRows(): List<SubjectRow> {
+        val pageUrl = url("$STUDENT_PAGES/disciplinas_cursadas.php")
+        val form = SigPages.currentTermForm(getPage(pageUrl))
+        val html = slots.withPermit { http.postForm(ownUrl(form.action), form.fields) }
+        return SigPages.subjects(signedInPage(html, pageUrl))
+    }
+
+    private suspend fun getPage(path: String): Document = getPage(url(path))
+
+    private suspend fun getPage(pageUrl: HttpUrl): Document =
+        signedInPage(slots.withPermit { http.getText(pageUrl) }, pageUrl)
+
+    private fun signedInPage(html: String, pageUrl: HttpUrl): Document {
+        val page = Jsoup.parse(html, pageUrl.toString())
+        if (SigPages.hasLoginForm(page)) throw SourceException(SourceError.SESSION_EXPIRED, "O SIG pediu login de novo")
+        return page
+    }
+
+    private fun url(path: String): HttpUrl = baseUrl.newBuilder().addPathSegments(path).build()
+
+    /** Os endereços vêm do HTML, então a senha e a sessão só seguem se forem do próprio SIG. */
+    private fun ownUrl(address: String): HttpUrl = address.toHttpUrlOrNull()
+        ?.takeIf { it.scheme == baseUrl.scheme && it.host == baseUrl.host && it.port == baseUrl.port }
+        ?: throw SourceException(SourceError.UNREADABLE, "Endereço de fora do SIG")
+
+    private suspend fun <T> orNullIfUnreadable(read: suspend () -> T): T? = try {
+        read()
+    } catch (e: SourceException) {
+        if (e.error == SourceError.UNREADABLE) null else throw e
+    }
+
+    private companion object {
+        const val STUDENT_PAGES = "modulos/alunos/utilidades"
+        const val MAX_PARALLEL_REQUESTS = 3
+    }
+}

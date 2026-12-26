@@ -149,6 +149,7 @@ class ActivityTest {
     @Test
     fun `finds the subject code inside a longer text`() {
         assertEquals("ABC123", findSubjectCode("2030/1 - ABC123 - Matéria (10A)"))
+        assertEquals("ABC123", findSubjectCode("2030_1_ABC123_10A"))
         assertNull(findSubjectCode("Sala dos calouros"))
     }
 }

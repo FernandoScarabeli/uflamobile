@@ -1,0 +1,175 @@
+package io.github.fernandoscarabeli.uflamobile.data.sig
+
+import io.github.fernandoscarabeli.uflamobile.data.SourceError
+import io.github.fernandoscarabeli.uflamobile.data.SourceException
+import io.github.fernandoscarabeli.uflamobile.domain.Assessment
+import io.github.fernandoscarabeli.uflamobile.domain.ClassSession
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
+import org.jsoup.nodes.Document
+import org.jsoup.nodes.Element
+
+/** Formulário pronto pra enviar. */
+internal class SigForm(val action: String, val fields: Map<String, String>)
+
+/** Uma linha da página "Disciplinas Cursadas ou em Andamento". */
+internal data class SubjectRow(
+    val enrollmentId: String,
+    val code: String,
+    val name: String,
+    val classGroup: String,
+    val officialGrade: Double?,
+    val gradesUrl: String,
+    val syllabusUrl: String?
+)
+
+/** Lê o HTML do SIG. Página fora do formato esperado vira [SourceError.UNREADABLE]. */
+internal object SigPages {
+    fun hasLoginForm(page: Document): Boolean = page.selectFirst(PASSWORD_INPUT) != null
+
+    fun loginForm(page: Document, username: String, password: String): SigForm {
+        val form = page.select("form").firstOrNull { it.selectFirst(PASSWORD_INPUT) != null }
+            ?: unreadable("formulário de login")
+        val passwordName = form.selectFirst(PASSWORD_INPUT)!!.attr("name")
+        val usernameName = (form.selectFirst("input[name=login]") ?: form.selectFirst("input[type=text]"))?.attr("name")
+        if (passwordName.isEmpty() || usernameName.isNullOrEmpty()) unreadable("campos do login")
+        return SigForm(
+            form.absUrl("action"),
+            form.fixedFields() + mapOf(usernameName to username, passwordName to password)
+        )
+    }
+
+    /** Filtro que o SIG já traz com o período atual marcado. */
+    fun currentTermForm(page: Document): SigForm {
+        val form = page.termForm() ?: unreadable("filtro de período")
+        val term = form.selectFirst("select[name=cod_periodo_letivo] option[selected]") ?: unreadable("período atual")
+        return SigForm(form.absUrl("action"), form.fixedFields() + ("cod_periodo_letivo" to term.attr("value")))
+    }
+
+    fun subjects(page: Document): List<SubjectRow> {
+        val table = page.selectFirst("table#tabela_disciplinas_cursadas")
+        if (table == null) {
+            // Sem matéria no período, o SIG mostra só o filtro.
+            return if (page.termForm() != null) emptyList() else unreadable("tabela de disciplinas")
+        }
+        return table.select("tbody > tr").mapNotNull { row ->
+            val cells = row.select("> td")
+            val gradesUrl = row.selectFirst("a[title=Notas Parciais]")?.absUrl("href")
+            if (cells.size < SUBJECT_COLUMNS || gradesUrl.isNullOrEmpty()) return@mapNotNull null
+            val title = cells[0].text()
+            SubjectRow(
+                enrollmentId = gradesUrl.substringAfter("cod_matricula_oferta_disciplina=").substringBefore('&'),
+                code = title.substringBefore(" - ").trim(),
+                name = title.substringAfter(" - ").trim(),
+                classGroup = cells[1].text(),
+                officialGrade = cells[RECOVERED_GRADE_COLUMN].number() ?: cells[GRADE_COLUMN].number(),
+                gradesUrl = gradesUrl,
+                syllabusUrl = row.selectFirst("a[title=Plano de Ensino]")?.absUrl("href")?.ifEmpty { null }
+            )
+        }
+    }
+
+    /** Vazio se o professor ainda não montou a tabela de notas. */
+    fun assessments(page: Document): List<Assessment> {
+        val table = page.selectFirst("table#tabela_notas")
+            ?: return if (page.selectFirst("#conteudo") != null) emptyList() else unreadable("notas parciais")
+        val rows = table.select("tr")
+        val headers = rows.firstOrNull { it.selectFirst(ASSESSMENT_HEADER) != null }?.children() ?: return emptyList()
+
+        fun row(label: String) = rows.firstOrNull { it.child(0).text().startsWith(label) }?.children()
+        val weights = row("Pesos:") ?: unreadable("pesos")
+        val grades = row("Notas:") ?: unreadable("notas")
+        val dates = row("Data da Avaliação:")
+        val absences = row("Faltas")
+
+        return headers.withIndex().filter { (_, header) -> header.`is`(ASSESSMENT_HEADER) }.map { (column, header) ->
+            Assessment(
+                name = header.selectFirst("abbr")?.attr("title")?.trim()?.ifEmpty { null } ?: header.text(),
+                weightPercent = weights.getOrNull(column)?.number() ?: unreadable("peso"),
+                grade = grades.getOrNull(column)?.number(),
+                absentClassHours = absences?.getOrNull(column)?.number()?.toInt() ?: 0,
+                sigDate = dates?.getOrNull(column)?.text()?.let(::dateOrNull)
+            )
+        }
+    }
+
+    /** Créditos de cada matéria, pelo código. */
+    fun credits(page: Document): Map<String, Int> {
+        val credits = page.select("table.tabela tr").mapNotNull { row ->
+            val cells = row.select("> td")
+            val code = cells.firstOrNull()?.text().orEmpty()
+            val value = cells.getOrNull(2)?.text()?.toIntOrNull()
+            if (value != null && SUBJECT_CODE.matches(code)) code to value else null
+        }
+        return credits.toMap().ifEmpty { unreadable("créditos da matriz curricular") }
+    }
+
+    fun classes(page: Document): List<ClassSession> {
+        val table = page.selectFirst("table.horario")
+            ?: return if (page.selectFirst("#conteudo") != null) emptyList() else unreadable("tabela de horário")
+        return table.select("tbody > tr").flatMap { row ->
+            row.children().drop(1).zip(WEEK).flatMap { (cell, day) ->
+                cell.select("div.quadro_horario").map { classSession(it, day) }
+            }
+        }
+            // Uma aula de 1h40 ocupa duas linhas da tabela.
+            .distinct()
+            .sortedWith(compareBy({ it.dayOfWeek }, { it.start }))
+    }
+
+    private fun classSession(box: Element, day: DayOfWeek): ClassSession {
+        val subject = box.selectFirst("strong abbr") ?: unreadable("matéria no horário")
+        // "Sistemas Distribuídos / 21:00:00 - 22:40:00"
+        val title = subject.attr("title")
+        val (start, end) = CLASS_HOURS.find(title)?.destructured ?: unreadable("horário da aula")
+        val room = box.select("> abbr").getOrNull(1)
+        val roomName = room?.text().orEmpty()
+        return ClassSession(
+            subjectCode = subject.text(),
+            subjectName = title.substringBeforeLast(" / ").trim(),
+            classGroup = box.ownText().substringAfter('(', "").substringBefore(')'),
+            dayOfWeek = day,
+            start = LocalTime.parse(start),
+            end = LocalTime.parse(end),
+            room = roomName,
+            roomDescription = room?.attr("title")
+                ?.removePrefix("$roomName - ")
+                ?.replace(ROOM_CAPACITY, "")
+                ?.trim()
+                ?.ifEmpty { null }
+        )
+    }
+
+    private fun Document.termForm(): Element? = selectFirst("form:has(select[name=cod_periodo_letivo])")
+
+    private fun Element.fixedFields(): Map<String, String> =
+        select("input[type=hidden], input[type=submit]").filter { it.hasAttr("name") }
+            .associate { it.attr("name") to it.attr("value") }
+
+    /** "18,6" e "30%". Nulo se estiver vazio, com "-" ou com o relógio de "Aguarde". */
+    private fun Element.number(): Double? = text().removeSuffix("%").trim().replace(',', '.').toDoubleOrNull()
+
+    private fun dateOrNull(text: String): LocalDate? = try {
+        LocalDate.parse(text, DATE_FORMAT)
+    } catch (_: DateTimeParseException) {
+        null
+    }
+
+    private fun unreadable(what: String): Nothing =
+        throw SourceException(SourceError.UNREADABLE, "Não encontrei no SIG: $what")
+
+    private const val PASSWORD_INPUT = "input[type=password]"
+    private const val ASSESSMENT_HEADER = "th[id~=^coluna_n\\d+$]"
+    private const val GRADE_COLUMN = 5
+    private const val RECOVERED_GRADE_COLUMN = 6
+    private const val SUBJECT_COLUMNS = 7
+
+    private val SUBJECT_CODE = Regex("[A-Z]{3}\\d{3}")
+    private val CLASS_HOURS = Regex("(\\d{2}:\\d{2}):\\d{2} - (\\d{2}:\\d{2}):\\d{2}")
+    private val ROOM_CAPACITY = Regex("\\(Capacidade[^)]*\\)")
+    private val DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+    private val WEEK = listOf(DayOfWeek.SUNDAY) + DayOfWeek.entries.dropLast(1)
+}
