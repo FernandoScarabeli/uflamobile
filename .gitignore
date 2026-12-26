@@ -1,0 +1,36 @@
+# Gradle e Android
+.gradle/
+.kotlin/
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+local.properties
+*.apk
+*.aab
+*.hprof
+
+# Assinatura do APK: nunca versionar
+*.jks
+*.keystore
+*.p12
+keystore.properties
+
+# Android Studio e IntelliJ
+.idea/
+*.iml
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Dados pessoais e material sem licença livre
+/paginas_sig/
+/planos/
+sig_pos_login.html
+foto-campus.jpg
+
+# Configuração local do Claude Code
+CLAUDE.local.md
+.claude/settings.local.json
