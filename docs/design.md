@@ -82,6 +82,12 @@ Nas listas de matérias aparecem só nome, pontos e barra. "Tirar {x} em {ativid
 - Sugere os 3 últimos dias com aula que ainda não estão marcados. "Outro dia" abre o calendário, só até hoje.
 - Os dias marcados aparecem na Matéria, e tocar num deles desmarca. Marcar e desmarcar mostram "Desfazer".
 
+### Aulas
+
+- Faixa da semana em cima e as aulas do dia escolhido embaixo. A aba sempre abre em hoje.
+- Hoje, a aula que já acabou fica apagada e a que está acontecendo mostra quanto falta. Aula online fica fora disso, porque não tem hora marcada.
+- A placa verde do Início abre o dia da aula, mesmo que seja na outra semana. "Hoje" volta.
+
 ### Atividades
 
 - Dois segmentos: "Provas e entregas" (lista única por data) e "Materiais" (novos e por matéria).

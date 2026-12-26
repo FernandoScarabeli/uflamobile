@@ -28,6 +28,8 @@ import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
 import java.time.LocalDate
 
+private val DayShape = RoundedCornerShape(14.dp)
+
 enum class DayClasses { IN_PERSON, ONLINE_ONLY, NONE }
 
 /** Um dia da faixa da semana, que divide a largura por sete. Ponto cheio é aula presencial, vazado é só online. */
@@ -37,7 +39,8 @@ fun WeekDay(
     classes: DayClasses,
     isSelected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isToday: Boolean = false
 ) {
     val colors = AppTheme.colors
     val description = stringResource(
@@ -57,8 +60,9 @@ fun WeekDay(
     Column(
         modifier
             .defaultMinSize(minHeight = 66.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(DayShape)
             .background(if (isSelected) colors.sign else Color.Transparent)
+            .then(if (isToday && !isSelected) Modifier.border(1.5.dp, colors.accent, DayShape) else Modifier)
             .selectable(isSelected, role = Role.Tab, onClick = onClick)
             .semantics { stateDescription = description }
             .padding(vertical = 8.dp),

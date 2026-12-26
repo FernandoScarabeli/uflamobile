@@ -66,6 +66,7 @@ import io.github.fernandoscarabeli.uflamobile.ui.components.SkeletonBlock
 import io.github.fernandoscarabeli.uflamobile.ui.components.SkeletonRow
 import io.github.fernandoscarabeli.uflamobile.ui.components.SubjectRow
 import io.github.fernandoscarabeli.uflamobile.ui.components.isLargeText
+import io.github.fernandoscarabeli.uflamobile.ui.minutesUntil
 import io.github.fernandoscarabeli.uflamobile.ui.shortWeekday
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
@@ -82,7 +83,8 @@ class HomeActions(
     val onRefresh: () -> Unit,
     val onSignOut: () -> Unit,
     val onGrades: () -> Unit,
-    val onSchedule: () -> Unit,
+    /** Nulo abre em hoje. */
+    val onSchedule: (LocalDate?) -> Unit,
     val onActivities: () -> Unit,
     val onAbsences: () -> Unit,
     /** Recebe a matrícula na turma. */
@@ -206,7 +208,11 @@ private fun UpdateProblem(student: StudentData, update: UpdateState, today: Loca
 @Composable
 private fun ColumnScope.Content(student: StudentData, now: LocalDateTime, actions: HomeActions) {
     val summary = remember(student, now) { student.homeSummary(now) }
-    if (summary.nextClass != null) ClassSign(summary.nextClass, now, actions.onSchedule)
+    if (summary.nextClass != null) {
+        ClassSign(summary.nextClass, now) {
+            actions.onSchedule(summary.nextClass.startsAt.toLocalDate())
+        }
+    }
     Shortcuts(actions)
 
     if (student.sigUpdatedAt != null && student.subjects.isEmpty()) {
@@ -347,9 +353,6 @@ private fun UpcomingClass.timeLeft(now: LocalDateTime): String {
     }
 }
 
-private fun LocalDateTime.minutesUntil(end: LocalDateTime) =
-    Duration.between(truncatedTo(ChronoUnit.MINUTES), end).toMinutes().toInt()
-
 @Composable
 private fun Shortcuts(actions: HomeActions) {
     FlowRow(
@@ -360,7 +363,9 @@ private fun Shortcuts(actions: HomeActions) {
     ) {
         val modifier = Modifier.weight(1f)
         Shortcut(R.drawable.ic_grades, stringResource(R.string.tab_grades), actions.onGrades, modifier)
-        Shortcut(R.drawable.ic_clock, stringResource(R.string.home_today_classes), actions.onSchedule, modifier)
+        Shortcut(R.drawable.ic_clock, stringResource(R.string.home_today_classes), {
+            actions.onSchedule(null)
+        }, modifier)
         Shortcut(R.drawable.ic_activities, stringResource(R.string.tab_activities), actions.onActivities, modifier)
         Shortcut(R.drawable.ic_absence, stringResource(R.string.absences), actions.onAbsences, modifier)
     }

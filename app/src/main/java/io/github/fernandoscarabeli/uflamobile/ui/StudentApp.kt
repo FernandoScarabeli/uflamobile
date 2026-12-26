@@ -54,6 +54,7 @@ import io.github.fernandoscarabeli.uflamobile.ui.components.NoticeKind
 import io.github.fernandoscarabeli.uflamobile.ui.grades.GradesScreen
 import io.github.fernandoscarabeli.uflamobile.ui.home.HomeActions
 import io.github.fernandoscarabeli.uflamobile.ui.home.HomeScreen
+import io.github.fernandoscarabeli.uflamobile.ui.schedule.ScheduleScreen
 import io.github.fernandoscarabeli.uflamobile.ui.subject.SubjectActions
 import io.github.fernandoscarabeli.uflamobile.ui.subject.SubjectScreen
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppMotion
@@ -104,7 +105,12 @@ fun StudentApp(
     val currentTab = AppTab.entries.find { destination?.hasRoute(it.route::class) == true }
         ?: AppTab.GRADES.takeIf { destination?.hasRoute<SubjectRoute>() == true }
     val openSubject = { id: String -> navController.navigate(SubjectRoute(id)) { launchSingleTop = true } }
-    val openTab = { tab: AppTab -> navController.openTab(tab, currentTab) }
+    // Nulo é hoje. Se o dia virar com o app aberto, volta pra hoje.
+    var scheduleDay by rememberSaveable(now.toLocalDate()) { mutableStateOf<LocalDate?>(null) }
+    val openTab = { tab: AppTab ->
+        if (tab == AppTab.SCHEDULE) scheduleDay = null
+        navController.openTab(tab, currentTab)
+    }
 
     var isMarkingAbsence by rememberSaveable { mutableStateOf(false) }
     var absenceSubjectId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -129,7 +135,10 @@ fun StudentApp(
                         onRefresh = onRefresh,
                         onSignOut = onSignOut,
                         onGrades = { openTab(AppTab.GRADES) },
-                        onSchedule = { openTab(AppTab.SCHEDULE) },
+                        onSchedule = { day ->
+                            openTab(AppTab.SCHEDULE)
+                            scheduleDay = day?.takeIf { it != now.toLocalDate() }
+                        },
                         onActivities = { openTab(AppTab.ACTIVITIES) },
                         onAbsences = { openAbsences(null) },
                         onSubject = openSubject
@@ -137,7 +146,9 @@ fun StudentApp(
                     HomeScreen(student, update, now, actions)
                 }
                 composable<GradesRoute> { GradesScreen(student, update, now.toLocalDate(), onRefresh, openSubject) }
-                composable<ScheduleRoute> { PendingScreen(stringResource(R.string.tab_schedule)) }
+                composable<ScheduleRoute> {
+                    ScheduleScreen(student, update, now, scheduleDay, { scheduleDay = it }, onRefresh)
+                }
                 composable<ActivitiesRoute> { PendingScreen(stringResource(R.string.tab_activities)) }
                 composable<SubjectRoute> { entry ->
                     val id = entry.toRoute<SubjectRoute>().enrollmentId
@@ -210,7 +221,7 @@ private fun NavController.openTab(tab: AppTab, current: AppTab?) {
     }
 }
 
-// TODO: some quando Aulas e Atividades existirem.
+// TODO: some quando Atividades existir.
 @Composable
 private fun PendingScreen(title: String) {
     Text(title, Modifier.statusBarsPadding().padding(20.dp), AppTheme.colors.text, style = AppType.titleScreen)

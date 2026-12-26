@@ -5,6 +5,7 @@ import androidx.compose.ui.res.stringResource
 import io.github.fernandoscarabeli.uflamobile.R
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -12,6 +13,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 /** O app só existe em português, qualquer que seja o idioma do celular. */
@@ -42,10 +44,16 @@ fun LocalDate.longWeekday(): String =
     dayOfWeek.getDisplayName(TextStyle.FULL, PtBr).removeSuffix("-feira").lowercase(PtBr)
 
 /** "Sáb, 5 dez". */
-fun LocalDate.asHeaderDate(): String {
-    val month = month.getDisplayName(TextStyle.SHORT, PtBr).removeSuffix(".").lowercase(PtBr)
-    return "${shortWeekday().capitalized()}, $dayOfMonth $month"
+fun LocalDate.asHeaderDate(): String = "${shortWeekday().capitalized()}, $dayOfMonth ${shortMonth()}"
+
+/** A semana que começa neste dia: "7 – 13 dez" ou "30 nov – 6 dez". */
+fun LocalDate.asWeekRange(): String {
+    val last = plusDays(6)
+    val start = if (month == last.month) "$dayOfMonth" else "$dayOfMonth ${shortMonth()}"
+    return "$start – ${last.dayOfMonth} ${last.shortMonth()}"
 }
+
+private fun LocalDate.shortMonth() = month.getDisplayName(TextStyle.SHORT, PtBr).removeSuffix(".").lowercase(PtBr)
 
 /** "15:20", ou "04/12 15:20" se não for de [today]. */
 fun LocalDateTime.asUpdateTime(today: LocalDate): String =
@@ -69,3 +77,6 @@ fun LocalDate.asDueDay(today: LocalDate): String = when (this) {
 }
 
 fun Instant.toLocal(): LocalDateTime = atZone(ZoneId.systemDefault()).toLocalDateTime()
+
+fun LocalDateTime.minutesUntil(end: LocalDateTime) =
+    Duration.between(truncatedTo(ChronoUnit.MINUTES), end).toMinutes().toInt()

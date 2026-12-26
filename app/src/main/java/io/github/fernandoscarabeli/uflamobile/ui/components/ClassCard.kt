@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -55,7 +56,11 @@ fun ClassCard(name: String, room: String?, place: String?, moment: ClassMoment, 
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Text(name, color = colors.text, style = AppType.bodyStrong)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            itemVerticalAlignment = Alignment.CenterVertically
+        ) {
             if (room == null) NeutralPlate(stringResource(R.string.class_online)) else Plate(room)
             if (place != null) Text(place, color = colors.secondaryText, style = AppType.label)
         }

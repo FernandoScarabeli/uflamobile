@@ -122,4 +122,16 @@ class StudentAppTest {
         composeRule.onNodeWithText("Outro dia").assertDoesNotExist()
         assertTrue(absences.isEmpty())
     }
+
+    @Test
+    fun `sign opens the day of the class and the tab goes back to today`() {
+        composeRule.onNode(hasText("PV2-107") and hasClickAction()).performClick()
+        composeRule.onNodeWithText("Hoje, ", substring = true).assertDoesNotExist()
+        composeRule.onNode(isHeading() and hasText("Aulas")).assertExists()
+
+        tab("Início").performClick()
+        tab("Aulas").performClick()
+
+        composeRule.onNode(isHeading() and hasText("Hoje")).assertExists()
+    }
 }

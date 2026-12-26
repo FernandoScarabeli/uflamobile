@@ -111,6 +111,13 @@
     <string name="class_ends_in">Acaba em %1$d min</string>
     <string name="class_starts_in">Em %1$d min</string>
     <string name="class_online">Online</string>
+    <string name="schedule_now">agora</string>
+    <string name="schedule_empty">Nenhuma aula no seu horário</string>
+    <plurals name="schedule_classes">
+        <item quantity="one">%1$d aula</item>
+        <item quantity="many">%1$d aulas</item>
+        <item quantity="other">%1$d aulas</item>
+    </plurals>
     <string name="day_with_class">Com aula</string>
     <string name="day_online_only">Só aula online</string>
     <string name="day_without_class">Sem aula</string>

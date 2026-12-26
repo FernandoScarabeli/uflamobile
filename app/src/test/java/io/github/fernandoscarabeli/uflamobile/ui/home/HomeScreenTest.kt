@@ -86,7 +86,7 @@ class HomeScreenTest {
         composeRule.onNodeWithText("ABC102").performScrollTo().performClick()
         composeRule.onNodeWithText("Ver todas").assertHeightIsAtLeast(48.dp).performScrollTo().performClick()
 
-        assertEquals(listOf("aulas", "notas", "faltas", "ABC102", "atividades"), events)
+        assertEquals(listOf("aulas 2030-03-06", "notas", "faltas", "ABC102", "atividades"), events)
     }
 
     @Test
@@ -129,7 +129,7 @@ fun recordingActions(events: MutableList<String>) = HomeActions(
     onRefresh = { events += "atualizar" },
     onSignOut = { events += "sair" },
     onGrades = { events += "notas" },
-    onSchedule = { events += "aulas" },
+    onSchedule = { events += "aulas ${it ?: "hoje"}" },
     onActivities = { events += "atividades" },
     onAbsences = { events += "faltas" },
     onSubject = { events += it }
