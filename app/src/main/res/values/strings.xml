@@ -1,4 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">UFLA mobile</string>
+
+    <string name="tab_home">Início</string>
+    <string name="tab_grades">Notas</string>
+    <string name="tab_schedule">Aulas</string>
+    <string name="tab_activities">Atividades</string>
+
+    <string name="points_unit">pts</string>
+    <string name="no_points">—</string>
+    <string name="tag_new">Novo</string>
+    <string name="tag_not_graded">sem nota</string>
+
+    <string name="class_ends_in">Acaba em %1$d min</string>
+    <string name="class_starts_in">Em %1$d min</string>
+    <string name="class_online">Online</string>
+    <string name="day_with_class">Com aula</string>
+    <string name="day_online_only">Só aula online</string>
+    <string name="day_without_class">Sem aula</string>
+
+    <string name="absences">Faltas</string>
+    <plurals name="absences_limit">
+        <item quantity="one">/ %1$d dia</item>
+        <item quantity="many">/ %1$d dias</item>
+        <item quantity="other">/ %1$d dias</item>
+    </plurals>
+    <plurals name="absences_unit">
+        <item quantity="one">dia</item>
+        <item quantity="many">dias</item>
+        <item quantity="other">dias</item>
+    </plurals>
+    <string name="absences_from_sig">SIG</string>
+    <string name="absences_from_student">Você</string>
+    <string name="absences_description">SIG: %1$d. Você: %2$d.</string>
+
+    <string name="updated_at">Atualizado %1$s</string>
+    <string name="updating">Atualizando…</string>
+    <string name="retry">Tentar de novo</string>
 </resources>

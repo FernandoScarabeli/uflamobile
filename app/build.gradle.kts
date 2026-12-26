@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.roborazzi)
 }
 
 android {
@@ -64,10 +65,14 @@ dependencies {
         exclude(group = "org.bouncycastle")
     }
 
+    // A tela vazia onde os testes desenham os componentes. Não vai pro APK publicado.
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.roborazzi)
     testImplementation(libs.robolectric)
 }

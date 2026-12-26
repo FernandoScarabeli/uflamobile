@@ -14,7 +14,12 @@ sealed interface GradeStanding {
     data class Passed(val points: Double) : GradeStanding
 
     /** Precisa tirar [neededGrade], em média, no que falta. */
-    data class InProgress(val points: Double, val neededGrade: Double, val pending: List<Assessment>) : GradeStanding
+    data class InProgress(
+        val points: Double,
+        val neededGrade: Double,
+        val maxPoints: Double,
+        val pending: List<Assessment>
+    ) : GradeStanding
 
     /** Nem com nota máxima no que falta. Resta a avaliação adicional. */
     data class OutOfReach(val points: Double, val maxPoints: Double) : GradeStanding
@@ -40,10 +45,11 @@ fun Subject.gradeStanding(): GradeStanding {
     if (remainingWeight < TOLERANCE) return GradeStanding.BelowPassing(points)
 
     val neededGrade = (PASSING_POINTS - points) / remainingWeight * TOTAL_POINTS
+    val maxPoints = points + remainingWeight
     return if (neededGrade > TOTAL_POINTS + TOLERANCE) {
-        GradeStanding.OutOfReach(points, points + remainingWeight)
+        GradeStanding.OutOfReach(points, maxPoints)
     } else {
-        GradeStanding.InProgress(points, neededGrade, assessments.filter { it.grade == null })
+        GradeStanding.InProgress(points, neededGrade, maxPoints, assessments.filter { it.grade == null })
     }
 }
 
