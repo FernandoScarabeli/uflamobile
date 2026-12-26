@@ -34,6 +34,10 @@ android {
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        unitTests.all { test ->
+            // Sem isso, o Gradle reaproveita o resultado antigo quando os planos reais mudam.
+            System.getenv("SYLLABUS_DIR")?.let { test.inputs.dir(it) }
+        }
     }
 }
 
