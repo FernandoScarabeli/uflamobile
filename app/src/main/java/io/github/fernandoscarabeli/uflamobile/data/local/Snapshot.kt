@@ -1,0 +1,30 @@
+@file:UseSerializers(InstantSerializer::class, LocalDateSerializer::class)
+
+package io.github.fernandoscarabeli.uflamobile.data.local
+
+import io.github.fernandoscarabeli.uflamobile.domain.ClassSession
+import io.github.fernandoscarabeli.uflamobile.domain.Delivery
+import io.github.fernandoscarabeli.uflamobile.domain.InstantSerializer
+import io.github.fernandoscarabeli.uflamobile.domain.LocalDateSerializer
+import io.github.fernandoscarabeli.uflamobile.domain.Material
+import io.github.fernandoscarabeli.uflamobile.domain.Subject
+import java.time.Instant
+import java.time.LocalDate
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
+
+/** Últimos dados baixados. Some quando o aluno sai. */
+@Serializable
+data class Snapshot(
+    val username: String? = null,
+    val subjects: List<Subject> = emptyList(),
+    val classes: List<ClassSession> = emptyList(),
+    val deliveries: List<Delivery> = emptyList(),
+    val materials: List<Material> = emptyList(),
+    /** Nulo se o SIG nunca atualizou. */
+    val sigUpdatedAt: Instant? = null,
+    /** Nulo se o Campus Virtual nunca atualizou. */
+    val moodleUpdatedAt: Instant? = null,
+    /** Dia em que cada plano de ensino foi lido, por matrícula na turma. */
+    val syllabusReadOn: Map<String, LocalDate> = emptyMap()
+)
