@@ -4,6 +4,8 @@ Mudanças relevantes do projeto. O formato segue o [Keep a Changelog](https://ke
 
 ## [Não lançado]
 
+## [0.1.0] - 2026-12-26
+
 ### Adicionado
 
 - Notificações de nota, entrega nova e data mudada, com checagem leve de hora em hora, e lembrete de prova ou entrega na véspera.
@@ -23,3 +25,6 @@ Mudanças relevantes do projeto. O formato segue o [Keep a Changelog](https://ke
 - Tela Início, com a próxima aula, as matérias em aberto e as próximas atividades, e navegação entre as abas.
 - Tela de Login, com os estados de senha errada, sem conexão, SIG fora do ar e sessão expirada.
 - Tema claro e escuro, componentes visuais e ícone do app.
+
+[Não lançado]: https://github.com/FernandoScarabeli/uflamobile/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/FernandoScarabeli/uflamobile/releases/tag/v0.1.0

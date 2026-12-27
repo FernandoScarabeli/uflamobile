@@ -126,14 +126,14 @@ Fluxo: `clientes → StudentRepository → ViewModel → tela`. A pasta `domain/
 
 - [ ] As 7 telas funcionam com uma conta real num celular Android.
 - [ ] Cada tela tem todos os estados listados acima, em claro e escuro.
-- [ ] Sem internet, o app abre com os últimos dados.
+- [x] Sem internet, o app abre com os últimos dados.
 - [ ] Notas, faltas e horário conferem com o SIG.
-- [ ] O leitor de planos acerta nomes e pesos nos planos reais de teste, e não inventa data.
-- [ ] Edições e exclusões sobrevivem a uma atualização.
+- [x] O leitor de planos acerta nomes e pesos nos planos reais de teste, e não inventa data.
+- [x] Edições e exclusões sobrevivem a uma atualização.
 - [ ] Alvos de toque têm 48 dp ou mais, e o app respeita fonte grande e "remover animações".
 - [ ] A senha não aparece em log, backup nem em texto puro no aparelho.
 - [ ] Formatador, lint, build e testes passam no PC e no CI.
-- [ ] Não há segredo, dado pessoal nem a foto em nenhum commit.
-- [ ] Um clone novo compila seguindo só o README.
+- [x] Não há segredo, dado pessoal nem a foto em nenhum commit.
+- [x] Um clone novo compila seguindo só o README.
 - [ ] A release v0.1.0 está publicada com o CI verde, o APK assinado e o SHA-256 dele.
 - [ ] O APK baixado da release instala e abre num celular.
