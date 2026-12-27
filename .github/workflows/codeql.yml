@@ -54,8 +54,12 @@ jobs:
         with:
           languages: java-kotlin
           build-mode: manual
-          # A versão estável do CodeQL ainda não lê Kotlin 2.5. Quando ler, tirar esta linha.
-          tools: nightly
+
+      # O CodeQL ainda não lê Kotlin 2.5. O app continua na versão do catálogo; quando ele ler, tirar este passo.
+      - name: Usar Kotlin 2.4 só na análise
+        run: |
+          sed -i 's/^kotlin = .*/kotlin = "2.4.20"/' gradle/libs.versions.toml
+          grep -q '^kotlin = "2.4.20"$' gradle/libs.versions.toml
 
       # O CodeQL lê o código enquanto ele compila, então nada pode vir do cache.
       - name: Compilar
