@@ -62,7 +62,13 @@ class SigClient(private val baseUrl: HttpUrl = "https://sig.ufla.br/".toHttpUrl(
             async { orNullIfUnreadable { SigPages.credits(getPage("$STUDENT_PAGES/dados_matriz_curricular.php")) } }
         val classes = async { orNullIfUnreadable { SigPages.classes(getPage("$STUDENT_PAGES/horario.php")) } }
         val progress = async { orNullIfUnreadable { fetchProgress() } }
-        val subjects = fetchSubjectRows().map { row ->
+        SigTerm(fetchSubjects(), credits.await(), classes.await(), progress.await())
+    }
+
+    /** Matérias e notas. As de [closedIds] já têm nota final, então as avaliações não são lidas de novo. */
+    suspend fun fetchSubjects(closedIds: Set<String> = emptySet()): List<SigSubject> = coroutineScope {
+        fetchSubjectRows().map { row ->
+            val isClosed = row.officialGrade != null && row.enrollmentId in closedIds
             async {
                 SigSubject(
                     enrollmentId = row.enrollmentId,
@@ -70,12 +76,15 @@ class SigClient(private val baseUrl: HttpUrl = "https://sig.ufla.br/".toHttpUrl(
                     name = row.name,
                     classGroup = row.classGroup,
                     officialGrade = row.officialGrade,
-                    assessments = orNullIfUnreadable { SigPages.assessments(getPage(ownUrl(row.gradesUrl))) },
+                    assessments = if (isClosed) {
+                        null
+                    } else {
+                        orNullIfUnreadable { SigPages.assessments(getPage(ownUrl(row.gradesUrl))) }
+                    },
                     syllabusUrl = row.syllabusUrl
                 )
             }
-        }
-        SigTerm(subjects.awaitAll(), credits.await(), classes.await(), progress.await())
+        }.awaitAll()
     }
 
     /** Da página de dados do aluno, que tem muita coisa pessoal, o app só tira a previsão de formatura. */

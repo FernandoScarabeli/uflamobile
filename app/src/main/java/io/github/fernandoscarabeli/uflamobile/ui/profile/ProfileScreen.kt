@@ -14,9 +14,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,6 +44,8 @@ import io.github.fernandoscarabeli.uflamobile.data.local.ThemeChoice
 import io.github.fernandoscarabeli.uflamobile.domain.CourseProgress
 import io.github.fernandoscarabeli.uflamobile.domain.Requirement
 import io.github.fernandoscarabeli.uflamobile.domain.TermCra
+import io.github.fernandoscarabeli.uflamobile.notifications.NotificationKind
+import io.github.fernandoscarabeli.uflamobile.ui.AppSettings
 import io.github.fernandoscarabeli.uflamobile.ui.TabHeader
 import io.github.fernandoscarabeli.uflamobile.ui.UpdateState
 import io.github.fernandoscarabeli.uflamobile.ui.asCra
@@ -64,19 +69,25 @@ import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
 import io.github.fernandoscarabeli.uflamobile.ui.theme.rememberFirstFill
 import java.time.LocalDate
 
+/** O que dá pra fazer em Meu perfil. */
+class ProfileActions(
+    val onRefresh: () -> Unit,
+    val onTheme: (ThemeChoice) -> Unit,
+    val onSetNotification: (NotificationKind, Boolean) -> Unit,
+    val onSignOut: () -> Unit
+)
+
 @Composable
 fun ProfileScreen(
     student: StudentData,
     update: UpdateState,
     today: LocalDate,
-    theme: ThemeChoice,
-    onRefresh: () -> Unit,
-    onTheme: (ThemeChoice) -> Unit,
-    onSignOut: () -> Unit
+    settings: AppSettings,
+    actions: ProfileActions
 ) {
     var isSigningOut by rememberSaveable { mutableStateOf(false) }
     ScreenColumn {
-        TabHeader(stringResource(R.string.profile_title), student, update, today, onRefresh, usesMoodle = false)
+        TabHeader(stringResource(R.string.profile_title), student, update, today, actions.onRefresh, usesMoodle = false)
         val state = when {
             student.progress != null -> ProfileState.READY
             update.isUpdating || (student.sigUpdatedAt == null && update.sigError == null) -> ProfileState.LOADING
@@ -96,11 +107,15 @@ fun ProfileScreen(
                 ProfileState.FAILED -> Unit
             }
         }
+        SectionTitle(stringResource(R.string.notifications))
+        ListCard(NotificationKind.entries) { kind ->
+            NotificationRow(kind, kind in settings.notifications) { actions.onSetNotification(kind, it) }
+        }
         SectionTitle(stringResource(R.string.theme))
         SegmentedSelector(
             ThemeChoice.entries.map { stringResource(it.label) },
-            theme.ordinal,
-            { onTheme(ThemeChoice.entries[it]) }
+            settings.theme.ordinal,
+            { actions.onTheme(ThemeChoice.entries[it]) }
         )
         SignOutRow { isSigningOut = true }
     }
@@ -108,9 +123,39 @@ fun ProfileScreen(
         SignOutDialog(
             onConfirm = {
                 isSigningOut = false
-                onSignOut()
+                actions.onSignOut()
             },
             onDismiss = { isSigningOut = false }
+        )
+    }
+}
+
+@Composable
+private fun NotificationRow(kind: NotificationKind, isOn: Boolean, onSet: (Boolean) -> Unit) {
+    val colors = AppTheme.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .toggleable(isOn, role = Role.Switch, onValueChange = onSet)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        Arrangement.spacedBy(12.dp),
+        Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(kind.label), color = colors.text, style = AppType.bodyStrong)
+            Text(stringResource(kind.detail), color = colors.secondaryText, style = AppType.label)
+        }
+        Switch(
+            isOn,
+            // Quem responde ao toque é a linha inteira.
+            onCheckedChange = null,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = colors.onSign,
+                checkedTrackColor = colors.sign,
+                uncheckedThumbColor = colors.secondaryText,
+                uncheckedTrackColor = colors.surface,
+                uncheckedBorderColor = colors.strongBorder
+            )
         )
     }
 }

@@ -124,11 +124,20 @@ Nas listas de matérias aparecem só nome, pontos e barra. "Tirar {x} em {ativid
 
 ### Meu perfil
 
-- Nome, período e matrícula, a placa verde do curso, o que falta, o CRA e Sair, que pede confirmação.
+- Nome, período e matrícula, a placa verde do curso, o que falta, o CRA, as notificações, o tema e Sair, que pede confirmação.
 - A porcentagem é a que o SIG calcula, arredondada pra baixo. As horas somam obrigatórias, eletivas e estágio, sem contar o que passa do exigido num grupo.
 - "Faltam" já desconta o que o aluno está cursando. Se o resto todo está em andamento, a linha mostra "Cursando". Só vira "Feito" quando o SIG conta como concluído.
 - O CRA mostra os 6 últimos semestres (3 com letra grande).
 - Da página de dados do aluno, o app lê só a previsão de formatura.
+
+### Notificações
+
+- O Android desenha. O app escolhe o U branco no círculo verde, o título e uma linha.
+- Novidades: "Saiu nota: {avaliação} / {x} em {matéria}", "Saiu a nota final", "Entrega nova: {nome} / {matéria}, até {data}" e "Data mudou: {nome} / {matéria}, agora {data}". Várias de uma vez viram "{n} novidades", com a lista.
+- Lembretes: "Amanhã: {nome} / {matéria}, vale {x} pts" ou ", até {hh:mm}".
+- Na tela bloqueada de quem esconde conteúdo sensível, só "Saiu nota", sem valor nem matéria.
+- Tocar em nota abre a Matéria. Entrega e prova abrem Atividades.
+- A permissão é pedida depois do primeiro carregamento, uma vez. Depois, só se o aluno ligar um aviso em Meu perfil.
 
 ### Widget
 

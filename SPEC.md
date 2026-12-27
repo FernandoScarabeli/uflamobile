@@ -26,6 +26,7 @@ App Android não oficial que junta, num lugar só, o que o aluno da UFLA hoje pr
 | **Aulas** | Grade da semana com horário e sala. |
 | **Atividades** | "Provas e entregas", por data, e "Materiais", por matéria. Criar, editar, apagar e restaurar. |
 | **Meu perfil** | Quanto do curso já foi, o que falta em cada exigência, CRA e previsão de formatura, tudo do SIG. Sair, com confirmação. |
+| **Notificações** | Nota, entrega nova e data mudada, e lembrete do que é pra amanhã. |
 | **Widget** | Na tela inicial do celular, a aula de agora ou a próxima, com sala e hora. |
 
 O app abre com os últimos dados salvos e atualiza em seguida. O SIG e o Campus Virtual atualizam separados: se um cair, o outro continua funcionando.
@@ -41,6 +42,8 @@ O app abre com os últimos dados salvos e atualiza em seguida. O SIG e o Campus 
 - **Edições do aluno têm prioridade:** item editado ou apagado nunca é sobrescrito. Se o plano mudar, o app mostra "Mudou" e o aluno escolhe a data.
 - **Feitas e atrasadas:** prova vai pra "Feitas" quando a data passa ou a nota sai. Entrega, quando foi enviada, tem nota ou o aluno marca "Já entreguei", porque o Campus Virtual não avisa quando um colega envia uma tarefa individual pelo grupo. Prazo vencido vira "Atrasada" quando o Campus Virtual diz que falta enviar. Com a nota final da matéria no SIG, tudo dela vai pra "Feitas".
 - **Login recusado:** só a recusa do SIG volta pro Login, e a senha salva é apagada, pra não insistir com ela e bloquear a conta. A recusa do Campus Virtual vira um aviso na tela.
+- **Segundo plano:** de hora em hora, com internet e bateria, o app lê só notas e entregas e avisa o que mudou. Das 23h às 7h não faz nada. O horário é aproximado, porque quem decide é o Android. Desligar "Novidades" ou sair para a checagem.
+- **Lembrete:** a partir das 18h, uma vez por dia, com o que já está salvo. Entrega enviada não entra.
 - **Sair:** apaga senha, sessão e dados baixados. Faltas marcadas, entregas marcadas e edições ficam no aparelho, ligadas ao usuário, e só aparecem se ele entrar de novo.
 
 ### Estados de toda tela
@@ -49,7 +52,7 @@ Carregando, com dados, vazio, sem conexão (com os dados salvos), SIG fora do ar
 
 ### Fora da v0.1.0
 
-Notificações, RU e cardápio, iPhone e publicação em loja.
+RU e cardápio, iPhone e publicação em loja.
 
 ## Tecnologias
 
@@ -63,6 +66,7 @@ Notificações, RU e cardápio, iPhone e publicação em loja.
 | jsoup | O SIG não tem API: os dados saem do HTML. |
 | kotlinx.serialization | JSON do Moodle e dados salvos. |
 | DataStore | Um só mecanismo pra dados baixados, faltas marcadas e edições. São poucos dados, então banco (Room) seria excesso. |
+| JobScheduler | Checagem em segundo plano com o que já vem no Android, sem biblioteca. |
 | Android Keystore (AES-GCM) | Cifra a senha. Substitui `EncryptedSharedPreferences`, descontinuada pelo Google. |
 | PdfBox-Android | Extrai o texto do plano de ensino no próprio celular, em segundo plano, e roda também nos testes do PC. Sem versão nova desde 2023. O ComposePdfReader, mais novo, foi descartado porque só lê o PDF de dentro de uma tela. |
 | JUnit, Robolectric e Roborazzi | Testes de regra e de tela no PC. As imagens geradas também servem de print no README. |

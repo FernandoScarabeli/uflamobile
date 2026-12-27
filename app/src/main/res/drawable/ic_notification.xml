@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- O U do letreiro. O Android só usa o contorno e pinta com a cor do aviso. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:scaleX="0.206"
+        android:scaleY="0.206"
+        android:translateX="4.4"
+        android:translateY="2">
+        <path
+            android:pathData="M3.3,0V63C3.3,71.94 6.85,80.51 13.17,86.83C19.49,93.15 28.06,96.7 37,96.7C45.94,96.7 54.51,93.15 60.83,86.83C67.15,80.51 70.7,71.94 70.7,63V0"
+            android:strokeWidth="6.6"
+            android:strokeColor="#FFFFFF" />
+        <path
+            android:pathData="M13.3,0V63C13.3,69.29 15.8,75.31 20.24,79.76C24.69,84.2 30.71,86.7 37,86.7C43.29,86.7 49.31,84.2 53.76,79.76C58.2,75.31 60.7,69.29 60.7,63V0"
+            android:strokeWidth="6.6"
+            android:strokeColor="#FFFFFF" />
+        <path
+            android:pathData="M23.3,0V63C23.3,66.63 24.74,70.12 27.31,72.69C29.88,75.26 33.37,76.7 37,76.7C40.63,76.7 44.12,75.26 46.69,72.69C49.26,70.12 50.7,66.63 50.7,63V0"
+            android:strokeWidth="6.6"
+            android:strokeColor="#FFFFFF" />
+    </group>
+</vector>

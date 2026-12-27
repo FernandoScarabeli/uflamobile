@@ -45,6 +45,35 @@
     <string name="cancel">Cancelar</string>
 
     <string name="profile_title">Meu perfil</string>
+    <string name="notifications">Notificações</string>
+    <string name="notifications_news">Novidades</string>
+    <string name="notifications_news_detail">Nota, entrega nova e data mudada</string>
+    <string name="notifications_reminders">Lembretes</string>
+    <string name="notifications_reminders_detail">Prova ou entrega amanhã</string>
+    <string name="notification_grade">Saiu nota: %1$s</string>
+    <string name="notification_final_grade">Saiu a nota final</string>
+    <string name="notification_grade_in">%1$s em %2$s</string>
+    <string name="notification_grade_hidden">Saiu nota</string>
+    <string name="notification_delivery">Entrega nova: %1$s</string>
+    <string name="notification_delivery_hidden">Entrega nova</string>
+    <string name="notification_due">Data mudou: %1$s</string>
+    <string name="notification_due_hidden">Data mudou</string>
+    <string name="notification_until">até %1$s</string>
+    <string name="notification_now_due">agora %1$s</string>
+    <string name="notification_tomorrow">Amanhã: %1$s</string>
+    <string name="notification_exam_tomorrow">Prova amanhã</string>
+    <string name="notification_delivery_tomorrow">Entrega amanhã</string>
+    <plurals name="notification_many_news">
+        <item quantity="one">%1$d novidade</item>
+        <item quantity="many">%1$d novidades</item>
+        <item quantity="other">%1$d novidades</item>
+    </plurals>
+    <plurals name="notification_many_tomorrow">
+        <item quantity="one">%1$d coisa pra amanhã</item>
+        <item quantity="many">%1$d coisas pra amanhã</item>
+        <item quantity="other">%1$d coisas pra amanhã</item>
+    </plurals>
+
     <string name="theme">Tema</string>
     <string name="theme_system">Auto</string>
     <string name="theme_light">Claro</string>

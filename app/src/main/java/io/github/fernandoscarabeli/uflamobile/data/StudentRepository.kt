@@ -14,6 +14,7 @@ import io.github.fernandoscarabeli.uflamobile.data.local.Snapshot
 import io.github.fernandoscarabeli.uflamobile.data.local.StudentChanges
 import io.github.fernandoscarabeli.uflamobile.data.moodle.MoodleClient
 import io.github.fernandoscarabeli.uflamobile.data.sig.SigClient
+import io.github.fernandoscarabeli.uflamobile.data.sig.SigSubject
 import io.github.fernandoscarabeli.uflamobile.data.sig.SigTerm
 import io.github.fernandoscarabeli.uflamobile.data.syllabus.PdfTextExtractor
 import io.github.fernandoscarabeli.uflamobile.data.syllabus.SyllabusParser
@@ -21,14 +22,18 @@ import io.github.fernandoscarabeli.uflamobile.domain.Activity
 import io.github.fernandoscarabeli.uflamobile.domain.ActivityList
 import io.github.fernandoscarabeli.uflamobile.domain.ClassSession
 import io.github.fernandoscarabeli.uflamobile.domain.CourseProgress
+import io.github.fernandoscarabeli.uflamobile.domain.Delivery
 import io.github.fernandoscarabeli.uflamobile.domain.Material
+import io.github.fernandoscarabeli.uflamobile.domain.News
 import io.github.fernandoscarabeli.uflamobile.domain.Subject
 import io.github.fernandoscarabeli.uflamobile.domain.Syllabus
 import io.github.fernandoscarabeli.uflamobile.domain.buildActivities
+import io.github.fernandoscarabeli.uflamobile.domain.findNews
 import java.io.IOException
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -133,12 +138,28 @@ class StudentRepository(
      * Baixa tudo de novo. Se o SIG recusar a senha, o aluno sai: tentar de novo com ela poderia
      * bloquear a conta.
      */
-    suspend fun refresh(): RefreshResult = refreshLock.withLock {
+    suspend fun refresh(): RefreshResult = refreshLock.withLock { download(::refreshSig, ::refreshMoodle) }
+
+    /**
+     * Checagem leve, pra rodar em segundo plano: só notas e entregas, sem o que quase nunca muda. Devolve o
+     * que mudou. Sem uma primeira atualização completa, não há com o que comparar.
+     */
+    suspend fun check(): List<News> = refreshLock.withLock {
+        val old = student.first() ?: return emptyList()
+        download(::checkSig, ::checkMoodle)
+        val new = student.first()?.takeIf { it.username == old.username } ?: return emptyList()
+        findNews(old.subjects, new.subjects, old.activities, new.activities, LocalDateTime.now(clock))
+    }
+
+    private suspend fun download(
+        fromSig: suspend (Credentials) -> Unit,
+        fromMoodle: suspend (Credentials) -> Unit
+    ): RefreshResult {
         val login = sessionLock.withLock { credentials.read() ?: expireSession().let { null } }
             ?: return RefreshResult(SourceError.REJECTED, null)
-        coroutineScope {
-            val sig = async { errorOf { refreshSig(login) } }
-            val moodle = async { errorOf { refreshMoodle(login) } }
+        return coroutineScope {
+            val sig = async { errorOf { fromSig(login) } }
+            val moodle = async { errorOf { fromMoodle(login) } }
             val sigError = sig.await()
             val result = RefreshResult(sigError, moodle.await())
             if (sigError == SourceError.REJECTED) {
@@ -189,26 +210,40 @@ class StudentRepository(
         if (term.hasUnreadablePart) throw SourceException(SourceError.UNREADABLE, "Parte do SIG não foi lida")
     }
 
-    private fun Snapshot.withTerm(term: SigTerm): Snapshot {
+    private suspend fun checkSig(login: Credentials) {
+        val saved = snapshots.data.first()
+        if (saved.sigUpdatedAt == null) return
+        val client = newSigClient()
+        client.signIn(login.username, login.password)
+        val closedIds = saved.subjects.filter { it.officialGrade != null }.map { it.enrollmentId }.toSet()
+        val subjects = client.fetchSubjects(closedIds)
+        // Vazio aqui é mais provável ser falha do SIG. Só a atualização completa apaga.
+        if (subjects.isNotEmpty()) saveSnapshot(login) { it.copy(subjects = it.merge(subjects, credits = null)) }
+    }
+
+    private fun Snapshot.withTerm(term: SigTerm) = copy(
+        subjects = merge(term.subjects, term.credits),
+        classes = term.classes ?: classes,
+        progress = term.progress ?: progress,
+        sigUpdatedAt = clock.instant()
+    )
+
+    /** Parte nula fica como estava. */
+    private fun Snapshot.merge(new: List<SigSubject>, credits: Map<String, Int>?): List<Subject> {
         val previous = subjects.associateBy { it.enrollmentId }
-        return copy(
-            subjects = term.subjects.map { subject ->
-                val old = previous[subject.enrollmentId]
-                Subject(
-                    enrollmentId = subject.enrollmentId,
-                    code = subject.code,
-                    name = subject.name,
-                    classGroup = subject.classGroup,
-                    credits = if (term.credits == null) old?.credits else term.credits[subject.code],
-                    officialGrade = subject.officialGrade,
-                    assessments = subject.assessments ?: old?.assessments.orEmpty(),
-                    syllabus = old?.syllabus
-                )
-            },
-            classes = term.classes ?: classes,
-            progress = term.progress ?: progress,
-            sigUpdatedAt = clock.instant()
-        )
+        return new.map { subject ->
+            val old = previous[subject.enrollmentId]
+            Subject(
+                enrollmentId = subject.enrollmentId,
+                code = subject.code,
+                name = subject.name,
+                classGroup = subject.classGroup,
+                credits = if (credits == null) old?.credits else credits[subject.code],
+                officialGrade = subject.officialGrade,
+                assessments = subject.assessments ?: old?.assessments.orEmpty(),
+                syllabus = old?.syllabus
+            )
+        }
     }
 
     /** Lê cada plano no máximo uma vez por dia. Plano que falhar fica como estava. */
@@ -248,26 +283,35 @@ class StudentRepository(
             val materials = async { client.fetchMaterials(courses) }
             deliveries.await() to materials.await()
         }
-        val today = LocalDate.now(clock)
         saveSnapshot(login) { snapshot ->
-            val isFirstTime = snapshot.moodleUpdatedAt == null
-            val knownDeliveries = snapshot.deliveries.associate { it.id to it.firstSeenOn }
             val knownMaterials = snapshot.materials.associate { it.id to it.firstSeenOn }
-
-            fun firstSeenOn(id: Long, known: Map<Long, LocalDate?>) = if (isFirstTime ||
-                id in known
-            ) {
-                known[id]
-            } else {
-                today
-            }
             snapshot.copy(
-                deliveries = deliveries.map { it.copy(firstSeenOn = firstSeenOn(it.id, knownDeliveries)) },
-                materials = materials.map { it.copy(firstSeenOn = firstSeenOn(it.id, knownMaterials)) },
+                deliveries = snapshot.dated(deliveries),
+                materials = materials.map { it.copy(firstSeenOn = snapshot.firstSeenOn(it.id, knownMaterials)) },
+                moodleCourses = courses,
                 moodleUpdatedAt = now
             )
         }
     }
+
+    private suspend fun checkMoodle(login: Credentials) {
+        val saved = snapshots.data.first()
+        if (saved.moodleUpdatedAt == null) return
+        val client = newMoodleClient()
+        client.signIn(login.username, login.password)
+        val courses = saved.moodleCourses.ifEmpty { client.fetchCourses() }
+        val deliveries = client.fetchDeliveries(courses, clock.instant(), saved.deliveries, onlyChanges = true)
+        saveSnapshot(login) { it.copy(deliveries = it.dated(deliveries), moodleCourses = courses) }
+    }
+
+    private fun Snapshot.dated(new: List<Delivery>): List<Delivery> {
+        val known = deliveries.associate { it.id to it.firstSeenOn }
+        return new.map { it.copy(firstSeenOn = firstSeenOn(it.id, known)) }
+    }
+
+    /** O que já estava lá na primeira vez não é novidade. */
+    private fun Snapshot.firstSeenOn(id: Long, known: Map<Long, LocalDate?>): LocalDate? =
+        if (moodleUpdatedAt == null || id in known) known[id] else LocalDate.now(clock)
 
     private suspend fun saveSnapshot(login: Credentials, transform: (Snapshot) -> Snapshot) = sessionLock.withLock {
         if (credentials.username.first() == login.username) snapshots.updateData(transform)

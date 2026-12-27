@@ -12,6 +12,7 @@ import io.github.fernandoscarabeli.uflamobile.data.local.StudentChanges
 import io.github.fernandoscarabeli.uflamobile.data.moodle.MoodleClient
 import io.github.fernandoscarabeli.uflamobile.data.sig.SigClient
 import io.github.fernandoscarabeli.uflamobile.domain.DueDate
+import io.github.fernandoscarabeli.uflamobile.domain.News
 import io.github.fernandoscarabeli.uflamobile.domain.Syllabus
 import io.github.fernandoscarabeli.uflamobile.domain.SyllabusAssessment
 import java.time.Clock
@@ -27,6 +28,7 @@ import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.nullable
 import kotlinx.serialization.builtins.serializer
 import mockwebserver3.MockResponse
+import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -275,5 +277,91 @@ class StudentRepositoryTest {
 
         val delivery = repository.current().activities.active.single { it.title == "Lista 1" }
         assertEquals(LocalDate.of(2030, 3, 8), delivery.firstSeenOn)
+    }
+
+    @Test
+    fun `the background check finds a new grade with few requests`() = runTest {
+        val repository = newRepository()
+        repository.enter()
+        site.overrides[GRADES] = site.page("notas_111").withoutFirstGrade()
+        repository.refresh()
+        val before = repository.current()
+        site.overrides.clear()
+        site.requests.clear()
+
+        val found = repository.check()
+
+        assertEquals(listOf("Prova 1"), found.map { (it as News.Grade).assessment.name })
+        assertEquals(emptyList<News>(), repository.check())
+        val targets = site.requests.map { it.target }
+        val skipped = listOf("horario", "matriz", "progresso", "dados_aluno", "plano_aula", "get_contents", "site_info")
+        assertTrue(targets.toString(), targets.none { target -> skipped.any { it in target } })
+        val after = repository.current()
+        assertEquals(before.classes, after.classes)
+        assertEquals(before.materials, after.materials)
+        assertEquals(
+            before.subjects.map {
+                it.credits to it.syllabus
+            },
+            after.subjects.map { it.credits to it.syllabus }
+        )
+    }
+
+    @Test
+    fun `the background check finds a new delivery and a new due date`() = runTest {
+        val repository = newRepository()
+        repository.enter()
+        site.overrides[ASSIGNMENTS] = site.json("""{"courses":[]}""")
+        site.overrides[EVENTS] = site.json("""{"events":[]}""")
+        repository.refresh()
+
+        site.overrides -= ASSIGNMENTS
+        val delivery = (repository.check().single() as News.NewDelivery).activity
+        assertEquals("Lista 1", delivery.title)
+        assertEquals(emptyList<News>(), repository.check())
+
+        site.overrides[ASSIGNMENTS] = site.json(
+            """{"courses":[{"id":10,"assignments":[{"id":7,"cmid":77,"name":"Lista 1","duedate":1899601140}]}]}"""
+        )
+        val changed = repository.check().single() as News.ChangedDue
+        assertEquals(delivery.due!!.date.plusDays(1), changed.due.date)
+    }
+
+    @Test
+    fun `the background check does nothing before the first update or without the student`() = runTest {
+        val repository = newRepository()
+        assertEquals(emptyList<News>(), repository.check())
+        repository.enter()
+        site.requests.clear()
+
+        assertEquals(emptyList<News>(), repository.check())
+
+        assertEquals(0, site.requests.size)
+    }
+
+    @Test
+    fun `a refused password in the background is not tried again`() = runTest {
+        val repository = newRepository()
+        repository.enter()
+        repository.refresh()
+        site.overrides["POST index.php"] = site.page("login")
+
+        assertEquals(emptyList<News>(), repository.check())
+        site.requests.clear()
+        assertEquals(emptyList<News>(), repository.check())
+
+        assertNull(credentials.read())
+        assertEquals(0, site.requests.size)
+    }
+
+    private fun MockResponse.withoutFirstGrade() = MockResponse(
+        body = Buffer().also { body!!.writeTo(it) }.readUtf8()
+            .replace("<td>82,5</td>", "<td class=\"nao_preenchido\"><img alt=\"Aguarde\"></td>")
+    )
+
+    private companion object {
+        const val GRADES = "GET notas_atividades.php cod_matricula_oferta_disciplina=111"
+        const val ASSIGNMENTS = "POST server.php mod_assign_get_assignments"
+        const val EVENTS = "POST server.php core_calendar_get_action_events_by_timesort"
     }
 }

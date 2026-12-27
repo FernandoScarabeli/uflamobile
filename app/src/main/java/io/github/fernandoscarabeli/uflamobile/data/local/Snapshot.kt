@@ -2,6 +2,7 @@
 
 package io.github.fernandoscarabeli.uflamobile.data.local
 
+import io.github.fernandoscarabeli.uflamobile.data.moodle.MoodleCourse
 import io.github.fernandoscarabeli.uflamobile.domain.ClassSession
 import io.github.fernandoscarabeli.uflamobile.domain.CourseProgress
 import io.github.fernandoscarabeli.uflamobile.domain.Delivery
@@ -31,5 +32,7 @@ data class Snapshot(
     /** Nulo se o Campus Virtual nunca atualizou. */
     val moodleUpdatedAt: Instant? = null,
     /** Dia em que cada plano de ensino foi lido, por matrícula na turma. */
-    val syllabusReadOn: Map<String, LocalDate> = emptyMap()
+    val syllabusReadOn: Map<String, LocalDate> = emptyMap(),
+    /** Turmas no Campus Virtual, pra checagem em segundo plano não perguntar de novo. */
+    val moodleCourses: List<MoodleCourse> = emptyList()
 )

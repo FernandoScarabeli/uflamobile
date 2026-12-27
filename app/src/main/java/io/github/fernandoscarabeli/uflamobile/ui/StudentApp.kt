@@ -22,6 +22,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,6 +53,8 @@ import io.github.fernandoscarabeli.uflamobile.R
 import io.github.fernandoscarabeli.uflamobile.data.StudentData
 import io.github.fernandoscarabeli.uflamobile.data.local.ThemeChoice
 import io.github.fernandoscarabeli.uflamobile.domain.Activity
+import io.github.fernandoscarabeli.uflamobile.notifications.NotificationKind
+import io.github.fernandoscarabeli.uflamobile.notifications.NotificationTarget
 import io.github.fernandoscarabeli.uflamobile.ui.absences.MarkAbsenceSheet
 import io.github.fernandoscarabeli.uflamobile.ui.activities.ActivitiesActions
 import io.github.fernandoscarabeli.uflamobile.ui.activities.ActivitiesScreen
@@ -69,6 +72,7 @@ import io.github.fernandoscarabeli.uflamobile.ui.components.NoticeKind
 import io.github.fernandoscarabeli.uflamobile.ui.grades.GradesScreen
 import io.github.fernandoscarabeli.uflamobile.ui.home.HomeActions
 import io.github.fernandoscarabeli.uflamobile.ui.home.HomeScreen
+import io.github.fernandoscarabeli.uflamobile.ui.profile.ProfileActions
 import io.github.fernandoscarabeli.uflamobile.ui.profile.ProfileScreen
 import io.github.fernandoscarabeli.uflamobile.ui.schedule.ScheduleScreen
 import io.github.fernandoscarabeli.uflamobile.ui.subject.SubjectActions
@@ -132,10 +136,17 @@ private fun NavDestination.tab(): AppTab? = AppTab.entries.find { hasRoute(it.ro
     else -> null
 }
 
+/** O que o aluno escolheu em Meu perfil. */
+data class AppSettings(
+    val theme: ThemeChoice = ThemeChoice.SYSTEM,
+    val notifications: Set<NotificationKind> = emptySet()
+)
+
 /** O que as telas pedem pro resto do app. */
 class StudentActions(
     val onRefresh: () -> Unit,
     val onTheme: (ThemeChoice) -> Unit,
+    val onSetNotification: (NotificationKind, Boolean) -> Unit,
     val onSignOut: () -> Unit,
     val onSetAbsence: (enrollmentId: String, day: LocalDate, isAbsent: Boolean) -> Unit,
     /** Sem original, é uma atividade nova. */
@@ -145,9 +156,16 @@ class StudentActions(
     val onResolveChangedDue: (activity: Activity, useNewDue: Boolean) -> Unit
 )
 
-/** As telas de quem entrou, com a barra de baixo nas abas. */
+/** As telas de quem entrou, com a barra de baixo nas abas. [target] é o que um aviso tocado pediu pra abrir. */
 @Composable
-fun StudentApp(student: StudentData, update: UpdateState, theme: ThemeChoice, actions: StudentActions) {
+fun StudentApp(
+    student: StudentData,
+    update: UpdateState,
+    settings: AppSettings,
+    actions: StudentActions,
+    target: NotificationTarget? = null,
+    onTargetOpened: () -> Unit = {}
+) {
     val navController = rememberNavController()
     val now by rememberNow()
     val currentEntry by navController.currentBackStackEntryAsState()
@@ -246,10 +264,13 @@ fun StudentApp(student: StudentData, update: UpdateState, theme: ThemeChoice, ac
                         student,
                         update,
                         now.toLocalDate(),
-                        theme,
-                        actions.onRefresh,
-                        actions.onTheme,
-                        actions.onSignOut
+                        settings,
+                        ProfileActions(
+                            onRefresh = actions.onRefresh,
+                            onTheme = actions.onTheme,
+                            onSetNotification = actions.onSetNotification,
+                            onSignOut = actions.onSignOut
+                        )
                     )
                 }
                 composable<DoneActivitiesRoute> { DoneActivitiesScreen(student, now, goBack, openActivity) }
@@ -304,6 +325,20 @@ fun StudentApp(student: StudentData, update: UpdateState, theme: ThemeChoice, ac
             }
         }
         BottomBar(currentTab, isHidden = currentEntry != null && currentTab == null, openTab)
+    }
+
+    LaunchedEffect(target) {
+        when (target) {
+            null -> return@LaunchedEffect
+
+            NotificationTarget.Activities -> openTab(AppTab.ACTIVITIES)
+
+            is NotificationTarget.SubjectGrades -> {
+                openTab(AppTab.GRADES)
+                open(SubjectRoute(target.enrollmentId))
+            }
+        }
+        onTargetOpened()
     }
 
     if (isMarkingAbsence) {

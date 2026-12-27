@@ -1,5 +1,8 @@
 package io.github.fernandoscarabeli.uflamobile.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsSelected
@@ -13,7 +16,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
-import io.github.fernandoscarabeli.uflamobile.data.local.ThemeChoice
+import io.github.fernandoscarabeli.uflamobile.notifications.NotificationTarget
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
@@ -39,6 +42,7 @@ class StudentAppTest {
             val actions = StudentActions(
                 onRefresh = {},
                 onTheme = {},
+                onSetNotification = { _, _ -> },
                 onSignOut = {},
                 onSetAbsence = { id, day, isAbsent -> absences += Triple(id, day, isAbsent) },
                 onSaveActivity = { original, edited -> changes += "${original?.title} virou ${edited.title}" },
@@ -46,10 +50,11 @@ class StudentAppTest {
                 onSetHandedIn = { activity, isHandedIn -> changes += "${activity.title} entregue $isHandedIn" },
                 onResolveChangedDue = { _, _ -> }
             )
-            StudentApp(SampleStudent, UpdateState(), ThemeChoice.SYSTEM, actions)
+            StudentApp(SampleStudent, UpdateState(), AppSettings(), actions, target, { target = null })
         }
     }
 
+    private var target by mutableStateOf<NotificationTarget?>(null)
     private val changes = mutableListOf<String>()
     private val absences = mutableListOf<Triple<String, LocalDate, Boolean>>()
 
@@ -63,6 +68,19 @@ class StudentAppTest {
     private fun assertGradesListIsOpen() = composeRule.onNode(isHeading() and hasText("Notas")).assertExists()
 
     private fun hasError(message: String) = SemanticsMatcher.expectValue(SemanticsProperties.Error, message)
+
+    @Test
+    fun `a tapped notification opens its screen`() {
+        target = NotificationTarget.SubjectGrades("ABC102")
+        composeRule.waitForIdle()
+        assertSubjectIsOpen()
+        tab("Notas").assertIsSelected()
+        assertEquals(null, target)
+
+        target = NotificationTarget.Activities
+        composeRule.waitForIdle()
+        tab("Atividades").assertIsSelected()
+    }
 
     @Test
     fun `back returns to where the subject was opened`() {

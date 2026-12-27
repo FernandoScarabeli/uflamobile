@@ -6,6 +6,7 @@ Mudanças relevantes do projeto. O formato segue o [Keep a Changelog](https://ke
 
 ### Adicionado
 
+- Notificações de nota, entrega nova e data mudada, com checagem leve de hora em hora, e lembrete de prova ou entrega na véspera.
 - Escolha de tema em Meu perfil: automático, claro ou escuro.
 - Transições entre telas, filtros, dias e carregamento, com o mesmo ritmo no app todo.
 - Widget com a aula de agora ou a próxima, em três formatos.

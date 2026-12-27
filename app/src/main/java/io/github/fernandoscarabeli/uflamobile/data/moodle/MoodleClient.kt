@@ -30,6 +30,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.jsoup.parser.Parser
 
 /** Uma turma no Campus Virtual. */
+@Serializable
 data class MoodleCourse(val id: Long, val subjectCode: String)
 
 /** Uma sessão no Campus Virtual, pela mesma API do app oficial do Moodle. Chame [signIn] antes do resto. */
@@ -66,16 +67,35 @@ class MoodleClient(private val baseUrl: HttpUrl = "https://campusvirtual.ufla.br
     /**
      * Tarefas do período, mesmo as vencidas, e o que mais tiver prazo de [now] em diante, como
      * questionários. [known] é o que já foi lido antes: evita perguntar de novo por tarefa encerrada.
+     *
+     * Com [onlyChanges], também não pergunta pelo envio de tarefa conhecida que segue com o mesmo prazo.
      */
-    suspend fun fetchDeliveries(courses: List<MoodleCourse>, now: Instant, known: List<Delivery>): List<Delivery> =
-        coroutineScope {
-            val knownById = known.associateBy { it.id }
-            val upcoming = async { fetchUpcoming(now) }
-            val assignments = fetchAssignments(courses)
-                .map { (assignment, code) -> async { assignment.toDelivery(code, now, knownById[assignment.cmid]) } }
-                .awaitAll()
-            (assignments + upcoming.await()).distinctBy { it.id }
-        }
+    suspend fun fetchDeliveries(
+        courses: List<MoodleCourse>,
+        now: Instant,
+        known: List<Delivery>,
+        onlyChanges: Boolean = false
+    ): List<Delivery> = coroutineScope {
+        val knownById = known.associateBy { it.id }
+        val upcoming = async { fetchUpcoming(now) }
+        val assignments = fetchAssignments(courses).map { (assignment, code) ->
+            async {
+                val old = knownById[assignment.cmid]
+                if (onlyChanges && old != null && assignment.isSameAs(old, now)) {
+                    old
+                } else {
+                    assignment.toDelivery(code, now, old)
+                }
+            }
+        }.awaitAll()
+        (assignments + upcoming.await()).distinctBy { it.id }
+    }
+
+    /** O que vence logo é sempre conferido, pra não lembrar de entrega já enviada. */
+    private fun Assignment.isSameAs(old: Delivery, now: Instant): Boolean {
+        val isSoon = duedate - now.epochSecond in 0..SOON_SECONDS && !old.submission.isDone
+        return !isSoon && plainText(name) == old.title && dueDateOf(duedate) == old.due
+    }
 
     /** O calendário só traz o que o aluno ainda não fez. */
     private suspend fun fetchUpcoming(now: Instant): List<Delivery> = call(
@@ -286,6 +306,7 @@ class MoodleClient(private val baseUrl: HttpUrl = "https://campusvirtual.ufla.br
         /** O maior valor que o Moodle aceita. */
         const val MAX_EVENTS = 50
         const val MAX_PARALLEL_REQUESTS = 3
+        const val SOON_SECONDS = 2 * 24 * 60 * 60L
         val TERM = Regex("\\d{4}/\\d")
         val CAMPUS_ZONE: ZoneId = ZoneId.of("America/Sao_Paulo")
         const val SUBMITTED = "submitted"

@@ -3,6 +3,8 @@ package io.github.fernandoscarabeli.uflamobile.ui.profile
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -16,6 +18,8 @@ import io.github.fernandoscarabeli.uflamobile.data.SourceError
 import io.github.fernandoscarabeli.uflamobile.data.StudentData
 import io.github.fernandoscarabeli.uflamobile.data.local.ThemeChoice
 import io.github.fernandoscarabeli.uflamobile.domain.Requirement
+import io.github.fernandoscarabeli.uflamobile.notifications.NotificationKind
+import io.github.fernandoscarabeli.uflamobile.ui.AppSettings
 import io.github.fernandoscarabeli.uflamobile.ui.NewStudent
 import io.github.fernandoscarabeli.uflamobile.ui.SampleNow
 import io.github.fernandoscarabeli.uflamobile.ui.SampleStudent
@@ -39,6 +43,7 @@ class ProfileScreenTest {
     val composeRule = createComposeRule()
 
     private var signOuts = 0
+    private var notifications by mutableStateOf(setOf(NotificationKind.NEWS))
     private var theme by mutableStateOf(ThemeChoice.SYSTEM)
 
     private fun show(
@@ -47,7 +52,20 @@ class ProfileScreenTest {
         isDark: Boolean = false,
         fontScale: Float = 1f
     ) = composeRule.showInApp(AppTab.PROFILE, isDark, fontScale) {
-        ProfileScreen(student, update, SampleNow.toLocalDate(), theme, {}, { theme = it }, { signOuts++ })
+        ProfileScreen(
+            student,
+            update,
+            SampleNow.toLocalDate(),
+            AppSettings(theme, notifications),
+            ProfileActions(
+                onRefresh = {},
+                onTheme = { theme = it },
+                onSetNotification = { kind, isOn ->
+                    notifications = if (isOn) notifications + kind else notifications - kind
+                },
+                onSignOut = { signOuts++ }
+            )
+        )
     }
 
     private fun assertShows(vararg texts: String) =
@@ -89,6 +107,16 @@ class ProfileScreenTest {
 
         composeRule.onNodeWithText("Escuro").assertIsSelected()
         assertEquals(ThemeChoice.DARK, theme)
+    }
+
+    @Test
+    fun `turns each notification on and off`() {
+        show()
+
+        composeRule.onNodeWithText("Novidades").performScrollTo().assertIsOn().performClick().assertIsOff()
+        composeRule.onNodeWithText("Lembretes").performScrollTo().assertIsOff().performClick().assertIsOn()
+
+        assertEquals(setOf(NotificationKind.REMINDERS), notifications)
     }
 
     @Test
