@@ -52,6 +52,16 @@ fun List<ClassSession>.currentOrNext(now: LocalDateTime): UpcomingClass? = filte
     }
     .minByOrNull { it.startsAt }
 
+/**
+ * Quando o que [currentOrNext] mostra deixa de valer: a aula começa, a aula acaba ou o dia vira, e "amanhã" passa a
+ * ser "hoje".
+ */
+fun UpcomingClass?.nextChangeAfter(now: LocalDateTime): LocalDateTime? {
+    if (this == null) return null
+    val midnight = now.toLocalDate().plusDays(1).atStartOfDay()
+    return minOf(if (isNow) endsAt else startsAt, midnight)
+}
+
 /** Os últimos [count] dias com aula até [today], do mais recente pro mais antigo, com a primeira aula de cada um. */
 fun List<ClassSession>.lastClassDays(
     today: LocalDate,

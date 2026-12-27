@@ -26,6 +26,7 @@ App Android não oficial que junta, num lugar só, o que o aluno da UFLA hoje pr
 | **Aulas** | Grade da semana com horário e sala. |
 | **Atividades** | "Provas e entregas", por data, e "Materiais", por matéria. Criar, editar, apagar e restaurar. |
 | **Meu perfil** | Quanto do curso já foi, o que falta em cada exigência, CRA e previsão de formatura, tudo do SIG. Sair, com confirmação. |
+| **Widget** | Na tela inicial do celular, a aula de agora ou a próxima, com sala e hora. |
 
 O app abre com os últimos dados salvos e atualiza em seguida. O SIG e o Campus Virtual atualizam separados: se um cair, o outro continua funcionando.
 
@@ -48,7 +49,7 @@ Carregando, com dados, vazio, sem conexão (com os dados salvos), SIG fora do ar
 
 ### Fora da v0.1.0
 
-Notificações, RU e cardápio, widget, iPhone e publicação em loja.
+Notificações, RU e cardápio, iPhone e publicação em loja.
 
 ## Tecnologias
 

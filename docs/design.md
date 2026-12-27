@@ -119,6 +119,14 @@ Nas listas de matérias aparecem só nome, pontos e barra. "Tirar {x} em {ativid
 - O CRA mostra os 6 últimos semestres (3 com letra grande).
 - Da página de dados do aluno, o app lê só a previsão de formatura.
 
+### Widget
+
+- A placa verde na tela inicial do celular. Largo e quadrado têm a hora embaixo; na faixa, ela fica ao lado da sala. Em dois espaços por um, a hora toma o lugar de "Sua próxima aula".
+- Durante o dia: "Sua próxima aula … Hoje 17:00", "Sua aula agora … Até 18:40" e, depois da última, "Amanhã 19:00". Aula online não entra.
+- Sem aula ou sem login, diz isso no lugar da matéria. Tocar abre o app.
+- Usa a fonte do sistema, porque o Android não aceita fonte do app em widget. A letra cresce só até onde cabe.
+- A troca pode atrasar até 10 minutos. Na hora exata, o app precisaria de uma permissão a mais.
+
 ## Teste do Cafezinho
 
 Toda tela precisa ser usável por alguém de primeira, sem explicação. Antes de entregar, avalie clareza, navegação, hierarquia, retorno (feito, carregando, erro), consistência, prevenção de erros e autonomia. Não presuma que a pessoa conhece jargão, como "ANP", "A3" ou arredondamento. Liste os problemas com gravidade, justificativa, solução e prioridade.

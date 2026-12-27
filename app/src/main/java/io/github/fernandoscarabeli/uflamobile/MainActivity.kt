@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.fernandoscarabeli.uflamobile.data.StudentRepository
 import io.github.fernandoscarabeli.uflamobile.ui.Session
@@ -21,12 +22,22 @@ import io.github.fernandoscarabeli.uflamobile.ui.StudentViewModel
 import io.github.fernandoscarabeli.uflamobile.ui.login.LoginScreen
 import io.github.fernandoscarabeli.uflamobile.ui.login.LoginViewModel
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
+import io.github.fernandoscarabeli.uflamobile.widget.ClassWidget
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val repository = (application as UflaMobileApp).repository
+        // As aulas só mudam com o app aberto: ao atualizar, entrar ou sair.
+        lifecycleScope.launch {
+            repository.student.map {
+                it?.classes
+            }.distinctUntilChanged().collect { ClassWidget.requestUpdate(applicationContext) }
+        }
         setContent { AppTheme { App(repository) } }
     }
 }

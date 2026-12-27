@@ -6,8 +6,8 @@ Mudanças relevantes do projeto. O formato segue o [Keep a Changelog](https://ke
 
 ### Adicionado
 
+- Widget com a aula de agora ou a próxima, em três formatos.
 - Tela Meu perfil, com o andamento do curso, o que falta, o CRA e a previsão de formatura. O Sair agora fica nela.
-
 - Base do projeto Android, com formatador, lint, testes e CI.
 - Leitura de notas, faltas, horário e planos de ensino do SIG, e de entregas e materiais do Campus Virtual.
 - Nas férias, quando o SIG já virou o período e ainda não há matérias, o app mostra o período que fechou.

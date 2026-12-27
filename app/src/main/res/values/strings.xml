@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">UFLA mobile</string>
 
     <string name="login_username">Usuário</string>
@@ -195,6 +195,13 @@
     <string name="tab_schedule">Aulas</string>
     <string name="tab_activities">Atividades</string>
     <string name="tab_profile">Perfil</string>
+
+    <string name="widget_name">Próxima aula</string>
+    <string name="widget_description">Sala e hora da aula de agora ou da próxima</string>
+    <string name="widget_signed_out">Entre no app pra ver suas aulas</string>
+    <string name="widget_example_subject">Cálculo Numérico</string>
+    <string name="widget_example_room" tools:ignore="TypographyDashes">PV2-107</string>
+    <string name="widget_example_time">Hoje 17:00</string>
 
     <string name="points_unit">pts</string>
     <string name="no_points">—</string>
