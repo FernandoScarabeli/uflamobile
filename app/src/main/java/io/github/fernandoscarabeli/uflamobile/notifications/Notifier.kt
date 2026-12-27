@@ -22,6 +22,7 @@ private val AWAKE_HOURS = 7..22
 /** Hora do lembrete de amanhã. */
 internal const val REMINDER_HOUR = 18
 private const val REMINDER_ID = 1
+private const val SIGN_IN_ID = 2
 private const val SUBJECT_EXTRA = "subject"
 private const val ACTIVITIES_EXTRA = "activities"
 
@@ -30,18 +31,26 @@ class Notifier(
     private val context: Context,
     private val settings: NotificationSettings,
     private val student: Flow<StudentData?>,
+    /** Usuário que o SIG recusou, ou nulo. */
+    private val expiredUsername: Flow<String?>,
     private val findNews: suspend () -> List<News>,
     private val clock: Clock = Clock.systemDefaultZone()
 ) {
     private val manager = context.getSystemService(NotificationManager::class.java)
 
-    /** Confere os sites e avisa o que mudou. */
+    /** Confere os sites e avisa o que mudou ou, se o SIG recusou a senha, que precisa entrar de novo. */
     suspend fun check() {
         val now = LocalDateTime.now(clock)
         if (now.hour !in AWAKE_HOURS || !settings.isOn(NotificationKind.NEWS)) return
+        // Quem já não estava dentro não é avisado de novo.
+        if (student.first() == null) return
         val news = findNews()
         val current = student.first()
-        if (news.isEmpty() || current == null) return
+        if (current == null) {
+            if (expiredUsername.first() != null) show(SIGN_IN_ID, NotificationKind.NEWS, signInContent(context))
+            return
+        }
+        if (news.isEmpty()) return
         // Um número por checagem, pra não apagar um aviso que o aluno ainda não viu.
         val id = clock.instant().epochSecond.toInt()
         show(id, NotificationKind.NEWS, newsContent(context, news, current, now.toLocalDate()))

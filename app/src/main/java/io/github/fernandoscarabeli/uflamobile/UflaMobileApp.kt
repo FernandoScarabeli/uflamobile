@@ -10,5 +10,7 @@ class UflaMobileApp : Application() {
     val repository: StudentRepository by lazy { StudentRepository.create(this) }
     val theme: ThemeSetting by lazy { ThemeSetting(this) }
     val notificationSettings: NotificationSettings by lazy { NotificationSettings(this) }
-    val notifier: Notifier by lazy { Notifier(this, notificationSettings, repository.student, repository::check) }
+    val notifier: Notifier by lazy {
+        Notifier(this, notificationSettings, repository.student, repository.expiredUsername, repository::check)
+    }
 }

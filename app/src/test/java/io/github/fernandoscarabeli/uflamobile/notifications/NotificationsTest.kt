@@ -5,6 +5,7 @@ import android.app.Application
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.job.JobScheduler
+import io.github.fernandoscarabeli.uflamobile.data.StudentData
 import io.github.fernandoscarabeli.uflamobile.domain.ActivityKind
 import io.github.fernandoscarabeli.uflamobile.domain.News
 import io.github.fernandoscarabeli.uflamobile.ui.SampleStudent
@@ -12,6 +13,7 @@ import java.time.Clock
 import java.time.Duration
 import java.time.LocalDateTime
 import java.time.ZoneId
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -40,7 +42,37 @@ class NotificationsTest {
     private fun notifierAt(time: String, news: List<News> = listOf(grade)): Notifier {
         val zone = ZoneId.systemDefault()
         val clock = Clock.fixed(LocalDateTime.parse(time).atZone(zone).toInstant(), zone)
-        return Notifier(context, settings, flowOf(SampleStudent), { news.also { checks++ } }, clock)
+        return Notifier(context, settings, flowOf(SampleStudent), flowOf(null), { news.also { checks++ } }, clock)
+    }
+
+    /** O aluno sai no meio da checagem. */
+    private fun signedOutDuringCheck(expiredUsername: String?): Notifier {
+        val student = MutableStateFlow<StudentData?>(SampleStudent)
+        val zone = ZoneId.systemDefault()
+        val clock = Clock.fixed(LocalDateTime.parse("2030-03-04T15:00").atZone(zone).toInstant(), zone)
+        val check = suspend { emptyList<News>().also { student.value = null } }
+        return Notifier(context, settings, student, flowOf(expiredUsername), check, clock)
+    }
+
+    @Test
+    fun `a refused password asks to sign in, once`() = runTest {
+        val notifier = signedOutDuringCheck(expiredUsername = SampleStudent.username)
+        notifier.check()
+
+        val notification = shown().single()
+        assertEquals("Entre de novo", notification.text(Notification.EXTRA_TITLE))
+        assertEquals("O SIG recusou a senha salva", notification.text(Notification.EXTRA_TEXT))
+
+        manager.cancelAll()
+        notifier.check()
+        assertTrue(shown().isEmpty())
+    }
+
+    @Test
+    fun `signing out by choice stays quiet`() = runTest {
+        signedOutDuringCheck(expiredUsername = null).check()
+
+        assertTrue(shown().isEmpty())
     }
 
     private fun shown() = shadowOf(manager).allNotifications

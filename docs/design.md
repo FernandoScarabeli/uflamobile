@@ -134,6 +134,7 @@ Nas listas de matérias aparecem só nome, pontos e barra. "Tirar {x} em {ativid
 
 - O Android desenha. O app escolhe o U branco no círculo verde, o título e uma linha.
 - Novidades: "Saiu nota: {avaliação} / {x} em {matéria}", "Saiu a nota final", "Entrega nova: {nome} / {matéria}, até {data}" e "Data mudou: {nome} / {matéria}, agora {data}". Várias de uma vez viram "{n} novidades", com a lista.
+- Senha recusada pelo SIG numa checagem: "Entre de novo / O SIG recusou a senha salva", uma vez.
 - Lembretes: "Amanhã: {nome} / {matéria}, vale {x} pts" ou ", até {hh:mm}".
 - Na tela bloqueada de quem esconde conteúdo sensível, só "Saiu nota", sem valor nem matéria.
 - Tocar em nota abre a Matéria. Entrega e prova abrem Atividades.

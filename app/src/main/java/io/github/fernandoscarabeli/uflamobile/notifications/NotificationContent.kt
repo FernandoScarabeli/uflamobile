@@ -39,6 +39,11 @@ internal fun reminderContent(context: Context, activities: List<Activity>, stude
         context.resources.getQuantityString(R.plurals.notification_many_tomorrow, size, size)
     }
 
+internal fun signInContent(context: Context): NotificationContent {
+    val title = context.getString(R.string.notification_sign_in)
+    return NotificationContent(title, listOf(context.getString(R.string.notification_sign_in_detail)), title, null)
+}
+
 private fun List<NotificationContent>.joined(title: (Int) -> String): NotificationContent {
     singleOrNull()?.let { return it }
     val shared = title(size)

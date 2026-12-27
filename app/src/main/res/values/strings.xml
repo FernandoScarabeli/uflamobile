@@ -63,6 +63,8 @@
     <string name="notification_tomorrow">Amanhã: %1$s</string>
     <string name="notification_exam_tomorrow">Prova amanhã</string>
     <string name="notification_delivery_tomorrow">Entrega amanhã</string>
+    <string name="notification_sign_in">Entre de novo</string>
+    <string name="notification_sign_in_detail">O SIG recusou a senha salva</string>
     <plurals name="notification_many_news">
         <item quantity="one">%1$d novidade</item>
         <item quantity="many">%1$d novidades</item>
