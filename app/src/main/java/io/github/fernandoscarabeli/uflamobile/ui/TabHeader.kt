@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.fernandoscarabeli.uflamobile.R
 import io.github.fernandoscarabeli.uflamobile.data.StudentData
+import io.github.fernandoscarabeli.uflamobile.ui.components.AnimatedSwap
 import io.github.fernandoscarabeli.uflamobile.ui.components.RoundIconButton
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
@@ -58,12 +59,9 @@ fun TabHeader(
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
-            Text(
-                status,
-                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                colors.secondaryText,
-                style = AppType.labelMedium
-            )
+            AnimatedSwap(status, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+                Text(it, color = colors.secondaryText, style = AppType.labelMedium)
+            }
             Text(
                 title,
                 Modifier.semantics { heading() },
@@ -77,10 +75,13 @@ fun TabHeader(
             R.drawable.ic_refresh,
             stringResource(R.string.home_refresh),
             onRefresh,
-            isEnabled = !update.isUpdating
+            isEnabled = !update.isUpdating,
+            isSpinning = update.isUpdating
         )
     }
-    UpdateProblem(updateProblems(update.sigError, update.moodleError.takeIf { usesMoodle }), onRefresh)
+    AnimatedSwap(updateProblems(update.sigError, update.moodleError.takeIf { usesMoodle })) {
+        UpdateProblem(it, onRefresh)
+    }
 }
 
 @Composable

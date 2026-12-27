@@ -1,10 +1,13 @@
 package io.github.fernandoscarabeli.uflamobile.ui.components
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,12 +28,14 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.fernandoscarabeli.uflamobile.ui.theme.AppMotion
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
+import io.github.fernandoscarabeli.uflamobile.ui.theme.loadingPulse
 
 internal val CardShape = RoundedCornerShape(16.dp)
 
-/** Card com uma linha por item, separadas por um traço. */
+/** Card com uma linha por item, separadas por um traço. Se uma linha entra ou sai, a altura acompanha. */
 @Composable
 fun <T> ListCard(items: List<T>, modifier: Modifier = Modifier, row: @Composable (T) -> Unit) {
     val colors = AppTheme.colors
@@ -41,6 +46,7 @@ fun <T> ListCard(items: List<T>, modifier: Modifier = Modifier, row: @Composable
             .background(colors.surface)
             .border(1.dp, colors.border, CardShape)
             .padding(1.dp)
+            .animateContentSize(tween(AppMotion.TAB_MILLIS, 0, AppMotion.enter))
     ) {
         items.forEachIndexed { index, item ->
             if (index > 0) HorizontalDivider(color = colors.border)
@@ -63,6 +69,11 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, count: Int? = nu
         }
     }
 }
+
+/** Embrulha o que ocupa o lugar do conteúdo enquanto ele carrega. */
+@Composable
+fun Loading(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
+    Column(modifier.loadingPulse(), content = content)
 
 /** Ocupa o lugar de uma linha de matéria enquanto carrega. */
 @Composable

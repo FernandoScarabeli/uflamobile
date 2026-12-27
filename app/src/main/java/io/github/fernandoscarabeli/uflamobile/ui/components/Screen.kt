@@ -37,7 +37,8 @@ fun ScreenColumn(modifier: Modifier = Modifier, content: @Composable ColumnScope
         Column(
             Modifier
                 .widthIn(max = 600.dp)
-                .fillMaxWidth()
+                // Até o fim da tela, senão a rolagem corta o que ainda está crescendo.
+                .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(start = 20.dp, top = 12.dp, end = 20.dp, bottom = 24.dp),
             content = content

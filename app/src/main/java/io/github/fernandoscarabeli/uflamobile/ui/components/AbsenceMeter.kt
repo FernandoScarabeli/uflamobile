@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -26,6 +27,7 @@ import io.github.fernandoscarabeli.uflamobile.R
 import io.github.fernandoscarabeli.uflamobile.domain.AbsenceCount
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
+import io.github.fernandoscarabeli.uflamobile.ui.theme.animatedColor
 
 /** "Faltas 3 / 8 dias". Sem limite conhecido, só o total. */
 @Composable
@@ -74,11 +76,13 @@ fun AbsenceMeter(count: AbsenceCount, modifier: Modifier = Modifier) {
         if (count.limit != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 repeat(count.limit) { day ->
-                    val color = when {
-                        day < count.fromSig -> colors.secondaryText
-                        day < count.total -> colors.accent
-                        else -> colors.track
-                    }
+                    val color by animatedColor(
+                        when {
+                            day < count.fromSig -> colors.secondaryText
+                            day < count.total -> colors.accent
+                            else -> colors.track
+                        }
+                    )
                     Spacer(Modifier.weight(1f).height(6.dp).background(color, CircleShape))
                 }
             }

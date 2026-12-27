@@ -17,8 +17,10 @@ import io.github.fernandoscarabeli.uflamobile.domain.hasNewGrade
 import io.github.fernandoscarabeli.uflamobile.domain.inGroup
 import io.github.fernandoscarabeli.uflamobile.ui.TabHeader
 import io.github.fernandoscarabeli.uflamobile.ui.UpdateState
+import io.github.fernandoscarabeli.uflamobile.ui.components.AnimatedSwap
 import io.github.fernandoscarabeli.uflamobile.ui.components.EmptyCard
 import io.github.fernandoscarabeli.uflamobile.ui.components.ListCard
+import io.github.fernandoscarabeli.uflamobile.ui.components.Loading
 import io.github.fernandoscarabeli.uflamobile.ui.components.ScreenColumn
 import io.github.fernandoscarabeli.uflamobile.ui.components.SectionTitle
 import io.github.fernandoscarabeli.uflamobile.ui.components.SegmentedSelector
@@ -32,6 +34,8 @@ private enum class GradeFilter(@param:StringRes val label: Int, val groups: List
     PASSED(R.string.grades_passed, listOf(GradeGroup.PASSED)),
     NOT_GRADED(R.string.grades_not_graded, listOf(GradeGroup.NOT_GRADED))
 }
+
+private enum class ListState { READY, EMPTY, LOADING, FAILED }
 
 private val GradeGroup.title: Int
     get() = when (this) {
@@ -60,21 +64,34 @@ fun GradesScreen(
             onRefresh,
             usesMoodle = false
         )
-        when {
-            student.subjects.isNotEmpty() -> {
-                SegmentedSelector(
-                    GradeFilter.entries.map { stringResource(it.label) },
-                    filter.ordinal,
-                    { filter = GradeFilter.entries[it] },
-                    Modifier.padding(top = 20.dp)
-                )
-                Groups(student, filter, today, onSubject)
+        val state = when {
+            student.subjects.isNotEmpty() -> ListState.READY
+            student.sigUpdatedAt != null -> ListState.EMPTY
+            update.sigError == null -> ListState.LOADING
+            else -> ListState.FAILED
+        }
+        AnimatedSwap(state) {
+            when (it) {
+                ListState.READY -> {
+                    SegmentedSelector(
+                        GradeFilter.entries.map { stringResource(it.label) },
+                        filter.ordinal,
+                        { filter = GradeFilter.entries[it] },
+                        Modifier.padding(top = 20.dp)
+                    )
+                    AnimatedSwap(filter, direction = { from, to -> to.compareTo(from) }) { shown ->
+                        Groups(student, shown, today, onSubject)
+                    }
+                }
+
+                ListState.EMPTY -> EmptyCard(stringResource(R.string.home_no_subjects), Modifier.padding(top = 20.dp))
+
+                ListState.LOADING ->
+                    Loading(Modifier.padding(top = 20.dp)) { ListCard(List(6) { it }) { SkeletonRow() } }
+
+                // O aviso do topo já explica.
+                ListState.FAILED -> Unit
             }
-
-            student.sigUpdatedAt != null ->
-                EmptyCard(stringResource(R.string.home_no_subjects), Modifier.padding(top = 20.dp))
-
-            update.sigError == null -> ListCard(List(6) { it }, Modifier.padding(top = 20.dp)) { SkeletonRow() }
         }
     }
 }

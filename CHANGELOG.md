@@ -6,6 +6,7 @@ Mudanças relevantes do projeto. O formato segue o [Keep a Changelog](https://ke
 
 ### Adicionado
 
+- Transições entre telas, filtros, dias e carregamento, com o mesmo ritmo no app todo.
 - Widget com a aula de agora ou a próxima, em três formatos.
 - Tela Meu perfil, com o andamento do curso, o que falta, o CRA e a previsão de formatura. O Sair agora fica nela.
 - Base do projeto Android, com formatador, lint, testes e CI.

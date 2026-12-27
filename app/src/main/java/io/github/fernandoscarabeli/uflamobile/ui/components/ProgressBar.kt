@@ -16,7 +16,7 @@ import io.github.fernandoscarabeli.uflamobile.domain.Requirement
 /** O que está em andamento usa a cor do que já foi, mais fraca. */
 internal const val ONGOING_ALPHA = 0.4f
 
-/** Quanto de uma exigência já foi, quanto está em andamento e o resto na cor do trilho. */
+/** Quanto de uma exigência já foi, quanto está em andamento e o resto na cor do trilho. [fill] vai de 0 a 1 enquanto enche. */
 @Composable
 fun ProgressBar(
     progress: Requirement,
@@ -24,13 +24,14 @@ fun ProgressBar(
     done: Color,
     ongoing: Color,
     track: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    fill: () -> Float = { 1f }
 ) {
     Canvas(modifier.fillMaxWidth().height(thickness).clip(CircleShape)) {
         drawRect(track)
         if (progress.required <= 0) return@Canvas
-        val doneWidth = size.width * progress.counted / progress.required
-        val ongoingWidth = size.width * progress.countedOngoing / progress.required
+        val doneWidth = size.width * fill() * progress.counted / progress.required
+        val ongoingWidth = size.width * fill() * progress.countedOngoing / progress.required
         drawRect(done, size = Size(doneWidth, size.height))
         drawRect(ongoing, Offset(doneWidth, 0f), Size(ongoingWidth, size.height))
     }

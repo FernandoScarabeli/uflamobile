@@ -1,8 +1,12 @@
 package io.github.fernandoscarabeli.uflamobile.ui
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -18,6 +22,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -33,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -69,6 +75,7 @@ import io.github.fernandoscarabeli.uflamobile.ui.subject.SubjectScreen
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppMotion
 import java.time.LocalDate
 import java.time.LocalDateTime
+import kotlin.math.sign
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -141,7 +148,8 @@ class StudentActions(
 fun StudentApp(student: StudentData, update: UpdateState, actions: StudentActions) {
     val navController = rememberNavController()
     val now by rememberNow()
-    val currentTab = navController.currentBackStackEntryAsState().value?.destination?.tab()
+    val currentEntry by navController.currentBackStackEntryAsState()
+    val currentTab = currentEntry?.destination?.tab()
     val open = { route: Any -> navController.navigate(route) { launchSingleTop = true } }
     val goBack: () -> Unit = { navController.popBackStack() }
     val openUrl = rememberOpenUrl()
@@ -192,8 +200,10 @@ fun StudentApp(student: StudentData, update: UpdateState, actions: StudentAction
                 navController,
                 startDestination = HomeRoute,
                 modifier = Modifier.fillMaxSize(),
-                enterTransition = { fadeIn(tween(AppMotion.TAB_MILLIS)) },
-                exitTransition = { fadeOut(tween(AppMotion.TAB_MILLIS)) }
+                enterTransition = { if (targetState.isForm()) AppMotion.rise() else enterScreen(isBack = false) },
+                exitTransition = { if (targetState.isForm()) AppMotion.fadeOut() else leaveScreen(isBack = false) },
+                popEnterTransition = { if (initialState.isForm()) AppMotion.fadeIn() else enterScreen(isBack = true) },
+                popExitTransition = { if (initialState.isForm()) AppMotion.sink() else leaveScreen(isBack = true) }
             ) {
                 composable<HomeRoute> {
                     val homeActions = HomeActions(
@@ -283,7 +293,7 @@ fun StudentApp(student: StudentData, update: UpdateState, actions: StudentAction
                 Notice(it.visuals.message, it.visuals.actionLabel.orEmpty(), it::performAction, NoticeKind.DONE)
             }
         }
-        if (currentTab != null) AppNavigationBar(currentTab, openTab)
+        BottomBar(currentTab, isHidden = currentEntry != null && currentTab == null, openTab)
     }
 
     if (isMarkingAbsence) {
@@ -304,6 +314,42 @@ fun StudentApp(student: StudentData, update: UpdateState, actions: StudentAction
             onOpenUrl = openUrl
         )
         ActivitySheet(activity, student.subjectNameOf(activity), now, sheetActions, { openActivityId = null })
+    }
+}
+
+private typealias ScreenChange = AnimatedContentTransitionScope<NavBackStackEntry>
+
+private fun NavBackStackEntry.isForm() = destination.hasRoute<ActivityFormRoute>()
+
+/** Entre abas, segue a ordem da barra. Dentro da mesma aba, abrir vem da direita e voltar, da esquerda. */
+private fun ScreenChange.direction(isBack: Boolean): Int {
+    val from = initialState.destination.tab()
+    val to = targetState.destination.tab()
+    return if (from != null && to != null && from != to) {
+        to.compareTo(from).sign
+    } else if (isBack) {
+        -1
+    } else {
+        1
+    }
+}
+
+private fun ScreenChange.enterScreen(isBack: Boolean) = AppMotion.enterFrom(direction(isBack))
+
+private fun ScreenChange.leaveScreen(isBack: Boolean) = AppMotion.leaveTo(direction(isBack))
+
+/** Desce quando o formulário abre. Enquanto desce, continua com a última aba marcada. */
+@Composable
+private fun BottomBar(currentTab: AppTab?, isHidden: Boolean, onSelect: (AppTab) -> Unit) {
+    var lastTab by rememberSaveable { mutableStateOf(AppTab.HOME) }
+    val shownTab = currentTab ?: lastTab
+    SideEffect { lastTab = shownTab }
+    AnimatedVisibility(
+        !isHidden,
+        enter = expandVertically(tween(AppMotion.SCREEN_MILLIS, 0, AppMotion.enter), Alignment.Top),
+        exit = shrinkVertically(tween(AppMotion.SCREEN_MILLIS, 0, AppMotion.enter), Alignment.Top)
+    ) {
+        AppNavigationBar(shownTab, onSelect)
     }
 }
 

@@ -27,6 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -43,9 +45,11 @@ import io.github.fernandoscarabeli.uflamobile.ui.UpdateState
 import io.github.fernandoscarabeli.uflamobile.ui.asCra
 import io.github.fernandoscarabeli.uflamobile.ui.asHours
 import io.github.fernandoscarabeli.uflamobile.ui.asPersonName
+import io.github.fernandoscarabeli.uflamobile.ui.components.AnimatedSwap
 import io.github.fernandoscarabeli.uflamobile.ui.components.CardShape
 import io.github.fernandoscarabeli.uflamobile.ui.components.EmptyCard
 import io.github.fernandoscarabeli.uflamobile.ui.components.ListCard
+import io.github.fernandoscarabeli.uflamobile.ui.components.Loading
 import io.github.fernandoscarabeli.uflamobile.ui.components.ONGOING_ALPHA
 import io.github.fernandoscarabeli.uflamobile.ui.components.ProgressBar
 import io.github.fernandoscarabeli.uflamobile.ui.components.ScreenColumn
@@ -55,6 +59,7 @@ import io.github.fernandoscarabeli.uflamobile.ui.components.SkeletonRow
 import io.github.fernandoscarabeli.uflamobile.ui.components.isLargeText
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
+import io.github.fernandoscarabeli.uflamobile.ui.theme.rememberFirstFill
 import java.time.LocalDate
 
 @Composable
@@ -68,14 +73,24 @@ fun ProfileScreen(
     var isSigningOut by rememberSaveable { mutableStateOf(false) }
     ScreenColumn {
         TabHeader(stringResource(R.string.profile_title), student, update, today, onRefresh, usesMoodle = false)
-        when {
-            student.progress != null -> Content(student.progress)
+        val state = when {
+            student.progress != null -> ProfileState.READY
+            update.isUpdating || (student.sigUpdatedAt == null && update.sigError == null) -> ProfileState.LOADING
+            update.sigError == null -> ProfileState.EMPTY
+            else -> ProfileState.FAILED
+        }
+        AnimatedSwap(state) {
+            when (it) {
+                ProfileState.READY -> student.progress?.let { progress -> Content(progress) }
 
-            update.isUpdating || (student.sigUpdatedAt == null && update.sigError == null) -> Skeleton()
+                ProfileState.LOADING -> Loading { Skeleton() }
 
-            // Com erro, o aviso do topo já explica.
-            update.sigError == null ->
-                EmptyCard(stringResource(R.string.profile_no_course), Modifier.padding(top = 20.dp))
+                ProfileState.EMPTY ->
+                    EmptyCard(stringResource(R.string.profile_no_course), Modifier.padding(top = 20.dp))
+
+                // O aviso do topo já explica.
+                ProfileState.FAILED -> Unit
+            }
         }
         SignOutRow { isSigningOut = true }
     }
@@ -90,19 +105,22 @@ fun ProfileScreen(
     }
 }
 
+private enum class ProfileState { READY, LOADING, EMPTY, FAILED }
+
 @Composable
 private fun ColumnScope.Content(progress: CourseProgress) {
     val colors = AppTheme.colors
+    val fill = rememberFirstFill()
     Column(Modifier.padding(top = 20.dp), Arrangement.spacedBy(4.dp)) {
         Text(progress.studentName.asPersonName(), color = colors.text, style = AppType.titleSection)
         val period = progress.period?.let { stringResource(R.string.profile_period, it) }
         val enrollment = stringResource(R.string.profile_enrollment, progress.enrollmentNumber)
         Text(listOfNotNull(period, enrollment).joinToString(" · "), color = colors.secondaryText, style = AppType.body)
     }
-    CourseCard(progress)
+    CourseCard(progress, fill)
 
     SectionTitle(stringResource(R.string.profile_missing))
-    ListCard(progress.rows()) { RequirementRow(it) }
+    ListCard(progress.rows()) { RequirementRow(it, fill) }
 
     if (progress.cra != null) {
         Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
@@ -114,7 +132,7 @@ private fun ColumnScope.Content(progress: CourseProgress) {
                 style = AppType.numberSmall
             )
         }
-        if (progress.craByTerm.isNotEmpty()) CraChart(progress.craByTerm)
+        if (progress.craByTerm.isNotEmpty()) CraChart(progress.craByTerm, fill)
     }
 }
 
@@ -122,7 +140,7 @@ private val CourseShape = RoundedCornerShape(20.dp)
 
 /** A placa verde do curso: quanto já foi e quando o SIG prevê a formatura. */
 @Composable
-private fun CourseCard(progress: CourseProgress) {
+private fun CourseCard(progress: CourseProgress, fill: () -> Float) {
     val colors = AppTheme.colors
     val ongoing = colors.onSign.copy(alpha = 0.55f)
     val track = colors.onSign.copy(alpha = 0.22f)
@@ -154,7 +172,7 @@ private fun CourseCard(progress: CourseProgress) {
         }
         val hours = progress.hours
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            ProgressBar(hours, 12.dp, colors.onSign, ongoing, track, Modifier.weight(1f))
+            ProgressBar(hours, 12.dp, colors.onSign, ongoing, track, Modifier.weight(1f), fill)
             Icon(painterResource(R.drawable.ic_grades), null, Modifier.size(26.dp), colors.onSign)
         }
         FlowRow(
@@ -223,7 +241,7 @@ private fun CourseProgress.rows(): List<RequirementItem> {
 }
 
 @Composable
-private fun RequirementRow(item: RequirementItem) {
+private fun RequirementRow(item: RequirementItem, fill: () -> Float) {
     val colors = AppTheme.colors
     Column(
         Modifier
@@ -246,7 +264,8 @@ private fun RequirementRow(item: RequirementItem) {
             8.dp,
             colors.accent,
             colors.accent.copy(alpha = ONGOING_ALPHA),
-            colors.track
+            colors.track,
+            fill = fill
         )
     }
 }
@@ -303,7 +322,7 @@ private const val DP_PER_POINT = 0.8
 
 /** O CRA de cada semestre. O último fica em destaque. */
 @Composable
-private fun CraChart(terms: List<TermCra>) {
+private fun CraChart(terms: List<TermCra>, fill: () -> Float) {
     val colors = AppTheme.colors
     val shown = terms.takeLast(if (isLargeText()) MAX_TERMS_LARGE_TEXT else MAX_TERMS)
     ListCard(listOf(shown)) { columns ->
@@ -324,6 +343,10 @@ private fun CraChart(terms: List<TermCra>) {
                         Modifier
                             .fillMaxWidth()
                             .height((term.cra * DP_PER_POINT).dp)
+                            .graphicsLayer {
+                                scaleY = fill()
+                                transformOrigin = TransformOrigin(0.5f, 1f)
+                            }
                             .background(
                                 if (isLast) colors.accent else colors.accent.copy(alpha = ONGOING_ALPHA),
                                 RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)

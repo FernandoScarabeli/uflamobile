@@ -33,6 +33,7 @@ import io.github.fernandoscarabeli.uflamobile.R
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
 import io.github.fernandoscarabeli.uflamobile.ui.theme.pressScale
+import io.github.fernandoscarabeli.uflamobile.ui.theme.spin
 
 enum class ButtonLook { PRIMARY, OUTLINE, TEXT, DANGER }
 
@@ -98,7 +99,8 @@ fun RoundIconButton(
     description: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    isEnabled: Boolean = true
+    isEnabled: Boolean = true,
+    isSpinning: Boolean = false
 ) {
     val colors = AppTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
@@ -112,7 +114,7 @@ fun RoundIconButton(
             .clickable(interactionSource, ripple(), isEnabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Icon(painterResource(icon), description, Modifier.size(24.dp), colors.secondaryText)
+        Icon(painterResource(icon), description, Modifier.size(24.dp).spin(isSpinning), colors.secondaryText)
     }
 }
 
@@ -120,12 +122,14 @@ fun RoundIconButton(
 @Composable
 fun BackButton(onClick: () -> Unit) {
     val colors = AppTheme.colors
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         Modifier
+            .pressScale(interactionSource)
             .clip(CircleShape)
             .background(colors.surface)
             .border(1.dp, colors.border, CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(interactionSource, ripple(), role = Role.Button, onClick = onClick)
             .heightIn(min = 48.dp)
             .padding(start = 10.dp, end = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),

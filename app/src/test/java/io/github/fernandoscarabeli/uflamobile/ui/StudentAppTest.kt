@@ -105,6 +105,17 @@ class StudentAppTest {
         composeRule.onNodeWithText("Oi, Ana").assertExists()
     }
 
+    @Test
+    fun `bottom bar hides in the form and comes back on the same tab`() {
+        tab("Atividades").performClick()
+        composeRule.onNode(hasText("Adicionar") and hasClickAction()).performClick()
+        tab("Atividades").assertDoesNotExist()
+
+        composeRule.onNodeWithText("Voltar").performClick()
+
+        tab("Atividades").assertIsSelected()
+    }
+
     private fun click(text: String) = composeRule.onNode(hasText(text) and hasClickAction()).performClick()
 
     @Test

@@ -24,9 +24,9 @@ private const val MAX_POINTS = 100f
 /** Onde fica a marca dos 60, de 0 a 1. */
 internal const val PASSING_MARK = 0.6f
 
-/** Pontos de agora, até onde ainda dá pra chegar e a marca dos 60. */
+/** Pontos de agora, até onde ainda dá pra chegar e a marca dos 60. [fill] vai de 0 a 1 enquanto a barra enche. */
 @Composable
-fun GradeBar(standing: GradeStanding, modifier: Modifier = Modifier, thickness: Dp = 4.dp) {
+fun GradeBar(standing: GradeStanding, modifier: Modifier = Modifier, thickness: Dp = 4.dp, fill: () -> Float = { 1f }) {
     val colors = AppTheme.colors
     val current by animatedFraction(standing.pointsOrNull ?: 0.0)
     val reachable by animatedFraction(standing.reachablePoints)
@@ -46,8 +46,8 @@ fun GradeBar(standing: GradeStanding, modifier: Modifier = Modifier, thickness: 
             )
         }
         bar(1f, colors.track)
-        bar(reachable, colors.reachable)
-        bar(current, currentColor)
+        bar(reachable * fill(), colors.reachable)
+        bar(current * fill(), currentColor)
 
         val markWidth = 2.dp.toPx()
         drawRoundRect(
@@ -59,7 +59,7 @@ fun GradeBar(standing: GradeStanding, modifier: Modifier = Modifier, thickness: 
     }
 }
 
-/** Só anima quando a nota muda. Ao abrir a tela, a barra já aparece cheia. */
+/** Anima quando a nota muda. */
 @Composable
 private fun animatedFraction(points: Double) = animateFloatAsState(
     targetValue = (points.toFloat() / MAX_POINTS).coerceIn(0f, 1f),

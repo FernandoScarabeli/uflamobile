@@ -1,5 +1,7 @@
 package io.github.fernandoscarabeli.uflamobile.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -17,17 +19,21 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import io.github.fernandoscarabeli.uflamobile.ui.theme.AppMotion
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
 
-/** Escolha única entre poucas opções. Aparece com 40 dp de altura, mas o toque pega 48. */
+/** Escolha única entre poucas opções. O fundo verde desliza até a escolhida. Aparece com 40 dp de altura, mas o toque pega 48. */
 @Composable
 fun SegmentedSelector(
     options: List<String>,
@@ -36,6 +42,11 @@ fun SegmentedSelector(
     modifier: Modifier = Modifier
 ) {
     val colors = AppTheme.colors
+    val position by animateFloatAsState(
+        selectedIndex.toFloat(),
+        tween(AppMotion.TAB_MILLIS, 0, AppMotion.move),
+        label = "segment"
+    )
     Box(modifier.fillMaxWidth()) {
         Row(
             Modifier
@@ -45,11 +56,14 @@ fun SegmentedSelector(
                 .background(colors.surface)
                 .border(1.dp, colors.strongBorder, CircleShape)
                 .padding(1.dp)
+                .drawBehind {
+                    val width = size.width / options.size
+                    drawRect(colors.pill, Offset(width * position, 0f), Size(width, size.height))
+                }
         ) {
             options.indices.forEach { index ->
                 if (index > 0) Spacer(Modifier.width(1.dp).fillMaxHeight().background(colors.strongBorder))
-                val fill = if (index == selectedIndex) colors.pill else Color.Transparent
-                Spacer(Modifier.weight(1f).fillMaxHeight().background(fill))
+                Spacer(Modifier.weight(1f))
             }
         }
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup()) {

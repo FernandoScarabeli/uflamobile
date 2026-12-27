@@ -64,6 +64,7 @@ import io.github.fernandoscarabeli.uflamobile.ui.components.Tag
 import io.github.fernandoscarabeli.uflamobile.ui.shortWeekday
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
+import io.github.fernandoscarabeli.uflamobile.ui.theme.rememberFirstFill
 import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlin.math.roundToInt
@@ -142,7 +143,7 @@ private fun GradeCard(standing: GradeStanding, isFinal: Boolean) {
         // A legenda embaixo já diz o mesmo pra quem usa leitor de tela.
         Column(Modifier.clearAndSetSemantics {}) {
             Text(PASSING_LABEL, Modifier.centeredAt(PASSING_MARK), colors.text, style = AppType.captionStrong)
-            GradeBar(standing, thickness = 10.dp)
+            GradeBar(standing, thickness = 10.dp, fill = rememberFirstFill())
         }
         FlowRow(
             Modifier.padding(top = 14.dp).fillMaxWidth(),

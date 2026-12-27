@@ -37,6 +37,7 @@ import io.github.fernandoscarabeli.uflamobile.R
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppMotion
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
+import io.github.fernandoscarabeli.uflamobile.ui.theme.animatedColor
 
 enum class AppTab(@param:StringRes val label: Int, @param:DrawableRes val icon: Int) {
     HOME(R.string.tab_home, R.drawable.ic_home),
@@ -75,6 +76,8 @@ fun AppNavigationBar(selected: AppTab, onSelect: (AppTab) -> Unit, modifier: Mod
     ) {
         AppTab.entries.forEach { tab ->
             val isSelected = tab == selected
+            val iconColor by animatedColor(if (isSelected) colors.onPill else colors.secondaryText)
+            val labelColor by animatedColor(if (isSelected) colors.text else colors.secondaryText)
             Column(
                 Modifier
                     .weight(1f)
@@ -87,11 +90,11 @@ fun AppNavigationBar(selected: AppTab, onSelect: (AppTab) -> Unit, modifier: Mod
                     painter = painterResource(tab.icon),
                     contentDescription = null,
                     modifier = Modifier.size(24.dp),
-                    tint = if (isSelected) colors.onPill else colors.secondaryText
+                    tint = iconColor
                 )
                 Text(
                     text = stringResource(tab.label),
-                    color = if (isSelected) colors.text else colors.secondaryText,
+                    color = labelColor,
                     style = if (isSelected) AppType.captionStrong else AppType.caption,
                     maxLines = 1,
                     // Com cinco abas e letra grande, "Atividades" não cabe.

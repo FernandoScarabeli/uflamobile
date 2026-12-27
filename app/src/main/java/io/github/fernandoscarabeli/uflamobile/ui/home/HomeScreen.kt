@@ -42,8 +42,10 @@ import io.github.fernandoscarabeli.uflamobile.ui.UpdateState
 import io.github.fernandoscarabeli.uflamobile.ui.activities.subjectNameOf
 import io.github.fernandoscarabeli.uflamobile.ui.asHour
 import io.github.fernandoscarabeli.uflamobile.ui.capitalized
+import io.github.fernandoscarabeli.uflamobile.ui.components.AnimatedSwap
 import io.github.fernandoscarabeli.uflamobile.ui.components.EmptyCard
 import io.github.fernandoscarabeli.uflamobile.ui.components.ListCard
+import io.github.fernandoscarabeli.uflamobile.ui.components.Loading
 import io.github.fernandoscarabeli.uflamobile.ui.components.ScreenColumn
 import io.github.fernandoscarabeli.uflamobile.ui.components.SectionTitle
 import io.github.fernandoscarabeli.uflamobile.ui.components.SkeletonBlock
@@ -83,10 +85,8 @@ fun HomeScreen(student: StudentData, update: UpdateState, now: LocalDateTime, ac
             now.toLocalDate(),
             actions.onRefresh
         )
-        if (student.sigUpdatedAt == null && update.sigError == null) {
-            Skeleton()
-        } else {
-            Content(student, now, actions)
+        AnimatedSwap(student.sigUpdatedAt == null && update.sigError == null) { isLoading ->
+            if (isLoading) Loading { Skeleton() } else Content(student, now, actions)
         }
     }
 }

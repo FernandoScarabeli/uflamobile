@@ -38,6 +38,7 @@ import io.github.fernandoscarabeli.uflamobile.domain.lastClassDays
 import io.github.fernandoscarabeli.uflamobile.ui.asDayMonth
 import io.github.fernandoscarabeli.uflamobile.ui.asHour
 import io.github.fernandoscarabeli.uflamobile.ui.capitalized
+import io.github.fernandoscarabeli.uflamobile.ui.components.AnimatedSwap
 import io.github.fernandoscarabeli.uflamobile.ui.components.AppButton
 import io.github.fernandoscarabeli.uflamobile.ui.components.AppSheet
 import io.github.fernandoscarabeli.uflamobile.ui.components.ButtonLook
@@ -59,23 +60,25 @@ fun MarkAbsenceSheet(
     onDismiss: () -> Unit
 ) {
     var chosenId by rememberSaveable { mutableStateOf(enrollmentId) }
-    val subject = student.subjects.find { it.enrollmentId == chosenId }
 
     AppSheet(onDismiss) { close ->
-        if (subject == null) {
-            SubjectStep(student, today, onContinue = { chosenId = it })
-        } else {
-            DayStep(
-                student,
-                subject,
-                today,
-                isSecondStep = enrollmentId == null,
-                onBack = { if (enrollmentId == null) chosenId = null else close() },
-                onMark = {
-                    onMark(subject.enrollmentId, it)
-                    close()
-                }
-            )
+        AnimatedSwap(chosenId, direction = { _, to -> if (to == null) -1 else 1 }) { id ->
+            val subject = student.subjects.find { it.enrollmentId == id }
+            if (subject == null) {
+                SubjectStep(student, today, onContinue = { chosenId = it })
+            } else {
+                DayStep(
+                    student,
+                    subject,
+                    today,
+                    isSecondStep = enrollmentId == null,
+                    onBack = { if (enrollmentId == null) chosenId = null else close() },
+                    onMark = {
+                        onMark(subject.enrollmentId, it)
+                        close()
+                    }
+                )
+            }
         }
     }
 }

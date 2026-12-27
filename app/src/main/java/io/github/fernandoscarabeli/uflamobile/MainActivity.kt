@@ -4,6 +4,10 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -21,6 +25,7 @@ import io.github.fernandoscarabeli.uflamobile.ui.StudentApp
 import io.github.fernandoscarabeli.uflamobile.ui.StudentViewModel
 import io.github.fernandoscarabeli.uflamobile.ui.login.LoginScreen
 import io.github.fernandoscarabeli.uflamobile.ui.login.LoginViewModel
+import io.github.fernandoscarabeli.uflamobile.ui.theme.AppMotion
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import io.github.fernandoscarabeli.uflamobile.widget.ClassWidget
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -52,28 +57,43 @@ private fun App(repository: StudentRepository) {
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.refreshIfStale() }
 
     Surface(Modifier.fillMaxSize(), color = AppTheme.colors.background) {
-        when (val current = session) {
-            Session.Loading -> Unit
-
-            Session.SignedOut -> LoginScreen(
-                viewModel {
-                    LoginViewModel(repository.expiredUsername, repository::signIn)
+        AnimatedContent(
+            session,
+            // Ao abrir o app não há de onde vir, então a primeira tela já aparece pronta.
+            transitionSpec = {
+                if (initialState == Session.Loading) {
+                    EnterTransition.None togetherWith ExitTransition.None
+                } else {
+                    AppMotion.fadeIn() togetherWith AppMotion.fadeOut()
                 }
-            )
+            },
+            // Dados novos não trocam de tela.
+            contentKey = { it::class },
+            label = "session"
+        ) { current ->
+            when (current) {
+                Session.Loading -> Unit
 
-            is Session.SignedIn -> StudentApp(
-                current.student,
-                update,
-                StudentActions(
-                    onRefresh = viewModel::refresh,
-                    onSignOut = viewModel::signOut,
-                    onSetAbsence = viewModel::setAbsence,
-                    onSaveActivity = viewModel::saveActivity,
-                    onSetActivityDeleted = viewModel::setActivityDeleted,
-                    onSetHandedIn = viewModel::setHandedIn,
-                    onResolveChangedDue = viewModel::resolveChangedDue
+                Session.SignedOut -> LoginScreen(
+                    viewModel {
+                        LoginViewModel(repository.expiredUsername, repository::signIn)
+                    }
                 )
-            )
+
+                is Session.SignedIn -> StudentApp(
+                    current.student,
+                    update,
+                    StudentActions(
+                        onRefresh = viewModel::refresh,
+                        onSignOut = viewModel::signOut,
+                        onSetAbsence = viewModel::setAbsence,
+                        onSaveActivity = viewModel::saveActivity,
+                        onSetActivityDeleted = viewModel::setActivityDeleted,
+                        onSetHandedIn = viewModel::setHandedIn,
+                        onResolveChangedDue = viewModel::resolveChangedDue
+                    )
+                )
+            }
         }
     }
 }

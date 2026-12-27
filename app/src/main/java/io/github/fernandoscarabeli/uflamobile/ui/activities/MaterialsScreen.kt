@@ -25,6 +25,7 @@ import io.github.fernandoscarabeli.uflamobile.ui.asFileSize
 import io.github.fernandoscarabeli.uflamobile.ui.components.DetailHeader
 import io.github.fernandoscarabeli.uflamobile.ui.components.EmptyCard
 import io.github.fernandoscarabeli.uflamobile.ui.components.ListCard
+import io.github.fernandoscarabeli.uflamobile.ui.components.Loading
 import io.github.fernandoscarabeli.uflamobile.ui.components.MaterialRow
 import io.github.fernandoscarabeli.uflamobile.ui.components.NameWithTag
 import io.github.fernandoscarabeli.uflamobile.ui.components.Plate
@@ -51,7 +52,7 @@ fun MaterialsOverview(
         if (student.moodleUpdatedAt != null) {
             EmptyCard(stringResource(R.string.materials_none), Modifier.padding(top = 20.dp))
         } else if (update.moodleError == null) {
-            ListCard(List(4) { it }, Modifier.padding(top = 20.dp)) { SkeletonRow() }
+            Loading(Modifier.padding(top = 20.dp)) { ListCard(List(4) { it }) { SkeletonRow() } }
         }
         return
     }

@@ -1,7 +1,11 @@
 package io.github.fernandoscarabeli.uflamobile.ui.activities
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -36,13 +40,16 @@ import io.github.fernandoscarabeli.uflamobile.data.StudentData
 import io.github.fernandoscarabeli.uflamobile.domain.Activity
 import io.github.fernandoscarabeli.uflamobile.ui.TabHeader
 import io.github.fernandoscarabeli.uflamobile.ui.UpdateState
+import io.github.fernandoscarabeli.uflamobile.ui.components.AnimatedSwap
 import io.github.fernandoscarabeli.uflamobile.ui.components.CardShape
 import io.github.fernandoscarabeli.uflamobile.ui.components.ListCard
+import io.github.fernandoscarabeli.uflamobile.ui.components.Loading
 import io.github.fernandoscarabeli.uflamobile.ui.components.ScreenColumn
 import io.github.fernandoscarabeli.uflamobile.ui.components.SectionTitle
 import io.github.fernandoscarabeli.uflamobile.ui.components.SegmentedSelector
 import io.github.fernandoscarabeli.uflamobile.ui.components.SkeletonRow
 import io.github.fernandoscarabeli.uflamobile.ui.components.dashedBorder
+import io.github.fernandoscarabeli.uflamobile.ui.theme.AppMotion
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
 import io.github.fernandoscarabeli.uflamobile.ui.theme.pressScale
@@ -58,6 +65,8 @@ class ActivitiesActions(
     val onSubjectMaterials: (String) -> Unit,
     val onOpenUrl: (String) -> Unit
 )
+
+private const val ADD_BUTTON_SMALL = 0.92f
 
 /** Provas e entregas por data, e os materiais. [hasNotice] sobe o botão pra não ficar embaixo do aviso. */
 @Composable
@@ -85,17 +94,30 @@ fun ActivitiesScreen(
                 { segment = it },
                 Modifier.padding(top = 20.dp)
             )
-            if (segment == 0) {
-                Pending(student, update, now, actions)
-                // O fim da lista não pode ficar embaixo do botão.
-                Spacer(Modifier.height(72.dp))
-            } else {
-                MaterialsOverview(student, update, today, actions.onSubjectMaterials, actions.onOpenUrl)
+            AnimatedSwap(segment, direction = { from, to -> to - from }) {
+                if (it == 0) {
+                    Pending(student, update, now, actions)
+                    // O fim da lista não pode ficar embaixo do botão.
+                    Spacer(Modifier.height(72.dp))
+                } else {
+                    MaterialsOverview(student, update, today, actions.onSubjectMaterials, actions.onOpenUrl)
+                }
             }
         }
-        if (segment == 0) {
-            val bottom by animateDpAsState(if (hasNotice) 84.dp else 16.dp, label = "addButton")
-            AddButton(actions.onAdd, Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = bottom))
+        val bottom by animateDpAsState(
+            if (hasNotice) 84.dp else 16.dp,
+            tween(AppMotion.TAB_MILLIS, 0, AppMotion.enter),
+            label = "addButton"
+        )
+        AnimatedVisibility(
+            segment == 0,
+            Modifier.align(Alignment.BottomEnd),
+            enter = AppMotion.fadeIn() +
+                scaleIn(tween(AppMotion.TAB_MILLIS, 0, AppMotion.enter), ADD_BUTTON_SMALL),
+            exit = AppMotion.fadeOut() +
+                scaleOut(tween(AppMotion.TAB_MILLIS, 0, AppMotion.enter), ADD_BUTTON_SMALL)
+        ) {
+            AddButton(actions.onAdd, Modifier.padding(end = 20.dp, bottom = bottom))
         }
     }
 }
@@ -107,15 +129,13 @@ private fun Pending(student: StudentData, update: UpdateState, now: LocalDateTim
     val doneCount = active.size - periods.values.sumOf { it.size }
     val hasNoData = student.sigUpdatedAt == null && student.moodleUpdatedAt == null
 
-    periods.forEach { (period, activities) ->
-        SectionTitle(stringResource(period.title))
-        ListCard(activities) { ActivityItem(it, student.subjectNameOf(it), now, onClick = { actions.onOpen(it) }) }
-    }
-    if (periods.isEmpty()) {
-        if (!hasNoData) {
-            NothingPending()
-        } else if (update.sigError == null && update.moodleError == null) {
-            ListCard(List(4) { it }, Modifier.padding(top = 20.dp)) { SkeletonRow() }
+    val isLoading = periods.isEmpty() && hasNoData && update.sigError == null && update.moodleError == null
+    AnimatedSwap(isLoading) {
+        if (it) {
+            Loading(Modifier.padding(top = 20.dp)) { ListCard(List(4) { it }) { SkeletonRow() } }
+        } else {
+            Periods(student, periods, now, actions)
+            if (periods.isEmpty() && !hasNoData) NothingPending()
         }
     }
     val archives = listOf(
@@ -128,6 +148,19 @@ private fun Pending(student: StudentData, update: UpdateState, now: LocalDateTim
         )
     ).filter { it.count > 0 }
     if (archives.isNotEmpty()) ListCard(archives, Modifier.padding(top = 24.dp)) { ArchiveRow(it) }
+}
+
+@Composable
+private fun Periods(
+    student: StudentData,
+    periods: Map<ActivityPeriod, List<Activity>>,
+    now: LocalDateTime,
+    actions: ActivitiesActions
+) {
+    periods.forEach { (period, activities) ->
+        SectionTitle(stringResource(period.title))
+        ListCard(activities) { ActivityItem(it, student.subjectNameOf(it), now, onClick = { actions.onOpen(it) }) }
+    }
 }
 
 @Composable

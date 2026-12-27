@@ -3,6 +3,7 @@ package io.github.fernandoscarabeli.uflamobile.ui.schedule
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,7 +17,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,11 +40,13 @@ import io.github.fernandoscarabeli.uflamobile.ui.asDayMonth
 import io.github.fernandoscarabeli.uflamobile.ui.asHour
 import io.github.fernandoscarabeli.uflamobile.ui.asWeekRange
 import io.github.fernandoscarabeli.uflamobile.ui.capitalized
+import io.github.fernandoscarabeli.uflamobile.ui.components.AnimatedSwap
 import io.github.fernandoscarabeli.uflamobile.ui.components.ClassCard
 import io.github.fernandoscarabeli.uflamobile.ui.components.ClassMoment
 import io.github.fernandoscarabeli.uflamobile.ui.components.DayClasses
 import io.github.fernandoscarabeli.uflamobile.ui.components.EmptyCard
 import io.github.fernandoscarabeli.uflamobile.ui.components.ListCard
+import io.github.fernandoscarabeli.uflamobile.ui.components.Loading
 import io.github.fernandoscarabeli.uflamobile.ui.components.ScreenColumn
 import io.github.fernandoscarabeli.uflamobile.ui.components.SectionHeader
 import io.github.fernandoscarabeli.uflamobile.ui.components.SkeletonRow
@@ -49,6 +54,7 @@ import io.github.fernandoscarabeli.uflamobile.ui.components.WeekDay
 import io.github.fernandoscarabeli.uflamobile.ui.longWeekday
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
+import io.github.fernandoscarabeli.uflamobile.ui.theme.pressScale
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -68,41 +74,69 @@ fun ScheduleScreen(
 ) {
     val today = now.toLocalDate()
     val day = selectedDay ?: today
-    val monday = day.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
     val classesByDay = student.classes.groupBy { it.dayOfWeek }
 
     ScreenColumn {
         TabHeader(stringResource(R.string.tab_schedule), student, update, today, onRefresh, usesMoodle = false)
 
-        if (student.sigUpdatedAt == null) {
-            if (update.sigError == null) ListCard(List(3) { it }, Modifier.padding(top = 20.dp)) { SkeletonRow() }
-            return@ScreenColumn
+        val state = when {
+            student.classes.isNotEmpty() -> ScheduleState.READY
+            student.sigUpdatedAt != null -> ScheduleState.EMPTY
+            update.sigError == null -> ScheduleState.LOADING
+            else -> ScheduleState.FAILED
         }
-        if (student.classes.isEmpty()) {
-            EmptyCard(stringResource(R.string.schedule_empty), Modifier.padding(top = 20.dp))
-            return@ScreenColumn
-        }
-        Row(Modifier.padding(top = 12.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-            SectionHeader(monday.asWeekRange(), Modifier.weight(1f))
-            if (day != today) TodayButton { onSelectDay(null) }
-        }
-        Row(
-            Modifier.padding(top = 8.dp).fillMaxWidth().selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            for (offset in 0 until DAYS_IN_WEEK) {
-                val date = monday.plusDays(offset)
-                WeekDay(
-                    date,
-                    classesByDay[date.dayOfWeek].orEmpty().summary(),
-                    isSelected = date == day,
-                    onClick = { onSelectDay(date.takeIf { it != today }) },
-                    Modifier.weight(1f),
-                    isToday = date == today
-                )
+        AnimatedSwap(state) {
+            when (it) {
+                ScheduleState.READY -> {
+                    Week(day, today, classesByDay, onSelectDay)
+                    AnimatedSwap(day, direction = { from, to -> to.compareTo(from) }) { shown ->
+                        DayCard(shown, classesByDay[shown.dayOfWeek].orEmpty().sortedBy { it.start }, now)
+                    }
+                }
+
+                ScheduleState.EMPTY ->
+                    EmptyCard(stringResource(R.string.schedule_empty), Modifier.padding(top = 20.dp))
+
+                ScheduleState.LOADING ->
+                    Loading(Modifier.padding(top = 20.dp)) { ListCard(List(3) { it }) { SkeletonRow() } }
+
+                // O aviso do topo já explica.
+                ScheduleState.FAILED -> Unit
             }
         }
-        DayCard(day, classesByDay[day.dayOfWeek].orEmpty().sortedBy { it.start }, now)
+    }
+}
+
+private enum class ScheduleState { READY, EMPTY, LOADING, FAILED }
+
+/** Os sete dias da semana de [day]. */
+@Composable
+private fun Week(
+    day: LocalDate,
+    today: LocalDate,
+    classesByDay: Map<DayOfWeek, List<ClassSession>>,
+    onSelectDay: (LocalDate?) -> Unit
+) {
+    val monday = day.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    Row(Modifier.padding(top = 12.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        SectionHeader(monday.asWeekRange(), Modifier.weight(1f))
+        if (day != today) TodayButton { onSelectDay(null) }
+    }
+    Row(
+        Modifier.padding(top = 8.dp).fillMaxWidth().selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        for (offset in 0 until DAYS_IN_WEEK) {
+            val date = monday.plusDays(offset)
+            WeekDay(
+                date,
+                classesByDay[date.dayOfWeek].orEmpty().summary(),
+                isSelected = date == day,
+                onClick = { onSelectDay(date.takeIf { it != today }) },
+                Modifier.weight(1f),
+                isToday = date == today
+            )
+        }
     }
 }
 
@@ -115,11 +149,13 @@ private fun List<ClassSession>.summary() = when {
 @Composable
 private fun TodayButton(onClick: () -> Unit) {
     val colors = AppTheme.colors
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         Modifier
+            .pressScale(interactionSource)
             .clip(CircleShape)
             .background(colors.sign)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(interactionSource, ripple(), role = Role.Button, onClick = onClick)
             .heightIn(min = 48.dp)
             .padding(start = 12.dp, end = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),

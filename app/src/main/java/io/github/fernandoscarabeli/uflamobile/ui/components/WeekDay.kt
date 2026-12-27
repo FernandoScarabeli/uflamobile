@@ -13,10 +13,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -26,6 +26,7 @@ import io.github.fernandoscarabeli.uflamobile.R
 import io.github.fernandoscarabeli.uflamobile.ui.shortWeekday
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
+import io.github.fernandoscarabeli.uflamobile.ui.theme.animatedColor
 import java.time.LocalDate
 
 private val DayShape = RoundedCornerShape(14.dp)
@@ -50,18 +51,22 @@ fun WeekDay(
             DayClasses.NONE -> R.string.day_without_class
         }
     )
-    val numberColor = when {
-        isSelected -> colors.onSign
-        classes == DayClasses.NONE -> colors.tertiaryText
-        else -> colors.text
-    }
-    val dotColor = if (isSelected) colors.onSign else colors.accent
+    val background by animatedColor(if (isSelected) colors.sign else colors.sign.copy(alpha = 0f))
+    val nameColor by animatedColor(if (isSelected) colors.onSignSecondary else colors.secondaryText)
+    val numberColor by animatedColor(
+        when {
+            isSelected -> colors.onSign
+            classes == DayClasses.NONE -> colors.tertiaryText
+            else -> colors.text
+        }
+    )
+    val dotColor by animatedColor(if (isSelected) colors.onSign else colors.accent)
 
     Column(
         modifier
             .defaultMinSize(minHeight = 66.dp)
             .clip(DayShape)
-            .background(if (isSelected) colors.sign else Color.Transparent)
+            .background(background)
             .then(if (isToday && !isSelected) Modifier.border(1.5.dp, colors.accent, DayShape) else Modifier)
             .selectable(isSelected, role = Role.Tab, onClick = onClick)
             .semantics { stateDescription = description }
@@ -71,7 +76,7 @@ fun WeekDay(
     ) {
         Text(
             text = date.shortWeekday(),
-            color = if (isSelected) colors.onSignSecondary else colors.secondaryText,
+            color = nameColor,
             style = AppType.caption
         )
         Text(date.dayOfMonth.toString(), color = numberColor, style = AppType.titleCard)

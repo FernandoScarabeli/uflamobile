@@ -23,9 +23,16 @@ O modo escuro é cinza neutro, nunca quase preto nem esverdeado. A lista complet
 
 ## Movimento
 
-- Curva: `cubic-bezier(0.23, 1, 0.32, 1)`.
+Os tempos e curvas ficam em `ui/theme/Motion.kt`. Tela nova usa o que já existe ali.
+
+- Curva: `cubic-bezier(0.23, 1, 0.32, 1)`. O que desliza de um lugar pro outro (pílula da barra e dos filtros) usa `cubic-bezier(0.77, 0, 0.175, 1)`.
+- Troca de tela em 280 ms: a antiga some primeiro e a nova entra andando um pouco. Entre abas, o lado segue a ordem da barra; abrir vem da direita e voltar, da esquerda.
+- O formulário sobe e a barra de baixo desce.
+- Filtro, dia da semana e carregamento trocam com `AnimatedSwap`, igual às telas.
 - Interface abaixo de 300 ms. Toque: escala 0,97 em 160 ms.
-- A barra de nota enche em cerca de 450 ms.
+- Em Matéria e Meu perfil, as barras enchem em 450 ms, só na primeira vez que a tela abre. Na lista de Notas já aparecem cheias.
+- Atualizar gira enquanto busca e termina a volta. O que está carregando pulsa.
+- Lista não entra item por item: o app abre várias vezes por dia e isso faria esperar.
 - Com "remover animações" ligado, nada se move.
 
 ## Acessibilidade
