@@ -45,7 +45,8 @@ fun GradesGallery() = Page {
         AssessmentRow(
             label = if (grade == null) "A3" else "A1",
             name = "Avaliação",
-            detail = "vale 30 pts · 05/03",
+            worth = "vale 30 pts",
+            date = "05/03",
             grade = grade,
             note = if (grade == null) "tirar 76,5" else "+3 pts"
         )
@@ -70,10 +71,10 @@ fun AgendaGallery() = Page {
             WeekDay(Monday.plusDays(day.toLong()), classes, isSelected = day == 0, onClick = {}, Modifier.weight(1f))
         }
     }
-    ClassCard("Cálculo Numérico", "PV1-01", "Pavilhão 1 · Sala 01", ClassMoment.Now(0.65f, 35))
-    ClassCard("Física Geral", "PV1-02", "Pavilhão 1 · Sala 02", ClassMoment.Soon(15))
-    ClassCard("Estatística", "PV1-03", "Pavilhão 1 · Sala 03", ClassMoment.Later)
-    ClassCard("Química", "PV1-04", "Pavilhão 1 · Sala 04", ClassMoment.Past)
+    ClassCard("Cálculo Numérico", "PV1-01", "Pavilhão 1, 1º andar", ClassMoment.Now(0.65f, 35))
+    ClassCard("Física Geral", "PV1-02", "Pavilhão 1, 1º andar", ClassMoment.Soon(15))
+    ClassCard("Estatística", "PV1-03", "Pavilhão 1, 1º andar", ClassMoment.Later)
+    ClassCard("Química", "PV1-04", "Pavilhão 1, 1º andar", ClassMoment.Past)
     ClassCard("Ética", null, null, ClassMoment.Later)
     ListCard(ActivityLook.entries.toList()) { look ->
         val status = when (look) {

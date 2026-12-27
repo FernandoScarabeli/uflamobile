@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -42,6 +40,7 @@ import io.github.fernandoscarabeli.uflamobile.ui.components.AppSheet
 import io.github.fernandoscarabeli.uflamobile.ui.components.ButtonLook
 import io.github.fernandoscarabeli.uflamobile.ui.components.CardShape
 import io.github.fernandoscarabeli.uflamobile.ui.components.DatePlate
+import io.github.fernandoscarabeli.uflamobile.ui.components.appScroll
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
 import java.time.LocalDate
@@ -66,7 +65,7 @@ fun ActivitySheet(
 ) = AppSheet(onDismiss) { close ->
     val look = activity.lookAt(now)
     val today = now.toLocalDate()
-    Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+    Column(Modifier.weight(1f, fill = false).appScroll()) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
             DatePlate(activity.due?.date, look, isLarge = true)
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

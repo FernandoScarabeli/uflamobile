@@ -50,6 +50,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import io.github.fernandoscarabeli.uflamobile.R
 import io.github.fernandoscarabeli.uflamobile.data.StudentData
+import io.github.fernandoscarabeli.uflamobile.data.local.ThemeChoice
 import io.github.fernandoscarabeli.uflamobile.domain.Activity
 import io.github.fernandoscarabeli.uflamobile.ui.absences.MarkAbsenceSheet
 import io.github.fernandoscarabeli.uflamobile.ui.activities.ActivitiesActions
@@ -134,6 +135,7 @@ private fun NavDestination.tab(): AppTab? = AppTab.entries.find { hasRoute(it.ro
 /** O que as telas pedem pro resto do app. */
 class StudentActions(
     val onRefresh: () -> Unit,
+    val onTheme: (ThemeChoice) -> Unit,
     val onSignOut: () -> Unit,
     val onSetAbsence: (enrollmentId: String, day: LocalDate, isAbsent: Boolean) -> Unit,
     /** Sem original, é uma atividade nova. */
@@ -145,7 +147,7 @@ class StudentActions(
 
 /** As telas de quem entrou, com a barra de baixo nas abas. */
 @Composable
-fun StudentApp(student: StudentData, update: UpdateState, actions: StudentActions) {
+fun StudentApp(student: StudentData, update: UpdateState, theme: ThemeChoice, actions: StudentActions) {
     val navController = rememberNavController()
     val now by rememberNow()
     val currentEntry by navController.currentBackStackEntryAsState()
@@ -240,7 +242,15 @@ fun StudentApp(student: StudentData, update: UpdateState, actions: StudentAction
                     ActivitiesScreen(student, update, now, activitiesActions, hasNotice)
                 }
                 composable<ProfileRoute> {
-                    ProfileScreen(student, update, now.toLocalDate(), actions.onRefresh, actions.onSignOut)
+                    ProfileScreen(
+                        student,
+                        update,
+                        now.toLocalDate(),
+                        theme,
+                        actions.onRefresh,
+                        actions.onTheme,
+                        actions.onSignOut
+                    )
                 }
                 composable<DoneActivitiesRoute> { DoneActivitiesScreen(student, now, goBack, openActivity) }
                 composable<DeletedActivitiesRoute> {

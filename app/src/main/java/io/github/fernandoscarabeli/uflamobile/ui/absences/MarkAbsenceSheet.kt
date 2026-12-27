@@ -9,10 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,6 +43,7 @@ import io.github.fernandoscarabeli.uflamobile.ui.components.ButtonLook
 import io.github.fernandoscarabeli.uflamobile.ui.components.ChoiceCard
 import io.github.fernandoscarabeli.uflamobile.ui.components.DayDialog
 import io.github.fernandoscarabeli.uflamobile.ui.components.EmptyCard
+import io.github.fernandoscarabeli.uflamobile.ui.components.appScroll
 import io.github.fernandoscarabeli.uflamobile.ui.longWeekday
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
@@ -84,10 +83,11 @@ fun MarkAbsenceSheet(
 }
 
 @Composable
-private fun Title(label: String, title: String) {
+private fun Title(label: String?, title: String, subject: String? = null) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(label, color = AppTheme.colors.secondaryText, style = AppType.labelStrong)
+        if (label != null) Text(label, color = AppTheme.colors.secondaryText, style = AppType.labelStrong)
         Text(title, Modifier.semantics { heading() }, AppTheme.colors.text, style = AppType.titleMedium)
+        if (subject != null) Text(subject, color = AppTheme.colors.secondaryText, style = AppType.body)
     }
 }
 
@@ -97,7 +97,7 @@ private fun ColumnScope.Options(content: @Composable ColumnScope.() -> Unit) = C
     Modifier
         .weight(1f, fill = false)
         .padding(vertical = 16.dp)
-        .verticalScroll(rememberScrollState())
+        .appScroll()
         .selectableGroup(),
     Arrangement.spacedBy(8.dp),
     content = content
@@ -143,10 +143,8 @@ private fun GroupLabel(text: String) = Text(
     style = AppType.labelField
 )
 
-/** "17:00 · PV6-06" */
 @Composable
-private fun ClassSession.summary() =
-    "${start.asHour()} · ${if (isOnline) stringResource(R.string.class_online) else room}"
+private fun ClassSession.summary() = stringResource(R.string.absence_class_time, start.asHour(), end.asHour())
 
 @Composable
 private fun ColumnScope.DayStep(
@@ -167,7 +165,7 @@ private fun ColumnScope.DayStep(
     var isPickingDay by rememberSaveable { mutableStateOf(false) }
 
     val step = if (isSecondStep) stringResource(R.string.absence_step, 2) else null
-    Title(listOfNotNull(step, subject.name).joinToString(" · "), stringResource(R.string.subject_mark_absence))
+    Title(step, stringResource(R.string.subject_mark_absence), subject.name)
     Options {
         classDays.forEach { (day, session) ->
             ChoiceCard(day.asAbsenceDay(today), selectedDay == day, { selectedDay = day }, detail = session.summary())

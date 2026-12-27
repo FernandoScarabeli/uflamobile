@@ -26,14 +26,14 @@ data class ClassSession(
     /** O SIG usa salas "ANP" pra atividade não presencial, que não tem hora marcada de verdade. */
     val isOnline: Boolean get() = room.startsWith("ANP")
 
-    /** "Pavilhão 6 · 1º andar · Sala 06". Descrição fora desse padrão aparece como veio. */
+    /** "Pavilhão 6, 1º andar". A sala já está em [room]. Descrição fora desse padrão aparece como veio. */
     val place: String?
         get() {
             val text = roomDescription ?: return null
             val pavilion = PAVILION.find(text)?.value ?: return text
-            val number = ROOM_NUMBER.find(text)?.groupValues?.get(1) ?: return text
+            if (!ROOM_NUMBER.containsMatchIn(text)) return text
             val floor = FLOOR.find(text)?.groupValues?.get(1)?.let { "$it andar" }
-            return listOfNotNull(pavilion, floor, "Sala $number").joinToString(" · ")
+            return listOfNotNull(pavilion, floor).joinToString()
         }
 }
 
@@ -78,7 +78,7 @@ fun List<ClassSession>.lastClassDays(
 }
 
 private val PAVILION = Regex("Pavilhão \\w+")
-private val ROOM_NUMBER = Regex("Sala (?:de Aula )?(\\w*\\d\\w*)")
+private val ROOM_NUMBER = Regex("Sala (?:de Aula )?\\w*\\d")
 private val FLOOR = Regex("(\\d+º) [Aa]ndar")
 
 private const val DAYS_IN_WEEK = 7

@@ -45,6 +45,10 @@
     <string name="cancel">Cancelar</string>
 
     <string name="profile_title">Meu perfil</string>
+    <string name="theme">Tema</string>
+    <string name="theme_system">Auto</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Escuro</string>
     <string name="profile_period">%1$s período</string>
     <string name="profile_enrollment">Matrícula %1$s</string>
     <string name="profile_percent">%1$d%%</string>
@@ -91,6 +95,7 @@
     <string name="materials">Materiais</string>
     <string name="subject_mark_absence">Marcar falta</string>
 
+    <string name="absence_class_time">%1$s às %2$s</string>
     <string name="absence_step">Passo %1$d de 2</string>
     <string name="absence_which_subject">Em qual matéria você faltou?</string>
     <string name="absence_classes_today">Aulas de hoje</string>

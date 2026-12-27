@@ -2,6 +2,7 @@ package io.github.fernandoscarabeli.uflamobile.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -18,7 +19,7 @@ import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
 
 /**
- * Uma avaliação da matéria. [detail] é o peso e a data.
+ * Uma avaliação da matéria: [worth] é quanto ela vale.
  *
  * [note] fica embaixo da nota: quantos pontos ela deu ou, sem nota, quanto tirar.
  */
@@ -26,7 +27,8 @@ import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
 fun AssessmentRow(
     label: String,
     name: String,
-    detail: String,
+    worth: String,
+    date: String?,
     grade: Double?,
     note: String?,
     modifier: Modifier = Modifier,
@@ -44,7 +46,10 @@ fun AssessmentRow(
         NeutralPlate(label)
         Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
             NameWithTag(name, isNew)
-            Text(detail, color = colors.secondaryText, style = AppType.label)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(worth, color = colors.secondaryText, style = AppType.label)
+                if (date != null) Text(date, color = colors.secondaryText, style = AppType.label)
+            }
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             if (grade != null) {

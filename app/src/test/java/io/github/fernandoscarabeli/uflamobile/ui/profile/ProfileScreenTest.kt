@@ -1,5 +1,9 @@
 package io.github.fernandoscarabeli.uflamobile.ui.profile
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -10,6 +14,7 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import io.github.fernandoscarabeli.uflamobile.data.SourceError
 import io.github.fernandoscarabeli.uflamobile.data.StudentData
+import io.github.fernandoscarabeli.uflamobile.data.local.ThemeChoice
 import io.github.fernandoscarabeli.uflamobile.domain.Requirement
 import io.github.fernandoscarabeli.uflamobile.ui.NewStudent
 import io.github.fernandoscarabeli.uflamobile.ui.SampleNow
@@ -34,6 +39,7 @@ class ProfileScreenTest {
     val composeRule = createComposeRule()
 
     private var signOuts = 0
+    private var theme by mutableStateOf(ThemeChoice.SYSTEM)
 
     private fun show(
         student: StudentData = SampleStudent,
@@ -41,7 +47,7 @@ class ProfileScreenTest {
         isDark: Boolean = false,
         fontScale: Float = 1f
     ) = composeRule.showInApp(AppTab.PROFILE, isDark, fontScale) {
-        ProfileScreen(student, update, SampleNow.toLocalDate(), {}, { signOuts++ })
+        ProfileScreen(student, update, SampleNow.toLocalDate(), theme, {}, { theme = it }, { signOuts++ })
     }
 
     private fun assertShows(vararg texts: String) =
@@ -51,7 +57,7 @@ class ProfileScreenTest {
     fun `shows the student, the course and what is left`() {
         show()
 
-        assertShows("Ana de Exemplo", "6º período · Matrícula 203010001", "57%", "1.768 h", "340 h", "952 h", "2032/2")
+        assertShows("Ana de Exemplo", "6º período", "Matrícula 203010001", "57%", "1.768 h", "340 h", "952 h", "2032/2")
         assertShows("816 h", "136 h", "de 7", "78,0", "74,3")
         composeRule.saveImage("profile-light")
     }
@@ -72,6 +78,17 @@ class ProfileScreenTest {
         composeRule.onAllNodesWithText("Cursando", useUnmergedTree = true).fetchSemanticsNodes().let {
             assertEquals(2, it.size)
         }
+    }
+
+    @Test
+    fun `theme follows the phone until the student chooses`() {
+        show()
+        composeRule.onNodeWithText("Auto").assertIsSelected()
+
+        composeRule.onNodeWithText("Escuro").performScrollTo().performClick()
+
+        composeRule.onNodeWithText("Escuro").assertIsSelected()
+        assertEquals(ThemeChoice.DARK, theme)
     }
 
     @Test

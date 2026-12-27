@@ -236,7 +236,7 @@ private fun WhatIsMissing(
 @Composable
 private fun Subject.makeUpExams(today: LocalDate): String? = syllabus?.makeUpExams.orEmpty()
     .filter { it.date >= today }
-    .map { "${it.name} · ${it.date.asDueDay(today)}" }
+    .map { "${it.name}: ${it.date.asDueDay(today)}" }
     .joinToString("\n")
     .ifEmpty { null }
 
@@ -264,7 +264,8 @@ private fun Assessments(
         AssessmentRow(
             label = "A${index + 1}",
             name = assessment.name,
-            detail = listOfNotNull(worth, date).joinToString(" · "),
+            worth = worth,
+            date = date,
             grade = assessment.grade,
             note = assessment.note(standing),
             isNew = assessment.grade != null && assessment.gradeReleasedOn.isNewOn(today)

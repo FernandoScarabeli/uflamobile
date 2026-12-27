@@ -25,12 +25,10 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -75,6 +73,7 @@ import io.github.fernandoscarabeli.uflamobile.ui.components.ButtonLook
 import io.github.fernandoscarabeli.uflamobile.ui.components.Notice
 import io.github.fernandoscarabeli.uflamobile.ui.components.NoticeKind
 import io.github.fernandoscarabeli.uflamobile.ui.components.TextVisibility
+import io.github.fernandoscarabeli.uflamobile.ui.components.appScroll
 import io.github.fernandoscarabeli.uflamobile.ui.rememberOpenUrl
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppMotion
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
@@ -107,7 +106,7 @@ fun LoginContent(state: LoginState, username: TextFieldState, password: TextFiel
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
                 .background(AppTheme.colors.background)
-                .verticalScroll(rememberScrollState())
+                .appScroll()
                 .windowInsetsPadding(
                     WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
                 )
@@ -325,7 +324,8 @@ private fun SessionExpired() {
 @Composable
 private fun WhiteStatusBarIcons() {
     val window = LocalActivity.current?.window ?: return
-    DisposableEffect(window) {
+    // Quando o tema muda, o app acerta os ícones de novo.
+    DisposableEffect(window, AppTheme.colors) {
         val controller = WindowCompat.getInsetsController(window, window.decorView)
         val wasDark = controller.isAppearanceLightStatusBars
         controller.isAppearanceLightStatusBars = false

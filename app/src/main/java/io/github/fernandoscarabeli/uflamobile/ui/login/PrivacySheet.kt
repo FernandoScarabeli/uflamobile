@@ -9,9 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
@@ -29,6 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.fernandoscarabeli.uflamobile.R
 import io.github.fernandoscarabeli.uflamobile.ui.components.AppButton
+import io.github.fernandoscarabeli.uflamobile.ui.components.appScroll
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
 import kotlinx.coroutines.launch
@@ -59,7 +58,7 @@ fun PrivacyCard(onClose: () -> Unit, modifier: Modifier = Modifier) {
         modifier
             .fillMaxWidth()
             .background(AppTheme.colors.surface, RoundedCornerShape(28.dp))
-            .verticalScroll(rememberScrollState())
+            .appScroll()
             .padding(start = 24.dp, top = 28.dp, end = 24.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {

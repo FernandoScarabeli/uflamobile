@@ -72,8 +72,8 @@ class MarkAbsenceSheetTest {
     @Test
     fun `starts on the first class of today`() {
         show()
-        composeRule.onNode(isSelectable() and hasText("17:00 · PV2-107")).assertIsSelected()
-        composeRule.onNodeWithText("19:00 · Online").assertExists()
+        composeRule.onNode(isSelectable() and hasText("17:00 às 18:40")).assertIsSelected()
+        composeRule.onNodeWithText("19:00 às 20:40").assertExists()
         save("subject-light")
     }
 

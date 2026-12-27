@@ -19,6 +19,8 @@ A direção é "placa de campus": as placas verdes de sinalização da universid
 | Atenção | `#9A5300` (barra `#C26A00`) | `#F0B35A` |
 | Erro | `#B3261E` | `#F2B8B5` |
 
+O tema segue o celular, e em Meu perfil dá pra fixar Claro ou Escuro.
+
 O modo escuro é cinza neutro, nunca quase preto nem esverdeado. A lista completa está em `ui/theme/Color.kt`, e um teste garante contraste de 4,5 em todo texto.
 
 ## Movimento
@@ -33,7 +35,9 @@ Os tempos e curvas ficam em `ui/theme/Motion.kt`. Tela nova usa o que já existe
 - Em Matéria e Meu perfil, as barras enchem em 450 ms, só na primeira vez que a tela abre. Na lista de Notas já aparecem cheias.
 - Atualizar gira enquanto busca e termina a volta. O que está carregando pulsa.
 - Lista não entra item por item: o app abre várias vezes por dia e isso faria esperar.
-- Com "remover animações" ligado, nada se move.
+- Rolagem com `appScroll`, que desliza por mais tempo que o padrão do Android.
+- O app não toca som de clique.
+- Com "remover animações" ligado, nada se move, fora a rolagem.
 
 ## Acessibilidade
 
@@ -43,7 +47,7 @@ Os tempos e curvas ficam em `ui/theme/Motion.kt`. Tela nova usa o que já existe
 
 ## Textos
 
-Pouco texto, sem frase explicativa nem tom de conversa. As frases são um conjunto fixo, só os valores mudam.
+Pouco texto, sem frase explicativa nem tom de conversa. Nunca junte informações com "·": use espaço, vírgula ou outra linha. As frases são um conjunto fixo, só os valores mudam.
 
 | Onde | Frases |
 |---|---|

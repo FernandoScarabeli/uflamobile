@@ -13,9 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -39,7 +37,7 @@ fun ScreenColumn(modifier: Modifier = Modifier, content: @Composable ColumnScope
                 .widthIn(max = 600.dp)
                 // Até o fim da tela, senão a rolagem corta o que ainda está crescendo.
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .appScroll()
                 .padding(start = 20.dp, top = 12.dp, end = 20.dp, bottom = 24.dp),
             content = content
         )

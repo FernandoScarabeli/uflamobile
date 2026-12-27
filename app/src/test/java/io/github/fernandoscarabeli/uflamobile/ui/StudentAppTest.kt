@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import io.github.fernandoscarabeli.uflamobile.data.local.ThemeChoice
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
@@ -37,6 +38,7 @@ class StudentAppTest {
         AppTheme {
             val actions = StudentActions(
                 onRefresh = {},
+                onTheme = {},
                 onSignOut = {},
                 onSetAbsence = { id, day, isAbsent -> absences += Triple(id, day, isAbsent) },
                 onSaveActivity = { original, edited -> changes += "${original?.title} virou ${edited.title}" },
@@ -44,7 +46,7 @@ class StudentAppTest {
                 onSetHandedIn = { activity, isHandedIn -> changes += "${activity.title} entregue $isHandedIn" },
                 onResolveChangedDue = { _, _ -> }
             )
-            StudentApp(SampleStudent, UpdateState(), actions)
+            StudentApp(SampleStudent, UpdateState(), ThemeChoice.SYSTEM, actions)
         }
     }
 
@@ -123,7 +125,7 @@ class StudentAppTest {
         composeRule.onNode(hasText("Faltas") and hasClickAction()).performScrollTo().performClick()
         composeRule.onNode(isSelectable() and hasText("Cálculo Numérico")).performScrollTo().performClick()
         click("Continuar")
-        composeRule.onNodeWithText("Passo 2 de 2 · Cálculo Numérico").assertExists()
+        composeRule.onNodeWithText("Passo 2 de 2").assertExists()
         click("Marcar falta")
 
         val (id, day, isAbsent) = absences.single()

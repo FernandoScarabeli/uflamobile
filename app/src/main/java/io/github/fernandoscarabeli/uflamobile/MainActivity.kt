@@ -1,24 +1,30 @@
 package io.github.fernandoscarabeli.uflamobile
 
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.SoundEffectOnInteraction
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.fernandoscarabeli.uflamobile.data.StudentRepository
+import io.github.fernandoscarabeli.uflamobile.data.local.ThemeChoice
 import io.github.fernandoscarabeli.uflamobile.ui.Session
 import io.github.fernandoscarabeli.uflamobile.ui.StudentActions
 import io.github.fernandoscarabeli.uflamobile.ui.StudentApp
@@ -43,12 +49,30 @@ class MainActivity : ComponentActivity() {
                 it?.classes
             }.distinctUntilChanged().collect { ClassWidget.requestUpdate(applicationContext) }
         }
-        setContent { AppTheme { App(repository) } }
+        val theme = (application as UflaMobileApp).theme
+        setContent {
+            val choice by theme.choice.collectAsStateWithLifecycle()
+            val isDark = when (choice) {
+                ThemeChoice.SYSTEM -> isSystemInDarkTheme()
+                ThemeChoice.LIGHT -> false
+                ThemeChoice.DARK -> true
+            }
+            // Vem antes do conteúdo, porque o Login troca a cor dos ícones do topo.
+            DisposableEffect(isDark) {
+                val style = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { isDark }
+                enableEdgeToEdge(style, style)
+                onDispose {}
+            }
+            // O toque já mostra que funcionou, então o clique do Android só faz barulho.
+            SoundEffectOnInteraction(enabled = false) {
+                AppTheme(isDark) { App(repository, choice, theme::choose) }
+            }
+        }
     }
 }
 
 @Composable
-private fun App(repository: StudentRepository) {
+private fun App(repository: StudentRepository, theme: ThemeChoice, onTheme: (ThemeChoice) -> Unit) {
     val viewModel = viewModel {
         StudentViewModel(repository.student, repository::refresh, repository::signOut, repository)
     }
@@ -83,8 +107,10 @@ private fun App(repository: StudentRepository) {
                 is Session.SignedIn -> StudentApp(
                     current.student,
                     update,
+                    theme,
                     StudentActions(
                         onRefresh = viewModel::refresh,
+                        onTheme = onTheme,
                         onSignOut = viewModel::signOut,
                         onSetAbsence = viewModel::setAbsence,
                         onSaveActivity = viewModel::saveActivity,

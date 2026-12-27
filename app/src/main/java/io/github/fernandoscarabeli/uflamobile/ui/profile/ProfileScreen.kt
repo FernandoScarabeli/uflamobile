@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.fernandoscarabeli.uflamobile.R
 import io.github.fernandoscarabeli.uflamobile.data.StudentData
+import io.github.fernandoscarabeli.uflamobile.data.local.ThemeChoice
 import io.github.fernandoscarabeli.uflamobile.domain.CourseProgress
 import io.github.fernandoscarabeli.uflamobile.domain.Requirement
 import io.github.fernandoscarabeli.uflamobile.domain.TermCra
@@ -54,6 +55,7 @@ import io.github.fernandoscarabeli.uflamobile.ui.components.ONGOING_ALPHA
 import io.github.fernandoscarabeli.uflamobile.ui.components.ProgressBar
 import io.github.fernandoscarabeli.uflamobile.ui.components.ScreenColumn
 import io.github.fernandoscarabeli.uflamobile.ui.components.SectionTitle
+import io.github.fernandoscarabeli.uflamobile.ui.components.SegmentedSelector
 import io.github.fernandoscarabeli.uflamobile.ui.components.SkeletonBlock
 import io.github.fernandoscarabeli.uflamobile.ui.components.SkeletonRow
 import io.github.fernandoscarabeli.uflamobile.ui.components.isLargeText
@@ -67,7 +69,9 @@ fun ProfileScreen(
     student: StudentData,
     update: UpdateState,
     today: LocalDate,
+    theme: ThemeChoice,
     onRefresh: () -> Unit,
+    onTheme: (ThemeChoice) -> Unit,
     onSignOut: () -> Unit
 ) {
     var isSigningOut by rememberSaveable { mutableStateOf(false) }
@@ -92,6 +96,12 @@ fun ProfileScreen(
                 ProfileState.FAILED -> Unit
             }
         }
+        SectionTitle(stringResource(R.string.theme))
+        SegmentedSelector(
+            ThemeChoice.entries.map { stringResource(it.label) },
+            theme.ordinal,
+            { onTheme(ThemeChoice.entries[it]) }
+        )
         SignOutRow { isSigningOut = true }
     }
     if (isSigningOut) {
@@ -105,6 +115,13 @@ fun ProfileScreen(
     }
 }
 
+private val ThemeChoice.label: Int
+    get() = when (this) {
+        ThemeChoice.SYSTEM -> R.string.theme_system
+        ThemeChoice.LIGHT -> R.string.theme_light
+        ThemeChoice.DARK -> R.string.theme_dark
+    }
+
 private enum class ProfileState { READY, LOADING, EMPTY, FAILED }
 
 @Composable
@@ -113,9 +130,13 @@ private fun ColumnScope.Content(progress: CourseProgress) {
     val fill = rememberFirstFill()
     Column(Modifier.padding(top = 20.dp), Arrangement.spacedBy(4.dp)) {
         Text(progress.studentName.asPersonName(), color = colors.text, style = AppType.titleSection)
-        val period = progress.period?.let { stringResource(R.string.profile_period, it) }
-        val enrollment = stringResource(R.string.profile_enrollment, progress.enrollmentNumber)
-        Text(listOfNotNull(period, enrollment).joinToString(" · "), color = colors.secondaryText, style = AppType.body)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            val period = progress.period?.let { stringResource(R.string.profile_period, it) }
+            val enrollment = stringResource(R.string.profile_enrollment, progress.enrollmentNumber)
+            listOfNotNull(period, enrollment).forEach {
+                Text(it, color = colors.secondaryText, style = AppType.body)
+            }
+        }
     }
     CourseCard(progress, fill)
 

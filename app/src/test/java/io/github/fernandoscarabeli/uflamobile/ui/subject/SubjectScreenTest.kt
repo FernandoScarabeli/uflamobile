@@ -1,5 +1,6 @@
 package io.github.fernandoscarabeli.uflamobile.ui.subject
 
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -64,7 +65,8 @@ class SubjectScreenTest {
     fun `tells the grade to get in the only one left, with its date`() {
         show(subject(30.0 to 10.0, 35.0 to 85.0, 35.0 to null))
 
-        assertShows("Tirar 76,5 em Prova 3", "vale 35 pts · Qui 07/03", "+29,75 pts", "67,75")
+        assertShows("Tirar 76,5 em Prova 3", "+29,75 pts", "67,75")
+        composeRule.onNode(hasText("vale 35 pts") and hasText("Qui 07/03")).assertExists()
     }
 
     @Test
@@ -86,7 +88,7 @@ class SubjectScreenTest {
     fun `out of reach points to the make-up exam`() {
         show(subject(80.0 to 10.0, 20.0 to null))
 
-        assertShows("Não chega a 60 com o que falta", "Avaliação adicional · Qui 14/03")
+        assertShows("Não chega a 60 com o que falta", "Avaliação adicional: Qui 14/03")
     }
 
     @Test

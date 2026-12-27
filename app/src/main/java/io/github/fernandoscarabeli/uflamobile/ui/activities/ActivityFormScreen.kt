@@ -16,13 +16,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -59,6 +57,7 @@ import io.github.fernandoscarabeli.uflamobile.ui.components.PickerField
 import io.github.fernandoscarabeli.uflamobile.ui.components.ScreenColumn
 import io.github.fernandoscarabeli.uflamobile.ui.components.SegmentedSelector
 import io.github.fernandoscarabeli.uflamobile.ui.components.TimeDialog
+import io.github.fernandoscarabeli.uflamobile.ui.components.appScroll
 import io.github.fernandoscarabeli.uflamobile.ui.components.isLargeText
 import io.github.fernandoscarabeli.uflamobile.ui.shortWeekday
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
@@ -189,7 +188,7 @@ private fun SubjectField(subjects: List<Subject>, selectedCode: String?, onSelec
             Modifier
                 .weight(1f, fill = false)
                 .padding(top = 16.dp)
-                .verticalScroll(rememberScrollState())
+                .appScroll()
                 .selectableGroup(),
             Arrangement.spacedBy(8.dp)
         ) {
