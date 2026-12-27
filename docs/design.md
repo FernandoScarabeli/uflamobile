@@ -95,7 +95,9 @@ Nas listas de matérias aparecem só nome, pontos e barra. "Tirar {x} em {ativid
 
 ### Faltas
 
-- Não é uma tela: é um painel por cima do Início (matéria e depois dia) ou da Matéria (só o dia).
+- Não é uma tela: é um painel por cima do Início (matérias e depois dias) ou da Matéria (só o dia).
+- Dá pra marcar várias matérias de uma vez. O segundo passo mostra os dias de cada uma, com a última aula já escolhida, e o "Desfazer" vale pra todas.
+- Escolha única tem bolinha; a que aceita várias tem quadradinho.
 - Sugere os 3 últimos dias com aula que ainda não estão marcados. "Outro dia" abre o calendário, só até hoje.
 - Os dias marcados aparecem na Matéria, e tocar num deles desmarca. Marcar e desmarcar mostram "Desfazer".
 

@@ -195,6 +195,18 @@ fun StudentApp(
         showUndo(resources.getString(message, day.asDayMonth())) { actions.onSetAbsence(enrollmentId, day, !isAbsent) }
     }
 
+    val markAbsences = { days: Map<String, LocalDate> ->
+        val single = days.entries.singleOrNull()
+        if (single != null) {
+            setAbsence(single.key, single.value, true)
+        } else {
+            days.forEach { (id, day) -> actions.onSetAbsence(id, day, true) }
+            showUndo(resources.getQuantityString(R.plurals.absences_marked, days.size, days.size)) {
+                days.forEach { (id, day) -> actions.onSetAbsence(id, day, false) }
+            }
+        }
+    }
+
     var openActivityId by rememberSaveable { mutableStateOf<String?>(null) }
     val openActivity = { activity: Activity ->
         // Sem data, o que falta é pôr a data, então vai direto.
@@ -346,7 +358,7 @@ fun StudentApp(
             student,
             now.toLocalDate(),
             absenceSubjectId,
-            onMark = { enrollmentId, day -> setAbsence(enrollmentId, day, true) },
+            onMark = markAbsences,
             onDismiss = { isMarkingAbsence = false }
         )
     }

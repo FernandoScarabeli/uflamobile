@@ -2,13 +2,17 @@ package io.github.fernandoscarabeli.uflamobile.ui.absences
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import io.github.fernandoscarabeli.uflamobile.data.StudentData
@@ -59,7 +63,7 @@ class MarkAbsenceSheetTest {
     @Composable
     private fun Screen(student: StudentData, id: String?) {
         HomeScreen(student, UpdateState(), SampleNow, HomeActions({}, {}, {}, {}, {}, {}, {}))
-        MarkAbsenceSheet(student, today, id, { subject, day -> marked += subject to day }, {})
+        MarkAbsenceSheet(student, today, id, { marked += it.toList() }, {})
     }
 
     private fun save(name: String) {
@@ -70,16 +74,41 @@ class MarkAbsenceSheetTest {
     private fun click(text: String) = composeRule.onNode(hasText(text) and hasClickAction()).performClick()
 
     @Test
-    fun `starts on the first class of today`() {
+    fun `marks several subjects at once, each with its day`() {
         show()
-        composeRule.onNode(isSelectable() and hasText("17:00 às 18:40")).assertIsSelected()
-        composeRule.onNodeWithText("19:00 às 20:40").assertExists()
+        composeRule.onNode(hasText("Continuar") and hasClickAction()).assertIsNotEnabled()
+        composeRule.onNode(isToggleable() and hasText("17:00 às 18:40")).performClick().assertIsOn()
+        composeRule.onNode(isToggleable() and hasText("19:00 às 20:40")).performClick().assertIsOn()
         save("subject-light")
+
+        click("Continuar")
+        composeRule.onNodeWithText("Que dia foi cada falta?").assertExists()
+        save("days-light")
+        composeRule.onNode(isSelectable() and hasText("Quinta, 28/02")).performScrollTo().performClick()
+        click("Marcar 2 faltas")
+
+        val expected = listOf("ABC101" to LocalDate.of(2030, 2, 27), "ABC102" to LocalDate.of(2030, 2, 28))
+        assertEquals(expected, marked)
+    }
+
+    @Test
+    fun `going back keeps the chosen subjects and lets one go`() {
+        show()
+        composeRule.onNode(isToggleable() and hasText("Cálculo Numérico")).performClick()
+        composeRule.onNode(isToggleable() and hasText("Física Geral")).performClick()
+        click("Continuar")
+        click("Voltar")
+
+        composeRule.onNode(isToggleable() and hasText("Cálculo Numérico")).assertIsOn()
+        composeRule.onNode(isToggleable() and hasText("Física Geral")).performClick().assertIsOff()
+        click("Continuar")
+        composeRule.onNode(hasText("Marcar falta") and hasClickAction()).assertExists()
     }
 
     @Test
     fun dark() {
         show(isDark = true)
+        composeRule.onNode(isToggleable() and hasText("17:00 às 18:40")).performClick()
         save("subject-dark")
         click("Continuar")
         save("day-dark")
@@ -117,7 +146,7 @@ class MarkAbsenceSheetTest {
         show(id = "ABC104")
 
         composeRule.onNode(hasText("Marcar falta") and hasClickAction()).assertIsNotEnabled()
-        composeRule.onNodeWithText("Outro dia").assertExists()
+        composeRule.onNodeWithText("Escolher o dia").assertExists()
     }
 
     @Test

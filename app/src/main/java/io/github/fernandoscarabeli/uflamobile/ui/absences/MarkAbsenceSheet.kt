@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -49,33 +50,40 @@ import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
 import java.time.LocalDate
 
-/** Marca uma falta. Sem [enrollmentId], pergunta antes em qual matéria. */
+/** Marca faltas. Sem [enrollmentId], pergunta antes em quais matérias. */
 @Composable
 fun MarkAbsenceSheet(
     student: StudentData,
     today: LocalDate,
     enrollmentId: String?,
-    onMark: (enrollmentId: String, day: LocalDate) -> Unit,
+    /** O dia de cada matéria, pela matrícula na turma. */
+    onMark: (Map<String, LocalDate>) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var chosenId by rememberSaveable { mutableStateOf(enrollmentId) }
+    var chosenIds by rememberSaveable { mutableStateOf(listOfNotNull(enrollmentId)) }
+    var isChoosingDays by rememberSaveable { mutableStateOf(enrollmentId != null) }
 
     AppSheet(onDismiss) { close ->
-        AnimatedSwap(chosenId, direction = { _, to -> if (to == null) -1 else 1 }) { id ->
-            val subject = student.subjects.find { it.enrollmentId == id }
-            if (subject == null) {
-                SubjectStep(student, today, onContinue = { chosenId = it })
-            } else {
+        AnimatedSwap(isChoosingDays, direction = { _, to -> if (to) 1 else -1 }) { isDayStep ->
+            if (isDayStep) {
                 DayStep(
                     student,
-                    subject,
+                    student.subjects.filter { it.enrollmentId in chosenIds },
                     today,
                     isSecondStep = enrollmentId == null,
-                    onBack = { if (enrollmentId == null) chosenId = null else close() },
+                    onBack = { if (enrollmentId == null) isChoosingDays = false else close() },
                     onMark = {
-                        onMark(subject.enrollmentId, it)
+                        onMark(it)
                         close()
                     }
+                )
+            } else {
+                SubjectStep(
+                    student,
+                    today,
+                    chosenIds,
+                    onToggle = { chosenIds = if (it in chosenIds) chosenIds - it else chosenIds + it },
+                    onContinue = { isChoosingDays = true }
                 )
             }
         }
@@ -97,14 +105,19 @@ private fun ColumnScope.Options(content: @Composable ColumnScope.() -> Unit) = C
     Modifier
         .weight(1f, fill = false)
         .padding(vertical = 16.dp)
-        .appScroll()
-        .selectableGroup(),
+        .appScroll(),
     Arrangement.spacedBy(8.dp),
     content = content
 )
 
 @Composable
-private fun ColumnScope.SubjectStep(student: StudentData, today: LocalDate, onContinue: (String) -> Unit) {
+private fun ColumnScope.SubjectStep(
+    student: StudentData,
+    today: LocalDate,
+    chosenIds: List<String>,
+    onToggle: (String) -> Unit,
+    onContinue: () -> Unit
+) {
     val classesToday = student.classes.filter { it.dayOfWeek == today.dayOfWeek }.sortedBy { it.start }
     val firstClass = remember(student.subjects, classesToday) {
         student.subjects.mapNotNull { subject ->
@@ -112,7 +125,6 @@ private fun ColumnScope.SubjectStep(student: StudentData, today: LocalDate, onCo
         }.sortedBy { (_, session) -> session.start }
     }
     val others = student.subjects - firstClass.map { it.first }.toSet()
-    var selected by rememberSaveable { mutableStateOf(firstClass.firstOrNull()?.first?.enrollmentId) }
 
     Title(stringResource(R.string.absence_step, 1), stringResource(R.string.absence_which_subject))
     Options {
@@ -120,18 +132,19 @@ private fun ColumnScope.SubjectStep(student: StudentData, today: LocalDate, onCo
         if (firstClass.isNotEmpty()) GroupLabel(stringResource(R.string.absence_classes_today))
         firstClass.forEach { (subject, session) ->
             val id = subject.enrollmentId
-            ChoiceCard(subject.name, selected == id, { selected = id }, detail = session.summary())
+            ChoiceCard(subject.name, id in chosenIds, { onToggle(id) }, detail = session.summary(), isMultiple = true)
         }
         if (firstClass.isNotEmpty() && others.isNotEmpty()) GroupLabel(stringResource(R.string.absence_other_subjects))
         others.forEach { subject ->
-            ChoiceCard(subject.name, selected == subject.enrollmentId, { selected = subject.enrollmentId })
+            val id = subject.enrollmentId
+            ChoiceCard(subject.name, id in chosenIds, { onToggle(id) }, isMultiple = true)
         }
     }
     AppButton(
         stringResource(R.string.absence_continue),
-        { selected?.let(onContinue) },
+        onContinue,
         Modifier.fillMaxWidth(),
-        isEnabled = selected != null
+        isEnabled = chosenIds.isNotEmpty()
     )
 }
 
@@ -146,34 +159,50 @@ private fun GroupLabel(text: String) = Text(
 @Composable
 private fun ClassSession.summary() = stringResource(R.string.absence_class_time, start.asHour(), end.asHour())
 
+/** Os dias de cada matéria, já com a última aula escolhida. */
 @Composable
 private fun ColumnScope.DayStep(
     student: StudentData,
-    subject: Subject,
+    subjects: List<Subject>,
     today: LocalDate,
     isSecondStep: Boolean,
     onBack: () -> Unit,
-    onMark: (LocalDate) -> Unit
+    onMark: (Map<String, LocalDate>) -> Unit
 ) {
-    val marked = student.markedAbsences[subject.enrollmentId].orEmpty()
-    val classDays = remember(student.classes, marked, today) {
-        student.classes.filter { it.subjectCode == subject.code }.lastClassDays(today, except = marked)
+    val classDays = remember(student.classes, student.markedAbsences, subjects, today) {
+        subjects.associateWith { subject ->
+            student.classes.filter { it.subjectCode == subject.code }
+                .lastClassDays(today, except = student.markedAbsences[subject.enrollmentId].orEmpty())
+        }
     }
-    var selectedDay by rememberSaveable { mutableStateOf(classDays.firstOrNull()?.first) }
-    // Continua na lista mesmo se o aluno escolher outra opção depois.
-    var otherDay by rememberSaveable { mutableStateOf<LocalDate?>(null) }
-    var isPickingDay by rememberSaveable { mutableStateOf(false) }
+    var picked by rememberSaveable { mutableStateOf(emptyMap<String, LocalDate>()) }
+    // Continuam na lista mesmo se o aluno escolher outra opção depois.
+    var otherDays by rememberSaveable { mutableStateOf(emptyMap<String, LocalDate>()) }
+    var pickingId by rememberSaveable { mutableStateOf<String?>(null) }
+    val days = subjects.mapNotNull { subject ->
+        val day = picked[subject.enrollmentId] ?: classDays[subject]?.firstOrNull()?.first
+        day?.let { subject.enrollmentId to it }
+    }.toMap()
 
-    val step = if (isSecondStep) stringResource(R.string.absence_step, 2) else null
-    Title(step, stringResource(R.string.subject_mark_absence), subject.name)
+    val single = subjects.singleOrNull()
+    Title(
+        if (isSecondStep) stringResource(R.string.absence_step, 2) else null,
+        stringResource(if (single != null) R.string.subject_mark_absence else R.string.absence_which_days),
+        single?.name
+    )
     Options {
-        classDays.forEach { (day, session) ->
-            ChoiceCard(day.asAbsenceDay(today), selectedDay == day, { selectedDay = day }, detail = session.summary())
+        subjects.forEach { subject ->
+            val id = subject.enrollmentId
+            if (single == null) GroupLabel(subject.name)
+            SubjectDays(
+                classDays[subject].orEmpty(),
+                otherDays[id],
+                days[id],
+                today,
+                onPick = { picked = picked + (id to it) },
+                onPickOther = { pickingId = id }
+            )
         }
-        otherDay?.takeIf { day -> classDays.none { it.first == day } }?.let { day ->
-            ChoiceCard(day.asAbsenceDay(today), selectedDay == day, { selectedDay = day })
-        }
-        OtherDayButton { isPickingDay = true }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         AppButton(
@@ -183,28 +212,50 @@ private fun ColumnScope.DayStep(
             ButtonLook.TEXT
         )
         AppButton(
-            stringResource(R.string.subject_mark_absence),
-            { selectedDay?.let(onMark) },
+            pluralStringResource(R.plurals.absence_mark, subjects.size, subjects.size),
+            { onMark(days) },
             Modifier.weight(1.4f),
-            isEnabled = selectedDay != null
+            isEnabled = subjects.isNotEmpty() && days.size == subjects.size
         )
     }
-    if (isPickingDay) {
+    pickingId?.let { id ->
         DayDialog(
             today,
-            isAvailable = { it <= today && it !in marked },
+            isAvailable = { it <= today && it !in student.markedAbsences[id].orEmpty() },
             onPick = {
-                otherDay = it
-                selectedDay = it
-                isPickingDay = false
+                otherDays = otherDays + (id to it)
+                picked = picked + (id to it)
+                pickingId = null
             },
-            onDismiss = { isPickingDay = false }
+            onDismiss = { pickingId = null }
         )
     }
 }
 
 @Composable
-private fun OtherDayButton(onClick: () -> Unit) {
+private fun SubjectDays(
+    classDays: List<Pair<LocalDate, ClassSession>>,
+    otherDay: LocalDate?,
+    selected: LocalDate?,
+    today: LocalDate,
+    onPick: (LocalDate) -> Unit,
+    onPickOther: () -> Unit
+) = Column(Modifier.selectableGroup(), Arrangement.spacedBy(8.dp)) {
+    classDays.forEach { (day, session) ->
+        ChoiceCard(day.asAbsenceDay(today), selected == day, { onPick(day) }, detail = session.summary())
+    }
+    otherDay?.takeIf { day -> classDays.none { it.first == day } }?.let { day ->
+        ChoiceCard(day.asAbsenceDay(today), selected == day, { onPick(day) })
+    }
+    val hasOptions = classDays.isNotEmpty() || otherDay != null
+    OtherDayButton(
+        stringResource(if (hasOptions) R.string.absence_other_day else R.string.absence_pick_day),
+        onPickOther
+    )
+}
+
+@Composable
+private fun OtherDayButton(text: String, onClick: () -> Unit) {
     Row(
         Modifier
             .clip(RoundedCornerShape(8.dp))
@@ -215,7 +266,7 @@ private fun OtherDayButton(onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(painterResource(R.drawable.ic_calendar), null, Modifier.size(20.dp), AppTheme.colors.accent)
-        Text(stringResource(R.string.absence_other_day), color = AppTheme.colors.accent, style = AppType.labelField)
+        Text(text, color = AppTheme.colors.accent, style = AppType.labelField)
     }
 }
 

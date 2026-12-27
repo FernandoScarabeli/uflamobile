@@ -11,6 +11,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -139,9 +140,26 @@ class StudentAppTest {
     private fun click(text: String) = composeRule.onNode(hasText(text) and hasClickAction()).performClick()
 
     @Test
+    fun `marks two absences and undoes both`() {
+        composeRule.onNode(hasText("Faltas") and hasClickAction()).performScrollTo().performClick()
+        for (name in listOf("Cálculo Numérico", "Introdução à Programação Orientada a Objetos")) {
+            composeRule.onNode(isToggleable() and hasText(name)).performScrollTo().performClick()
+        }
+        click("Continuar")
+        click("Marcar 2 faltas")
+
+        val marked = absences.toList()
+        assertEquals(listOf("ABC101", "ABC102"), marked.map { it.first })
+        composeRule.onNodeWithText("2 faltas marcadas").assertExists()
+
+        click("Desfazer")
+        assertEquals(marked.map { it.copy(third = false) }, absences.drop(2))
+    }
+
+    @Test
     fun `marks an absence from home and undoes it`() {
         composeRule.onNode(hasText("Faltas") and hasClickAction()).performScrollTo().performClick()
-        composeRule.onNode(isSelectable() and hasText("Cálculo Numérico")).performScrollTo().performClick()
+        composeRule.onNode(isToggleable() and hasText("Cálculo Numérico")).performScrollTo().performClick()
         click("Continuar")
         composeRule.onNodeWithText("Passo 2 de 2").assertExists()
         click("Marcar falta")
@@ -149,7 +167,7 @@ class StudentAppTest {
         val (id, day, isAbsent) = absences.single()
         assertEquals("ABC101", id)
         assertTrue(isAbsent)
-        composeRule.onNodeWithText("Em qual matéria você faltou?").assertDoesNotExist()
+        composeRule.onNodeWithText("Em quais matérias você faltou?").assertDoesNotExist()
         composeRule.onNodeWithText("Falta marcada em", substring = true).assertExists()
         composeRule.saveImage("absence-marked")
 
@@ -162,7 +180,7 @@ class StudentAppTest {
         openSubject()
         composeRule.onNode(hasText("Marcar falta") and hasClickAction()).performScrollTo().performClick()
 
-        composeRule.onNodeWithText("Em qual matéria você faltou?").assertDoesNotExist()
+        composeRule.onNodeWithText("Em quais matérias você faltou?").assertDoesNotExist()
         click("Cancelar")
 
         composeRule.onNodeWithText("Outro dia").assertDoesNotExist()
