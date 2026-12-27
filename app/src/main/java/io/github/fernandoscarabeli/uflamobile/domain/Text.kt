@@ -13,5 +13,5 @@ fun String.normalizedWords(): List<String> = Normalizer.normalize(this, Normaliz
     .split(NOT_ALPHANUMERIC)
     .filter { it.isNotEmpty() }
 
-/** "2026/2 - GCC129 - Sistemas Distribuídos" tem o código "GCC129". */
+/** "2030/1 - ABC123 - Cálculo Numérico" tem o código "ABC123". */
 fun findSubjectCode(text: String): String? = SUBJECT_CODE.find(text)?.value

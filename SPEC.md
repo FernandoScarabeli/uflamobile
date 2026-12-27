@@ -90,10 +90,12 @@ A raiz do repositório é a raiz do projeto Gradle. Código em inglês, textos d
 │   │   │   ├── local/        credenciais e dados salvos
 │   │   │   └── StudentRepository.kt
 │   │   ├── domain/           modelos e regras (notas, faltas, atividades)
+│   │   ├── notifications/    avisos e checagem em segundo plano
+│   │   ├── widget/           próxima aula na tela inicial
 │   │   └── ui/
 │   │       ├── theme/        cores, tipografia e movimento
 │   │       ├── components/
-│   │       └── login/ home/ grades/ subject/ absences/ schedule/ activities/
+│   │       └── login/ home/ grades/ subject/ absences/ schedule/ activities/ profile/
 │   └── test/                 testes, páginas fictícias e imagens de tela
 ├── docs/                     design e imagens do README
 └── gradle/libs.versions.toml
