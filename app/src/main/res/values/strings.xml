@@ -354,6 +354,5 @@
 
     <string name="updated_at">Atualizado %1$s</string>
     <string name="updating">Atualizando…</string>
-    <string name="data_from">Dados de %1$s</string>
     <string name="retry">Tentar de novo</string>
 </resources>

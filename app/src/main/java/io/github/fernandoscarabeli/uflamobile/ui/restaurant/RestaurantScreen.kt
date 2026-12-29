@@ -24,11 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,13 +42,11 @@ import io.github.fernandoscarabeli.uflamobile.domain.Meal
 import io.github.fernandoscarabeli.uflamobile.domain.MealKind
 import io.github.fernandoscarabeli.uflamobile.domain.startOfWeek
 import io.github.fernandoscarabeli.uflamobile.domain.upcomingMeals
-import io.github.fernandoscarabeli.uflamobile.ui.UpdateProblem
+import io.github.fernandoscarabeli.uflamobile.ui.TabHeader
 import io.github.fernandoscarabeli.uflamobile.ui.UpdateState
-import io.github.fernandoscarabeli.uflamobile.ui.asUpdateTime
 import io.github.fernandoscarabeli.uflamobile.ui.asWeekRange
 import io.github.fernandoscarabeli.uflamobile.ui.components.AnimatedSwap
 import io.github.fernandoscarabeli.uflamobile.ui.components.DayMark
-import io.github.fernandoscarabeli.uflamobile.ui.components.DetailHeader
 import io.github.fernandoscarabeli.uflamobile.ui.components.ListCard
 import io.github.fernandoscarabeli.uflamobile.ui.components.Loading
 import io.github.fernandoscarabeli.uflamobile.ui.components.ScreenColumn
@@ -64,8 +58,6 @@ import io.github.fernandoscarabeli.uflamobile.ui.components.dashedBorder
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
 import io.github.fernandoscarabeli.uflamobile.ui.theme.pressScale
-import io.github.fernandoscarabeli.uflamobile.ui.toLocal
-import io.github.fernandoscarabeli.uflamobile.ui.updateProblems
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -80,27 +72,26 @@ internal val MealKind.label: Int
     }
 
 class RestaurantActions(
-    val onBack: () -> Unit,
     val onRefresh: () -> Unit,
+    val onDay: (LocalDate) -> Unit,
+    val onMeal: (MealKind) -> Unit,
     /** Pede o cardápio da semana desse dia. */
     val onShowWeek: (LocalDate) -> Unit,
     val onBuyCredits: () -> Unit
 )
 
-/** Créditos e cardápio do RU. Sem [openedDay] e [openedKind], abre na próxima refeição. */
+/** Créditos e cardápio do RU. Sem [chosenDay] e [chosenKind], mostra a próxima refeição. */
 @Composable
 fun RestaurantScreen(
     student: StudentData,
     update: UpdateState,
     now: LocalDateTime,
-    actions: RestaurantActions,
-    openedDay: LocalDate? = null,
-    openedKind: MealKind? = null
+    chosenDay: LocalDate?,
+    chosenKind: MealKind?,
+    actions: RestaurantActions
 ) {
     val today = now.toLocalDate()
     val next = remember(student.menus, now) { student.menus.upcomingMeals(now).firstOrNull() }
-    var chosenDay by rememberSaveable { mutableStateOf(openedDay) }
-    var chosenKind by rememberSaveable { mutableStateOf(openedKind) }
     val day = chosenDay ?: next?.date ?: today
     val monday = day.startOfWeek()
     val menus = remember(student.menus) { student.menus.associateBy { it.date } }
@@ -112,15 +103,18 @@ fun RestaurantScreen(
     }
 
     ScreenColumn {
-        DetailHeader(stringResource(R.string.restaurant), actions.onBack)
         // Se só as notas vieram num formato estranho, aqui não muda nada.
         val error = update.restaurantError ?: update.sigError.takeIf { it != SourceError.UNREADABLE }
-        AnimatedSwap(updateProblems(error, null)) { messages ->
-            val updatedAt = student.sigUpdatedAt?.toLocal()?.asUpdateTime(today)
-            UpdateProblem(messages, updatedAt?.let { stringResource(R.string.data_from, it) }, actions.onRefresh)
-        }
+        TabHeader(
+            stringResource(R.string.restaurant),
+            student,
+            update.copy(sigError = error),
+            today,
+            actions.onRefresh,
+            usesMoodle = false
+        )
         CreditsPlate(student.restaurantCredits, update.isUpdating, actions.onBuyCredits)
-        Week(day, today, menus) { chosenDay = it }
+        Week(day, today, menus) { actions.onDay(it) }
 
         val menu = menus[day]
         val state = when {
@@ -137,7 +131,7 @@ fun RestaurantScreen(
                         ?: next?.kind?.takeIf { next.date == shownDay }
                         ?: kinds.firstOrNull()
                         ?: return@let
-                    DayMeals(shownMenu, kind) { chosenKind = it }
+                    DayMeals(shownMenu, kind) { actions.onMeal(it) }
                 }
 
                 MenuState.EMPTY -> NoMenu()

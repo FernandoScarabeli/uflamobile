@@ -126,9 +126,8 @@ internal data class SubjectMaterialsRoute(val subjectCode: String)
 @Serializable
 internal data class ActivityFormRoute(val activityId: String? = null)
 
-/** Sem [date], abre na próxima refeição. */
 @Serializable
-internal data class RestaurantRoute(val date: String? = null, val isDinner: Boolean = false)
+internal data object RestaurantRoute
 
 private val AppTab.route: Any
     get() = when (this) {
@@ -137,11 +136,12 @@ private val AppTab.route: Any
         AppTab.SCHEDULE -> ScheduleRoute
         AppTab.ACTIVITIES -> ActivitiesRoute
         AppTab.ABSENCES -> AbsencesRoute
+        AppTab.RESTAURANT -> RestaurantRoute
     }
 
 /** A aba da tela aberta. O formulário não tem barra, então fica sem aba. */
 private fun NavDestination.tab(): AppTab? = AppTab.entries.find { hasRoute(it.route::class) } ?: when {
-    hasRoute<RestaurantRoute>() || hasRoute<ProfileRoute>() -> AppTab.HOME
+    hasRoute<ProfileRoute>() -> AppTab.HOME
 
     hasRoute<SubjectRoute>() -> AppTab.GRADES
 
@@ -192,8 +192,15 @@ fun StudentApp(
     val openUrl = rememberOpenUrl()
     // Nulo é hoje. Se o dia virar com o app aberto, volta pra hoje.
     var scheduleDay by rememberSaveable(now.toLocalDate()) { mutableStateOf<LocalDate?>(null) }
+    // Nulos são a próxima refeição.
+    var menuDay by rememberSaveable(now.toLocalDate()) { mutableStateOf<LocalDate?>(null) }
+    var menuKind by rememberSaveable(now.toLocalDate()) { mutableStateOf<MealKind?>(null) }
     val openTab = { tab: AppTab ->
         if (tab == AppTab.SCHEDULE) scheduleDay = null
+        if (tab == AppTab.RESTAURANT) {
+            menuDay = null
+            menuKind = null
+        }
         navController.openTab(tab, currentTab)
     }
 
@@ -263,29 +270,22 @@ fun StudentApp(
                         },
                         onActivities = { openTab(AppTab.ACTIVITIES) },
                         onActivity = openActivity,
-                        onRestaurant = { open(RestaurantRoute()) },
+                        onRestaurant = { openTab(AppTab.RESTAURANT) },
                         onMarkAbsence = { openAbsences(null) },
                         onAddActivity = { open(ActivityFormRoute()) },
                         onProfile = { open(ProfileRoute) }
                     )
                     HomeScreen(student, update, now, homeActions)
                 }
-                composable<RestaurantRoute> { entry ->
-                    val route = entry.toRoute<RestaurantRoute>()
+                composable<RestaurantRoute> {
                     val restaurantActions = RestaurantActions(
-                        onBack = goBack,
                         onRefresh = actions.onRefresh,
+                        onDay = { menuDay = it },
+                        onMeal = { menuKind = it },
                         onShowWeek = actions.onShowMenuWeek,
                         onBuyCredits = { openUrl(SigClient.RESTAURANT_URL) }
                     )
-                    RestaurantScreen(
-                        student,
-                        update,
-                        now,
-                        restaurantActions,
-                        openedDay = route.date?.let(LocalDate::parse),
-                        openedKind = route.date?.let { if (route.isDinner) MealKind.DINNER else MealKind.LUNCH }
-                    )
+                    RestaurantScreen(student, update, now, menuDay, menuKind, restaurantActions)
                 }
                 composable<AbsencesRoute> {
                     val absencesActions = AbsencesActions(
@@ -391,8 +391,9 @@ fun StudentApp(
             NotificationTarget.Activities -> openTab(AppTab.ACTIVITIES)
 
             is NotificationTarget.Menu -> {
-                openTab(AppTab.HOME)
-                open(RestaurantRoute(target.date.toString(), target.kind == MealKind.DINNER))
+                openTab(AppTab.RESTAURANT)
+                menuDay = target.date
+                menuKind = target.kind
             }
 
             is NotificationTarget.SubjectGrades -> {

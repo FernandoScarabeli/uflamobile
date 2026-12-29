@@ -45,7 +45,8 @@ enum class AppTab(@param:StringRes val label: Int, @param:DrawableRes val icon: 
     GRADES(R.string.tab_grades, R.drawable.ic_grades),
     SCHEDULE(R.string.tab_schedule, R.drawable.ic_books),
     ACTIVITIES(R.string.tab_activities, R.drawable.ic_activities),
-    ABSENCES(R.string.absences, R.drawable.ic_absence)
+    ABSENCES(R.string.absences, R.drawable.ic_absence),
+    RESTAURANT(R.string.restaurant, R.drawable.ic_restaurant)
 }
 
 /** Barra de baixo. A pílula verde desliza até a aba escolhida, a única com o nome à vista. */
@@ -64,8 +65,8 @@ fun AppNavigationBar(selected: AppTab, onSelect: (AppTab) -> Unit, modifier: Mod
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(start = 8.dp, top = 12.dp, end = 8.dp, bottom = 12.dp)
             .drawBehind {
-                val pill = Size(64.dp.toPx(), PillHeight.toPx())
                 val tabWidth = size.width / AppTab.entries.size
+                val pill = Size(minOf(64.dp.toPx(), tabWidth), PillHeight.toPx())
                 drawRoundRect(
                     color = colors.pill,
                     topLeft = Offset(tabWidth * (pillPosition + 0.5f) - pill.width / 2, 0f),

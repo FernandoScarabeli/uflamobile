@@ -83,13 +83,13 @@ fun TabHeader(
         trailing?.invoke()
     }
     AnimatedSwap(updateProblems(update.sigError, update.moodleError.takeIf { usesMoodle })) {
-        UpdateProblem(it, onRetry = onRefresh)
+        UpdateProblem(it, onRefresh)
     }
 }
 
 /** Some se não houver [messages]. */
 @Composable
-internal fun UpdateProblem(messages: List<Int>, detail: String? = null, onRetry: () -> Unit) {
+private fun UpdateProblem(messages: List<Int>, onRetry: () -> Unit) {
     if (messages.isEmpty()) return
     val colors = AppTheme.colors
     Column(
@@ -107,7 +107,6 @@ internal fun UpdateProblem(messages: List<Int>, detail: String? = null, onRetry:
             Icon(painterResource(R.drawable.ic_alert), null, Modifier.size(22.dp), colors.error)
             Column(Modifier.padding(top = 2.dp), Arrangement.spacedBy(3.dp)) {
                 messages.forEach { Text(stringResource(it), color = colors.text, style = AppType.bodyStrong) }
-                if (detail != null) Text(detail, color = colors.secondaryText, style = AppType.label)
             }
         }
         Row(

@@ -1,5 +1,9 @@
 package io.github.fernandoscarabeli.uflamobile.ui.restaurant
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
@@ -47,14 +51,17 @@ class RestaurantScreenTest {
         kind: MealKind? = null,
         isDark: Boolean = false,
         fontScale: Float = 1f
-    ) = composeRule.showInApp(AppTab.HOME, isDark, fontScale) {
+    ) = composeRule.showInApp(AppTab.RESTAURANT, isDark, fontScale) {
+        var chosenDay by remember { mutableStateOf(day) }
+        var chosenKind by remember { mutableStateOf(kind) }
         val actions = RestaurantActions(
-            onBack = { events += "voltar" },
             onRefresh = { events += "atualizar" },
+            onDay = { chosenDay = it },
+            onMeal = { chosenKind = it },
             onShowWeek = { events += "semana $it" },
             onBuyCredits = { events += "comprar" }
         )
-        RestaurantScreen(student, update, now, actions, day, kind)
+        RestaurantScreen(student, update, now, chosenDay, chosenKind, actions)
     }
 
     private fun option(name: String) = composeRule.onNode(isSelectable() and hasText(name))

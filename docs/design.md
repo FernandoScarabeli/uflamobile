@@ -63,7 +63,7 @@ Nas listas de matérias aparecem só nome, pontos e barra. "Tirar {x} em {ativid
 
 ## Cabeçalho
 
-- As cinco abas (Início, Notas, Aulas, Atividades e Faltas) usam o mesmo: "Atualizado {hh:mm}", o título e o botão Atualizar. Só o Início tem mais um botão, o de Meu perfil.
+- As seis abas (Início, Notas, Aulas, Atividades, Faltas e RU) usam o mesmo: "Atualizado {hh:mm}", o título e o botão Atualizar. Só o Início tem mais um botão, o de Meu perfil.
 - Na barra de baixo, só a aba aberta mostra o nome. O leitor de tela lê o de todas.
 - Se um site falhar, o aviso é um cartão logo abaixo, igual em todas. O título não muda de lugar.
 - Tela aberta a partir de outra tem Voltar e o título embaixo.
@@ -91,7 +91,7 @@ Nas listas de matérias aparecem só nome, pontos e barra. "Tirar {x} em {ativid
 
 ### RU
 
-- Abre pelo Início, na próxima refeição: até as 13h é o almoço, até as 19h o jantar. O prato principal aparece já no Início, porque é o que mais importa.
+- Aba com garfo e faca. O cartão do Início também leva pra ela. Abre sempre na próxima refeição: até as 13h é o almoço, até as 19h o jantar. O prato principal aparece já no Início, porque é o que mais importa.
 - A placa verde tem os créditos. "Comprar" abre o SIG no navegador, porque o app só lê. Sem cadastro no RU, a placa não aparece.
 - Na semana, ponto é dia com cardápio. As setas trocam de semana.
 - A ordem é prato principal, vegetariano e vegano, guarnição, salada e base. Se o vegetariano e o vegano forem iguais, viram uma linha só. Dia com uma refeição só não mostra a escolha.

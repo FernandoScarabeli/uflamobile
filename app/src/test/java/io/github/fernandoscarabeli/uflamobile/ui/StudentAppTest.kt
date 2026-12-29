@@ -97,7 +97,19 @@ class StudentAppTest {
         target = NotificationTarget.Menu(SampleNow.toLocalDate(), MealKind.DINNER)
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Polenta cremosa", substring = true).assertExists()
-        tab("Início").assertIsSelected()
+        tab("RU").assertIsSelected()
+    }
+
+    @Test
+    fun `menu notification wins over the day left open in the tab`() {
+        tab("RU").performClick()
+        composeRule.onNodeWithContentDescription("Próxima semana").performClick()
+        tab("Notas").performClick()
+
+        target = NotificationTarget.Menu(SampleNow.toLocalDate(), MealKind.DINNER)
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Polenta cremosa", substring = true).assertExists()
     }
 
     @Test
