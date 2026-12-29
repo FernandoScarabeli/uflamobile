@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,16 +26,22 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.fernandoscarabeli.uflamobile.R
 import io.github.fernandoscarabeli.uflamobile.domain.AbsenceCount
+import io.github.fernandoscarabeli.uflamobile.domain.AbsenceLevel
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
 import io.github.fernandoscarabeli.uflamobile.ui.theme.animatedColor
 
+/** Cor do número e do aviso. Nula quando está tranquilo. */
+@Composable
+internal fun AbsenceLevel.alertColor(): Color? = when (this) {
+    AbsenceLevel.SAFE -> null
+    AbsenceLevel.WARNING -> AppTheme.colors.warning
+    AbsenceLevel.AT_LIMIT, AbsenceLevel.OVER_LIMIT -> AppTheme.colors.error
+}
+
 /** "Faltas 3 / 8 dias". Sem limite conhecido, só o total. */
 @Composable
 fun AbsenceHeader(count: AbsenceCount, modifier: Modifier = Modifier) {
-    val colors = AppTheme.colors
-    val limit = count.limit
-    val isAtLimit = limit != null && count.total >= limit
     Row(
         modifier.fillMaxWidth().semantics(mergeDescendants = true) { heading() },
         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -42,26 +49,33 @@ fun AbsenceHeader(count: AbsenceCount, modifier: Modifier = Modifier) {
         Text(
             text = stringResource(R.string.absences),
             modifier = Modifier.weight(1f).alignByBaseline(),
-            color = colors.text,
+            color = AppTheme.colors.text,
             style = AppType.titleSection
         )
-        Text(
-            text = count.total.toString(),
-            modifier = Modifier.alignByBaseline(),
-            color = if (isAtLimit) colors.warning else colors.text,
-            style = AppType.numberSmall
-        )
-        Text(
-            text = if (limit != null) {
-                pluralStringResource(R.plurals.absences_limit, limit, limit)
-            } else {
-                pluralStringResource(R.plurals.absences_unit, count.total)
-            },
-            modifier = Modifier.alignByBaseline(),
-            color = colors.secondaryText,
-            style = AppType.labelMedium
-        )
+        AbsenceTotal(count)
     }
+}
+
+/** "3 / 8 dias", com o número na cor do aviso. */
+@Composable
+internal fun RowScope.AbsenceTotal(count: AbsenceCount) {
+    val limit = count.limit
+    Text(
+        text = count.total.toString(),
+        modifier = Modifier.alignByBaseline(),
+        color = count.level.alertColor() ?: AppTheme.colors.text,
+        style = AppType.numberSmall
+    )
+    Text(
+        text = if (limit != null) {
+            pluralStringResource(R.plurals.absences_limit, limit, limit)
+        } else {
+            pluralStringResource(R.plurals.absences_unit, count.total)
+        },
+        modifier = Modifier.alignByBaseline(),
+        color = AppTheme.colors.secondaryText,
+        style = AppType.labelMedium
+    )
 }
 
 /** Um traço por dia do limite, com quem contou cada falta: o SIG ou o aluno. */
@@ -74,22 +88,39 @@ fun AbsenceMeter(count: AbsenceCount, modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (count.limit != null) {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                repeat(count.limit) { day ->
-                    val color by animatedColor(
-                        when {
-                            day < count.fromSig -> colors.secondaryText
-                            day < count.total -> colors.accent
-                            else -> colors.track
-                        }
-                    )
-                    Spacer(Modifier.weight(1f).height(6.dp).background(color, CircleShape))
+            DayMarks(count.limit) { day ->
+                when {
+                    day < count.fromSig -> colors.secondaryText
+                    day < count.total -> colors.accent
+                    else -> colors.track
                 }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Legend(stringResource(R.string.absences_from_sig), colors.secondaryText)
             Legend(stringResource(R.string.absences_from_student), colors.accent)
+        }
+    }
+}
+
+/** Um traço por dia do limite, na cor do aviso. O texto ao lado já diz o mesmo pra quem usa leitor de tela. */
+@Composable
+internal fun AbsenceBar(count: AbsenceCount) {
+    val colors = AppTheme.colors
+    val marked = when (count.level) {
+        AbsenceLevel.SAFE -> colors.accent
+        AbsenceLevel.WARNING -> colors.warningBar
+        AbsenceLevel.AT_LIMIT, AbsenceLevel.OVER_LIMIT -> colors.error
+    }
+    DayMarks(count.limit ?: return) { day -> if (day < count.total) marked else colors.track }
+}
+
+@Composable
+private fun DayMarks(limit: Int, colorOf: (day: Int) -> Color) {
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        repeat(limit) { day ->
+            val color by animatedColor(colorOf(day))
+            Spacer(Modifier.weight(1f).height(6.dp).background(color, CircleShape))
         }
     }
 }

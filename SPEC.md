@@ -36,6 +36,7 @@ O app abre com os últimos dados salvos e atualiza em seguida. O SIG e o Campus 
 
 - **Aprovação:** média 60. A UFLA arredonda a nota final, então o alvo real é 59,5.
 - **Limite de faltas:** 2 dias por crédito (4 créditos = 8 dias). Os créditos vêm da matriz curricular, nunca do horário.
+- **Aviso de faltas:** atenção a partir de 75% do limite. No limite, não dá mais pra faltar; acima dele, passou do limite.
 - **Faltas do SIG:** vêm em horas-aula. O app conta 2 horas-aula como 1 dia, e hora que sobra conta como dia inteiro.
 - **Falta marcada e lançada:** o SIG só informa o total por avaliação, sem os dias. Até a data da última avaliação lançada, vale o maior número entre o do SIG e o marcado. As marcadas depois somam.
 - **Falta marcada:** no máximo uma por dia em cada matéria.

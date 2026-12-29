@@ -7,12 +7,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,7 +29,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.fernandoscarabeli.uflamobile.R
 import io.github.fernandoscarabeli.uflamobile.data.StudentData
@@ -41,9 +40,9 @@ import io.github.fernandoscarabeli.uflamobile.ui.components.AnimatedSwap
 import io.github.fernandoscarabeli.uflamobile.ui.components.EmptyCard
 import io.github.fernandoscarabeli.uflamobile.ui.components.ListCard
 import io.github.fernandoscarabeli.uflamobile.ui.components.Loading
+import io.github.fernandoscarabeli.uflamobile.ui.components.RoundIconButton
 import io.github.fernandoscarabeli.uflamobile.ui.components.ScreenColumn
 import io.github.fernandoscarabeli.uflamobile.ui.components.SectionTitle
-import io.github.fernandoscarabeli.uflamobile.ui.components.SkeletonBlock
 import io.github.fernandoscarabeli.uflamobile.ui.components.SkeletonRow
 import io.github.fernandoscarabeli.uflamobile.ui.components.isLargeText
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
@@ -55,13 +54,13 @@ import java.time.LocalDateTime
 /** Pra onde o Início leva. */
 class HomeActions(
     val onRefresh: () -> Unit,
-    val onGrades: () -> Unit,
-    /** Nulo abre em hoje. */
-    val onSchedule: (LocalDate?) -> Unit,
+    val onSchedule: (LocalDate) -> Unit,
     val onActivities: () -> Unit,
     val onActivity: (Activity) -> Unit,
-    val onAbsences: () -> Unit,
-    val onRestaurant: () -> Unit
+    val onRestaurant: () -> Unit,
+    val onMarkAbsence: () -> Unit,
+    val onAddActivity: () -> Unit,
+    val onProfile: () -> Unit
 )
 
 @Composable
@@ -74,7 +73,7 @@ fun HomeScreen(student: StudentData, update: UpdateState, now: LocalDateTime, ac
             update,
             now.toLocalDate(),
             actions.onRefresh
-        )
+        ) { RoundIconButton(R.drawable.ic_user, stringResource(R.string.profile_title), actions.onProfile) }
         AnimatedSwap(student.sigUpdatedAt == null && update.sigError == null) { isLoading ->
             if (isLoading) Loading { Skeleton() } else Content(student, update, now, actions)
         }
@@ -91,7 +90,7 @@ private fun ColumnScope.Content(student: StudentData, update: UpdateState, now: 
     } else if (student.sigUpdatedAt != null) {
         NoClassesCard()
     }
-    Shortcuts(actions)
+    QuickActions(actions)
 
     SectionTitle(
         stringResource(R.string.restaurant),
@@ -115,48 +114,47 @@ private fun ColumnScope.Content(student: StudentData, update: UpdateState, now: 
     }
 }
 
+/** Atalho é ação. Pra trocar de tela já existe a barra de baixo. */
 @Composable
-private fun Shortcuts(actions: HomeActions) {
+private fun QuickActions(actions: HomeActions) {
     FlowRow(
         Modifier.padding(top = 20.dp).fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        maxItemsInEachRow = if (isLargeText()) 2 else 4
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        maxItemsInEachRow = if (isLargeText()) 1 else 2
     ) {
         val modifier = Modifier.weight(1f)
-        Shortcut(R.drawable.ic_grades, stringResource(R.string.tab_grades), actions.onGrades, modifier)
-        Shortcut(R.drawable.ic_clock, stringResource(R.string.home_today_classes), {
-            actions.onSchedule(null)
-        }, modifier)
-        Shortcut(R.drawable.ic_activities, stringResource(R.string.tab_activities), actions.onActivities, modifier)
-        Shortcut(R.drawable.ic_absence, stringResource(R.string.absences), actions.onAbsences, modifier)
+        QuickAction(
+            R.drawable.ic_absence,
+            stringResource(R.string.subject_mark_absence),
+            actions.onMarkAbsence,
+            modifier
+        )
+        QuickAction(R.drawable.ic_add, stringResource(R.string.home_new_activity), actions.onAddActivity, modifier)
     }
 }
 
-private val ShortcutShape = RoundedCornerShape(20.dp)
+private val QuickActionShape = RoundedCornerShape(20.dp)
+private val QuickActionHeight = 56.dp
 
 @Composable
-private fun Shortcut(@DrawableRes icon: Int, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun QuickAction(@DrawableRes icon: Int, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = AppTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
-    Column(
+    Row(
         modifier
             .pressScale(interactionSource)
-            .clip(ShortcutShape)
-            .clickable(interactionSource, ripple(), role = Role.Button, onClick = onClick),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .heightIn(min = QuickActionHeight)
+            .clip(QuickActionShape)
+            .background(colors.surface)
+            .border(1.dp, colors.border, QuickActionShape)
+            .clickable(interactionSource, ripple(), role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            Modifier
-                .size(58.dp)
-                .background(colors.surface, ShortcutShape)
-                .border(1.dp, colors.border, ShortcutShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(painterResource(icon), null, Modifier.size(24.dp), colors.accent)
-        }
-        Text(label, color = colors.text, style = AppType.labelStrong, textAlign = TextAlign.Center)
+        Icon(painterResource(icon), null, Modifier.size(24.dp), colors.accent)
+        Text(label, color = colors.text, style = AppType.labelStrong)
     }
 }
 
@@ -169,16 +167,14 @@ private fun Skeleton() {
             .height(199.dp)
             .background(AppTheme.colors.skeleton, RoundedCornerShape(20.dp))
     )
-    Row(Modifier.padding(vertical = 24.dp).fillMaxWidth()) {
-        repeat(4) {
-            Column(
-                Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                SkeletonBlock(58.dp, 58.dp, ShortcutShape)
-                SkeletonBlock(52.dp, 10.dp)
-            }
+    Row(Modifier.padding(vertical = 20.dp).fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+        repeat(2) {
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(QuickActionHeight)
+                    .background(AppTheme.colors.skeleton, QuickActionShape)
+            )
         }
     }
     ListCard(List(3) { it }) { SkeletonRow() }

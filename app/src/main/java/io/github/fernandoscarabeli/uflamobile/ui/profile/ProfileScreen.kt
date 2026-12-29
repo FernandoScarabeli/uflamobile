@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -52,6 +53,7 @@ import io.github.fernandoscarabeli.uflamobile.ui.asCra
 import io.github.fernandoscarabeli.uflamobile.ui.asHours
 import io.github.fernandoscarabeli.uflamobile.ui.asPersonName
 import io.github.fernandoscarabeli.uflamobile.ui.components.AnimatedSwap
+import io.github.fernandoscarabeli.uflamobile.ui.components.BackButton
 import io.github.fernandoscarabeli.uflamobile.ui.components.CardShape
 import io.github.fernandoscarabeli.uflamobile.ui.components.EmptyCard
 import io.github.fernandoscarabeli.uflamobile.ui.components.ListCard
@@ -71,6 +73,7 @@ import java.time.LocalDate
 
 /** O que dá pra fazer em Meu perfil. */
 class ProfileActions(
+    val onBack: () -> Unit,
     val onRefresh: () -> Unit,
     val onTheme: (ThemeChoice) -> Unit,
     val onSetNotification: (NotificationKind, Boolean) -> Unit,
@@ -87,6 +90,8 @@ fun ProfileScreen(
 ) {
     var isSigningOut by rememberSaveable { mutableStateOf(false) }
     ScreenColumn {
+        BackButton(actions.onBack)
+        Spacer(Modifier.height(20.dp))
         TabHeader(stringResource(R.string.profile_title), student, update, today, actions.onRefresh, usesMoodle = false)
         val state = when {
             student.progress != null -> ProfileState.READY

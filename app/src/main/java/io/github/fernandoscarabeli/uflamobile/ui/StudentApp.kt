@@ -57,6 +57,8 @@ import io.github.fernandoscarabeli.uflamobile.domain.Activity
 import io.github.fernandoscarabeli.uflamobile.domain.MealKind
 import io.github.fernandoscarabeli.uflamobile.notifications.NotificationKind
 import io.github.fernandoscarabeli.uflamobile.notifications.NotificationTarget
+import io.github.fernandoscarabeli.uflamobile.ui.absences.AbsencesActions
+import io.github.fernandoscarabeli.uflamobile.ui.absences.AbsencesScreen
 import io.github.fernandoscarabeli.uflamobile.ui.absences.MarkAbsenceSheet
 import io.github.fernandoscarabeli.uflamobile.ui.activities.ActivitiesActions
 import io.github.fernandoscarabeli.uflamobile.ui.activities.ActivitiesScreen
@@ -106,6 +108,9 @@ internal data object ActivitiesRoute
 internal data object ProfileRoute
 
 @Serializable
+internal data object AbsencesRoute
+
+@Serializable
 internal data class SubjectRoute(val enrollmentId: String)
 
 @Serializable
@@ -131,12 +136,12 @@ private val AppTab.route: Any
         AppTab.GRADES -> GradesRoute
         AppTab.SCHEDULE -> ScheduleRoute
         AppTab.ACTIVITIES -> ActivitiesRoute
-        AppTab.PROFILE -> ProfileRoute
+        AppTab.ABSENCES -> AbsencesRoute
     }
 
 /** A aba da tela aberta. O formulário não tem barra, então fica sem aba. */
 private fun NavDestination.tab(): AppTab? = AppTab.entries.find { hasRoute(it.route::class) } ?: when {
-    hasRoute<RestaurantRoute>() -> AppTab.HOME
+    hasRoute<RestaurantRoute>() || hasRoute<ProfileRoute>() -> AppTab.HOME
 
     hasRoute<SubjectRoute>() -> AppTab.GRADES
 
@@ -252,15 +257,16 @@ fun StudentApp(
                 composable<HomeRoute> {
                     val homeActions = HomeActions(
                         onRefresh = actions.onRefresh,
-                        onGrades = { openTab(AppTab.GRADES) },
                         onSchedule = { day ->
                             openTab(AppTab.SCHEDULE)
-                            scheduleDay = day?.takeIf { it != now.toLocalDate() }
+                            scheduleDay = day.takeIf { it != now.toLocalDate() }
                         },
                         onActivities = { openTab(AppTab.ACTIVITIES) },
                         onActivity = openActivity,
-                        onAbsences = { openAbsences(null) },
-                        onRestaurant = { open(RestaurantRoute()) }
+                        onRestaurant = { open(RestaurantRoute()) },
+                        onMarkAbsence = { openAbsences(null) },
+                        onAddActivity = { open(ActivityFormRoute()) },
+                        onProfile = { open(ProfileRoute) }
                     )
                     HomeScreen(student, update, now, homeActions)
                 }
@@ -280,6 +286,15 @@ fun StudentApp(
                         openedDay = route.date?.let(LocalDate::parse),
                         openedKind = route.date?.let { if (route.isDinner) MealKind.DINNER else MealKind.LUNCH }
                     )
+                }
+                composable<AbsencesRoute> {
+                    val absencesActions = AbsencesActions(
+                        onRefresh = actions.onRefresh,
+                        onMark = { openAbsences(null) },
+                        onUnmark = { id, day -> setAbsence(id, day, false) }
+                    )
+                    val hasNotice = notices.currentSnackbarData != null
+                    AbsencesScreen(student, update, now.toLocalDate(), absencesActions, hasNotice)
                 }
                 composable<GradesRoute> {
                     GradesScreen(student, update, now.toLocalDate(), actions.onRefresh, { open(SubjectRoute(it)) })
@@ -307,6 +322,7 @@ fun StudentApp(
                         now.toLocalDate(),
                         settings,
                         ProfileActions(
+                            onBack = goBack,
                             onRefresh = actions.onRefresh,
                             onTheme = actions.onTheme,
                             onSetNotification = actions.onSetNotification,

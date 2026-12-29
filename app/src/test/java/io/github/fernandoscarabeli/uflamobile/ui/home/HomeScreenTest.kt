@@ -90,12 +90,13 @@ class HomeScreenTest {
     fun `everything leads to its screen`() {
         show()
 
+        composeRule.onNodeWithContentDescription("Meu perfil").performClick()
         composeRule.onNodeWithText("PV2-107").performClick()
-        composeRule.onNodeWithText("Notas").performClick()
-        composeRule.onNodeWithText("Faltas").performClick()
+        composeRule.onNodeWithText("Marcar falta").performClick()
+        composeRule.onNodeWithText("Nova atividade").performClick()
         composeRule.onNodeWithText("Ver todas").assertHeightIsAtLeast(48.dp).performScrollTo().performClick()
 
-        assertEquals(listOf("aulas 2030-03-06", "notas", "faltas", "atividades"), events)
+        assertEquals(listOf("perfil", "aulas 2030-03-06", "marcar falta", "nova atividade", "atividades"), events)
     }
 
     @Test
@@ -136,10 +137,11 @@ private fun StudentData.withoutActivities() = copy(activities = activities.copy(
 
 fun recordingActions(events: MutableList<String>) = HomeActions(
     onRefresh = { events += "atualizar" },
-    onGrades = { events += "notas" },
-    onSchedule = { events += "aulas ${it ?: "hoje"}" },
+    onSchedule = { events += "aulas $it" },
     onActivities = { events += "atividades" },
     onActivity = { events += it.title },
-    onAbsences = { events += "faltas" },
-    onRestaurant = { events += "ru" }
+    onRestaurant = { events += "ru" },
+    onMarkAbsence = { events += "marcar falta" },
+    onAddActivity = { events += "nova atividade" },
+    onProfile = { events += "perfil" }
 )

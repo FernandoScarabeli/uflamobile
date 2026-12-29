@@ -8,10 +8,14 @@ Mudanças relevantes do projeto. O formato segue o [Keep a Changelog](https://ke
 
 - Tela RU, com os créditos e o cardápio de cada dia, e a próxima refeição no Início.
 - Aviso quando sai o cardápio do RU, que abre direto no almoço ou no jantar.
+- Aba Faltas, com as faltas e o limite de cada matéria e cores de aviso perto, no limite e acima dele.
 - Desenho de praia no Início e no widget quando não há aula no horário, como nas férias.
 
 ### Alterado
 
+- Os atalhos do Início agora são Marcar falta e Nova atividade.
+- Na barra de baixo, só a aba aberta mostra o nome, e Aulas tem ícone de livros.
+- Meu perfil abre pelo topo do Início.
 - Placa da próxima aula com código, turma, lugar e hora do fim, e com o andamento durante a aula. O widget segue o mesmo visual.
 - As duas "naves" no desenho do Login.
 - Mais espaço entre a barra de abas e a barra do Android.

@@ -7,6 +7,9 @@ private const val ABSENT_DAYS_PER_CREDIT = 2
 /** Um dia de aula de 1h40 são duas horas-aula, e o SIG lança as faltas em horas-aula. */
 private const val CLASS_HOURS_PER_DAY = 2
 
+/** Quanto as faltas preocupam, do mais tranquilo ao pior. */
+enum class AbsenceLevel { SAFE, WARNING, AT_LIMIT, OVER_LIMIT }
+
 /** Faltas de uma matéria, em dias. */
 data class AbsenceCount(
     val fromSig: Int,
@@ -17,6 +20,16 @@ data class AbsenceCount(
 ) {
     val total: Int get() = fromSig + notInSig
     val remaining: Int? get() = limit?.let { maxOf(0, it - total) }
+
+    /** O aviso começa em 75% do limite. Sem limite conhecido, não há o que avisar. */
+    val level: AbsenceLevel
+        get() = when {
+            limit == null -> AbsenceLevel.SAFE
+            total > limit -> AbsenceLevel.OVER_LIMIT
+            total == limit -> AbsenceLevel.AT_LIMIT
+            total * 4 >= limit * 3 -> AbsenceLevel.WARNING
+            else -> AbsenceLevel.SAFE
+        }
 }
 
 /**

@@ -61,6 +61,19 @@ class AbsencesTest {
     }
 
     @Test
+    fun `warns from 75 percent of the limit and tells the limit from past it`() {
+        fun levels(limit: Int?) = (0..13).map { AbsenceCount(fromSig = it, notInSig = 0, limit = limit).level }
+
+        for ((limit, firstWarning) in mapOf(4 to 3, 8 to 6, 12 to 9)) {
+            val levels = levels(limit)
+            assertEquals(firstWarning, levels.indexOf(AbsenceLevel.WARNING))
+            assertEquals(limit, levels.indexOf(AbsenceLevel.AT_LIMIT))
+            assertEquals(limit + 1, levels.indexOf(AbsenceLevel.OVER_LIMIT))
+        }
+        assertEquals(setOf(AbsenceLevel.SAFE), levels(null).toSet())
+    }
+
+    @Test
     fun `rounds half a day up and never goes below zero`() {
         assertEquals(2, subject(4, 3).absenceCount(emptySet()).fromSig)
         assertEquals(0, subject(2, 20).absenceCount(emptySet()).remaining)

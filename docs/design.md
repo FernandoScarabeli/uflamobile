@@ -57,13 +57,14 @@ Pouco texto, sem frase explicativa nem tom de conversa. Nunca junte informaçõe
 | Conexão | "Sem conexão com o {SIG ou Campus Virtual}" · "{SIG ou Campus Virtual} fora do ar" · "Não deu pra ler tudo no {SIG ou Campus Virtual}" · "Campus Virtual recusou o login" · "Tentar de novo" |
 | Sessão | "Sessão expirada" · "Abrir o SIG" |
 | Login | "Entrar" · "Entrando…" · "Usuário ou senha incorretos" · "Senha não foi salva no celular" |
-| Faltas | "Falta marcada em {dd/mm}" · "Falta desmarcada em {dd/mm}" · "Desfazer" |
+| Faltas | "Pode faltar mais {n} dias" · "Não pode mais faltar" · "Passou do limite" · "Falta marcada em {dd/mm}" · "Falta desmarcada em {dd/mm}" · "Desfazer" |
 
 Nas listas de matérias aparecem só nome, pontos e barra. "Tirar {x} em {atividade}" só existe no destaque da tela Matéria.
 
 ## Cabeçalho
 
-- As cinco abas usam o mesmo: "Atualizado {hh:mm}", o título e o botão Atualizar. Nada mais entra ali.
+- As cinco abas (Início, Notas, Aulas, Atividades e Faltas) usam o mesmo: "Atualizado {hh:mm}", o título e o botão Atualizar. Só o Início tem mais um botão, o de Meu perfil.
+- Na barra de baixo, só a aba aberta mostra o nome. O leitor de tela lê o de todas.
 - Se um site falhar, o aviso é um cartão logo abaixo, igual em todas. O título não muda de lugar.
 - Tela aberta a partir de outra tem Voltar e o título embaixo.
 - O conteúdo começa 20 dp abaixo do cabeçalho.
@@ -83,7 +84,8 @@ Nas listas de matérias aparecem só nome, pontos e barra. "Tirar {x} em {ativid
 
 ### Início
 
-- Placa verde com a aula de agora ou a próxima, atalhos e até 3 atividades com data. Nota fica só em Notas.
+- Placa verde com a aula de agora ou a próxima, dois atalhos e até 3 atividades com data. Nota fica só em Notas.
+- Os atalhos são "Marcar falta", que abre o painel ali mesmo, e "Nova atividade", que abre o formulário. Atalho faz uma ação: pra trocar de tela já existe a barra.
 - A placa tem o filete claro por dentro, o código e a turma embaixo do nome, e a sala e a hora com o mesmo peso. Durante a aula, uma barra mostra o andamento e a hora vira quanto falta.
 - Sem aula no horário do SIG, como nas férias, entra a praia com "Sem aulas à vista". Se o horário nunca foi lido, não aparece nada.
 
@@ -103,11 +105,14 @@ Nas listas de matérias aparecem só nome, pontos e barra. "Tirar {x} em {ativid
 
 ### Faltas
 
-- Não é uma tela: é um painel por cima do Início (matérias e depois dias) ou da Matéria (só o dia).
+- A aba lista as matérias, com faltas, limite, créditos e quanto ainda dá pra faltar. As mais críticas ficam em cima.
+- Um traço por dia do limite. Verde é tranquilo, laranja é a partir de 75% do limite e vermelho é no limite. Quem passou tem a linha toda vermelha. Laranja e vermelho têm ícone e texto.
+- Tocar na matéria mostra quantas vieram do SIG e os dias marcados. Sem falta, não há o que abrir.
+- "Marcar falta" abre um painel por cima da lista (matérias e depois dias) ou da Matéria (só o dia).
 - Dá pra marcar várias matérias de uma vez. O segundo passo mostra os dias de cada uma, com a última aula já escolhida, e o "Desfazer" vale pra todas.
 - Escolha única tem bolinha; a que aceita várias tem quadradinho.
 - Sugere os 3 últimos dias com aula que ainda não estão marcados. "Outro dia" abre o calendário, só até hoje.
-- Os dias marcados aparecem na Matéria, e tocar num deles desmarca. Marcar e desmarcar mostram "Desfazer".
+- Os dias marcados aparecem na lista e na Matéria, e tocar num deles desmarca. Marcar e desmarcar mostram "Desfazer".
 
 ### Aulas
 
@@ -134,6 +139,7 @@ Nas listas de matérias aparecem só nome, pontos e barra. "Tirar {x} em {ativid
 
 ### Meu perfil
 
+- Abre pelo botão no topo do Início, com Voltar.
 - Nome, período e matrícula, a placa verde do curso, o que falta, o CRA, as notificações, o tema e Sair, que pede confirmação.
 - A porcentagem é a que o SIG calcula, arredondada pra baixo. As horas somam obrigatórias, eletivas e estágio, sem contar o que passa do exigido num grupo.
 - "Faltam" já desconta o que o aluno está cursando. Se o resto todo está em andamento, a linha mostra "Cursando". Só vira "Feito" quando o SIG conta como concluído.
