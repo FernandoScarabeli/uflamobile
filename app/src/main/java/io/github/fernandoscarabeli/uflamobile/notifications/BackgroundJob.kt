@@ -36,7 +36,7 @@ class BackgroundJob : JobService() {
                 if (params.jobId == CHECK_JOB) app.notifier.check()
                 app.notifier.remind()
                 // O SIG recusou a senha, então o widget também precisa pedir pra entrar.
-                if (app.repository.student.first() == null) ClassWidget.requestUpdate(app)
+                if (app.repository.classes.first() == null) ClassWidget.requestUpdate(app)
             } finally {
                 jobFinished(params, false)
                 // Marcar de novo o mesmo número antes de terminar cancelaria este.

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -29,9 +30,10 @@ import io.github.fernandoscarabeli.uflamobile.ui.components.Loading
 import io.github.fernandoscarabeli.uflamobile.ui.components.MaterialRow
 import io.github.fernandoscarabeli.uflamobile.ui.components.NameWithTag
 import io.github.fernandoscarabeli.uflamobile.ui.components.Plate
-import io.github.fernandoscarabeli.uflamobile.ui.components.ScreenColumn
+import io.github.fernandoscarabeli.uflamobile.ui.components.ScreenList
 import io.github.fernandoscarabeli.uflamobile.ui.components.SectionTitle
 import io.github.fernandoscarabeli.uflamobile.ui.components.SkeletonRow
+import io.github.fernandoscarabeli.uflamobile.ui.components.listCard
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import java.net.URI
 import java.net.URISyntaxException
@@ -95,13 +97,17 @@ fun SubjectMaterialsScreen(
     onBack: () -> Unit,
     onOpenUrl: (String) -> Unit
 ) {
-    val materials = student.materials.filter { it.subjectCode == subjectCode }
-    ScreenColumn {
-        DetailHeader(student.subjectName(subjectCode), onBack) { Plate(subjectCode) }
-        if (materials.isEmpty()) EmptyCard(stringResource(R.string.materials_none), Modifier.padding(top = 20.dp))
-        materials.groupBy { it.section }.forEach { (section, items) ->
-            SectionTitle(section.ifEmpty { stringResource(R.string.materials) })
-            ListCard(items) {
+    val sections = remember(student.materials, subjectCode) {
+        student.materials.filter { it.subjectCode == subjectCode }.groupBy { it.section }
+    }
+    ScreenList {
+        item { DetailHeader(student.subjectName(subjectCode), onBack) { Plate(subjectCode) } }
+        if (sections.isEmpty()) {
+            item { EmptyCard(stringResource(R.string.materials_none), Modifier.padding(top = 20.dp)) }
+        }
+        sections.forEach { (section, items) ->
+            item { SectionTitle(section.ifEmpty { stringResource(R.string.materials) }) }
+            listCard(items) {
                 MaterialRow(
                     it.format(),
                     it.title,

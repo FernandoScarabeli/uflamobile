@@ -133,6 +133,26 @@ class StudentViewModelTest {
     }
 
     @Test
+    fun `reopening the app soon after an update does not download again`() {
+        student.value = SampleStudent.copy(sigUpdatedAt = now, moodleUpdatedAt = now)
+        now += Duration.ofMinutes(5)
+        val viewModel = newViewModel()
+        assertEquals(0, downloads)
+        assertEquals(UpdateState(), viewModel.update.value)
+
+        now += Duration.ofMinutes(10)
+        viewModel.refreshIfStale()
+        assertEquals(1, downloads)
+    }
+
+    @Test
+    fun `one site without a recent update is enough to download`() {
+        student.value = SampleStudent.copy(sigUpdatedAt = now, moodleUpdatedAt = null)
+        newViewModel()
+        assertEquals(1, downloads)
+    }
+
+    @Test
     fun `signing out stops the update in progress`() {
         student.value = SampleStudent
         val response = CompletableDeferred<RefreshResult>()

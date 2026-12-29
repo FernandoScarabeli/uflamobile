@@ -33,9 +33,8 @@ enum class SourceError {
 /** A mensagem é técnica e nunca leva dado do aluno. */
 class SourceException(val error: SourceError, message: String) : IOException(message)
 
-/** Um cliente por atualização: os cookies da sessão ficam só na memória e somem com ele. */
-fun newHttpClient(): OkHttpClient = OkHttpClient.Builder()
-    .cookieJar(MemoryCookieJar())
+/** As conexões são de todos. Criar isso a cada atualização deixaria conexões e threads sobrando por minutos. */
+private val sharedClient: OkHttpClient = OkHttpClient.Builder()
     .connectTimeout(Duration.ofSeconds(20))
     .readTimeout(Duration.ofSeconds(30))
     // Nunca sai de https pra http no meio do caminho.
@@ -44,6 +43,9 @@ fun newHttpClient(): OkHttpClient = OkHttpClient.Builder()
         chain.proceed(chain.request().newBuilder().header("User-Agent", USER_AGENT).build())
     }
     .build()
+
+/** Um cliente por atualização: os cookies da sessão ficam só na memória e somem com ele. */
+fun newHttpClient(): OkHttpClient = sharedClient.newBuilder().cookieJar(MemoryCookieJar()).build()
 
 internal suspend fun OkHttpClient.getBytes(url: HttpUrl): ByteArray = fetch(Request.Builder().url(url).build())
 

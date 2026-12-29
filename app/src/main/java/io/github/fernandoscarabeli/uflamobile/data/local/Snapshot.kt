@@ -34,6 +34,8 @@ data class Snapshot(
     val moodleUpdatedAt: Instant? = null,
     /** Dia em que cada plano de ensino foi lido, por matrícula na turma. */
     val syllabusReadOn: Map<String, LocalDate> = emptyMap(),
+    /** Dia em que os créditos e o progresso no curso foram lidos. */
+    val courseReadOn: LocalDate? = null,
     /** Turmas no Campus Virtual, pra checagem em segundo plano não perguntar de novo. */
     val moodleCourses: List<MoodleCourse> = emptyList(),
     /** Dias do RU já consultados, também os sem cardápio. */

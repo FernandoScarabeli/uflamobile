@@ -26,7 +26,7 @@ private object AlwaysMoving : MotionDurationScale {
 }
 
 /** Depois de soltar, a tela perde velocidade aos poucos, em vez de frear. */
-private object Glide : FlingBehavior {
+internal object Glide : FlingBehavior {
     private val decay = exponentialDecay<Float>(FRICTION, STOP_VELOCITY)
 
     override suspend fun ScrollScope.performFling(initialVelocity: Float): Float {

@@ -42,8 +42,6 @@ import io.github.fernandoscarabeli.uflamobile.ui.rememberNotificationAccess
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppMotion
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import io.github.fernandoscarabeli.uflamobile.widget.ClassWidget
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -59,9 +57,7 @@ class MainActivity : ComponentActivity() {
         val repository = app.repository
         // As aulas só mudam com o app aberto: ao atualizar, entrar ou sair.
         lifecycleScope.launch {
-            repository.student.map {
-                it?.classes
-            }.distinctUntilChanged().collect { ClassWidget.requestUpdate(applicationContext) }
+            repository.classes.collect { ClassWidget.requestUpdate(applicationContext) }
         }
         val theme = app.theme
         setContent {

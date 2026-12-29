@@ -90,7 +90,7 @@ internal object SigPages {
         val rows = table.select("tr")
         val headers = rows.firstOrNull { it.selectFirst(ASSESSMENT_HEADER) != null }?.children() ?: return emptyList()
 
-        fun row(label: String) = rows.firstOrNull { it.child(0).text().startsWith(label) }?.children()
+        fun row(label: String) = rows.firstOrNull { it.label().startsWith(label) }?.children()
         val weights = row("Pesos:") ?: unreadable("pesos")
         val grades = row("Notas:") ?: unreadable("notas")
         val dates = row("Data da Avaliação:")
@@ -202,7 +202,7 @@ internal object SigPages {
         fun meal(name: String): Meal? {
             val column = meals.indexOf(name).takeIf { it >= 0 } ?: return null
 
-            fun dishes(label: String) = rows.firstOrNull { it.child(0).text().startsWith(label) }
+            fun dishes(label: String) = rows.firstOrNull { it.label().startsWith(label) }
                 ?.select("> td")?.getOrNull(column)?.wholeText()?.let(::dishesOf).orEmpty()
             return Meal(
                 main = dishes("Prato Proteico"),
@@ -256,6 +256,9 @@ internal object SigPages {
                 ?.ifEmpty { null }
         )
     }
+
+    /** O texto da primeira célula. Vazio se a linha não tiver nenhuma. */
+    private fun Element.label(): String = firstElementChild()?.text().orEmpty()
 
     private fun Document.termForm(): Element? = selectFirst("form:has(select[name=cod_periodo_letivo])")
 

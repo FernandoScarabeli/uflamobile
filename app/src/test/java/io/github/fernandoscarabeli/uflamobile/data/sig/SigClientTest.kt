@@ -2,6 +2,7 @@ package io.github.fernandoscarabeli.uflamobile.data.sig
 
 import io.github.fernandoscarabeli.uflamobile.data.FakeSite
 import io.github.fernandoscarabeli.uflamobile.data.SourceError
+import io.github.fernandoscarabeli.uflamobile.data.SourceException
 import io.github.fernandoscarabeli.uflamobile.data.sourceErrorOf
 import io.github.fernandoscarabeli.uflamobile.domain.Assessment
 import io.github.fernandoscarabeli.uflamobile.domain.ClassSession
@@ -15,6 +16,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
+import org.jsoup.Jsoup
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -85,7 +87,7 @@ class SigClientTest {
             }.fields["cod_periodo_letivo"]
         )
         assertFalse(term.hasUnreadablePart)
-        assertEquals(mapOf("ABC123" to 4), term.credits)
+        assertEquals(mapOf("ABC123" to 4), term.course?.credits)
         val (calculus, writing) = term.subjects
         assertEquals("111", calculus.enrollmentId)
         assertEquals("ABC123", calculus.code)
@@ -152,7 +154,7 @@ class SigClientTest {
                 craByTerm = listOf(TermCra("2029/1", 70.1), TermCra("2029/2", 86.0)),
                 expectedEnd = "2032/2"
             ),
-            fetchTerm().progress
+            fetchTerm().course?.progress
         )
     }
 
@@ -162,7 +164,7 @@ class SigClientTest {
 
         val term = fetchTerm()
 
-        assertNull(term.progress)
+        assertNull(term.course!!.progress)
         assertTrue(term.hasUnreadablePart)
         assertEquals(2, term.subjects.size)
     }
@@ -194,6 +196,16 @@ class SigClientTest {
         assertTrue(term.hasUnreadablePart)
         assertNull(term.classes)
         assertEquals(listOf(3, null), term.subjects.map { it.assessments?.size })
+    }
+
+    @Test
+    fun `a row without cells does not break the page`() {
+        val table = "<table id=tabela_notas><tr><th id=coluna_n1>P1</th></tr><tr></tr>" +
+            "<tr><td>Pesos:</td></tr><tr><td>Notas:</td></tr></table>"
+
+        // O peso não está lá, então é página ilegível, e não um erro que fecharia o app.
+        val error = runCatching { SigPages.assessments(Jsoup.parse(table)) }.exceptionOrNull()
+        assertTrue("$error", error is SourceException)
     }
 
     @Test

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -32,6 +33,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.github.fernandoscarabeli.uflamobile.R
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppMotion
@@ -150,14 +152,15 @@ fun BackButton(onClick: () -> Unit) {
 fun FloatingAddButton(text: String, onClick: () -> Unit, hasNotice: Boolean, modifier: Modifier = Modifier) {
     val colors = AppTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
-    val bottom by animateDpAsState(
-        if (hasNotice) 84.dp else 16.dp,
+    val rise by animateDpAsState(
+        if (hasNotice) 68.dp else 0.dp,
         tween(AppMotion.TAB_MILLIS, 0, AppMotion.enter),
         label = "addButton"
     )
     Row(
         modifier
-            .padding(end = 20.dp, bottom = bottom)
+            .offset { IntOffset(0, -rise.roundToPx()) }
+            .padding(end = 20.dp, bottom = 16.dp)
             .pressScale(interactionSource)
             .shadow(6.dp, CardShape)
             .background(colors.sign)

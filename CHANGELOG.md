@@ -19,6 +19,8 @@ Mudanças relevantes do projeto. O formato segue o [Keep a Changelog](https://ke
 - Placa da próxima aula com código, turma, lugar e hora do fim, e com o andamento durante a aula. O widget segue o mesmo visual.
 - As duas "naves" no desenho do Login.
 - Mais espaço entre a barra de abas e a barra do Android.
+- Reabrir o app até 15 minutos depois de atualizar não baixa tudo de novo, e o que quase nunca muda no SIG é lido uma vez por dia.
+- Atualizar e trocar de aba pesam menos no celular.
 
 ### Removido
 

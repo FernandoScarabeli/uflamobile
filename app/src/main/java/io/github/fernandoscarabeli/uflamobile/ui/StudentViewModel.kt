@@ -17,7 +17,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -60,11 +61,13 @@ class StudentViewModel(
 
     init {
         viewModelScope.launch {
-            student.map { it?.username }.distinctUntilChanged().collect { username ->
+            session.filter { it != Session.Loading }.distinctUntilChangedBy { it.username }.collect {
                 refreshJob?.cancel()
                 menuJob?.cancel()
                 _update.value = UpdateState()
-                if (username != null) refresh()
+                // O Android fecha o app em segundo plano. Ao reabrir logo depois, o que está salvo ainda serve.
+                lastRefresh = (it as? Session.SignedIn)?.student?.updatedAt ?: Instant.MIN
+                refreshIfStale()
             }
         }
     }
@@ -91,8 +94,17 @@ class StudentViewModel(
 
     /** O app pode ficar dias aberto em segundo plano. */
     fun refreshIfStale() {
-        if (session.value is Session.SignedIn && clock.instant() >= lastRefresh + STALE_AFTER) refresh()
+        val now = clock.instant()
+        // Data no futuro é relógio que foi acertado, então também não vale.
+        val isFresh = lastRefresh <= now && now < lastRefresh + STALE_AFTER
+        if (session.value is Session.SignedIn && !isFresh) refresh()
     }
+
+    private val Session.username get() = (this as? Session.SignedIn)?.student?.username
+
+    /** A hora do site mais desatualizado. Nulo se algum nunca atualizou. */
+    private val StudentData.updatedAt: Instant?
+        get() = sigUpdatedAt?.let { sig -> moodleUpdatedAt?.let { minOf(sig, it) } }
 
     /** Marca ou desmarca a falta de um dia. */
     fun setAbsence(enrollmentId: String, day: LocalDate, isAbsent: Boolean) {

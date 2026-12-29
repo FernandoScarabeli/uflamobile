@@ -11,6 +11,7 @@ import io.github.fernandoscarabeli.uflamobile.data.local.Snapshot
 import io.github.fernandoscarabeli.uflamobile.data.local.StudentChanges
 import io.github.fernandoscarabeli.uflamobile.data.moodle.MoodleClient
 import io.github.fernandoscarabeli.uflamobile.data.sig.SigClient
+import io.github.fernandoscarabeli.uflamobile.domain.ClassSession
 import io.github.fernandoscarabeli.uflamobile.domain.DatedMeal
 import io.github.fernandoscarabeli.uflamobile.domain.DueDate
 import io.github.fernandoscarabeli.uflamobile.domain.MealKind
@@ -31,6 +32,7 @@ import kotlinx.serialization.builtins.nullable
 import kotlinx.serialization.builtins.serializer
 import mockwebserver3.MockResponse
 import okio.Buffer
+import org.jsoup.Jsoup
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -302,6 +304,75 @@ class StudentRepositoryTest {
         assertEquals(listOf(9, 11, 11), repository.checkMenus().map { it.date.dayOfMonth })
     }
 
+    @Test
+    fun `the menu check does not ask again for a complete day`() = runTest {
+        val repository = newRepository()
+        val friday = LocalDate.of(2030, 3, 8)
+        site.menus[friday] = "cardapio"
+        repository.enter()
+        repository.checkMenus()
+        site.requests.clear()
+
+        repository.checkMenus()
+
+        assertEquals(listOf("9"), site.requests.map { it.fields["data_dia"] })
+    }
+
+    @Test
+    fun `reads the pages of the course once a day, or when a new subject shows up`() = runTest {
+        val repository = newRepository()
+        fun courseRequests() = site.requests.count { request ->
+            listOf("matriz", "progresso", "dados_aluno").any { it in request.target }
+        }
+        repository.enter()
+        val list = site.page("disciplinas")
+        site.overrides["POST disciplinas_cursadas.php"] = list.withoutSubject("222")
+        repository.refresh()
+        val before = repository.current()
+        assertEquals(1, before.subjects.size)
+        assertEquals(3, courseRequests())
+
+        assertEquals(RefreshResult(null, null), repository.refresh())
+        assertEquals(3, courseRequests())
+        assertEquals(before.progress, repository.current().progress)
+        assertEquals(listOf(4), repository.current().subjects.map { it.credits })
+
+        site.overrides.clear()
+        repository.refresh()
+        assertEquals(2, repository.current().subjects.size)
+        assertEquals(6, courseRequests())
+
+        now += Duration.ofDays(1)
+        repository.refresh()
+        assertEquals(9, courseRequests())
+    }
+
+    @Test
+    fun `a course page that failed is read again on the next update`() = runTest {
+        val repository = newRepository()
+        repository.enter()
+        site.overrides["GET progresso_curso.php"] = MockResponse(body = "<p>Em manutenção</p>")
+        assertEquals(RefreshResult(SourceError.UNREADABLE, null), repository.refresh())
+
+        site.overrides.clear()
+        assertEquals(RefreshResult(null, null), repository.refresh())
+        assertNotNull(repository.current().progress)
+    }
+
+    @Test
+    fun `the classes follow who is signed in`() = runTest {
+        val repository = newRepository()
+        assertNull(repository.classes.first())
+
+        repository.enter()
+        assertEquals(emptyList<ClassSession>(), repository.classes.first())
+        repository.refresh()
+        assertEquals(repository.current().classes, repository.classes.first())
+
+        repository.signOut()
+        assertNull(repository.classes.first())
+    }
+
     private suspend fun StudentRepository.materialDays() = current().materials.map { it.firstSeenOn }.toSet()
 
     @Test
@@ -394,6 +465,12 @@ class StudentRepositoryTest {
 
         assertNull(credentials.read())
         assertEquals(0, site.requests.size)
+    }
+
+    private fun MockResponse.withoutSubject(enrollmentId: String): MockResponse {
+        val page = Jsoup.parse(Buffer().also { body!!.writeTo(it) }.readUtf8())
+        page.select("#tabela_disciplinas_cursadas tr:has(a[href*=disciplina=$enrollmentId])").remove()
+        return MockResponse(body = page.outerHtml())
     }
 
     private fun MockResponse.withoutFirstGrade() = MockResponse(

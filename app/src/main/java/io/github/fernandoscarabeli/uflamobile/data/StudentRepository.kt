@@ -39,6 +39,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.UUID
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -47,6 +48,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -92,7 +94,9 @@ class StudentRepository(
     private val newSigClient: () -> SigClient,
     private val newMoodleClient: () -> MoodleClient,
     private val readSyllabus: suspend (ByteArray) -> Syllabus?,
-    private val clock: Clock = Clock.systemDefaultZone()
+    private val clock: Clock = Clock.systemDefaultZone(),
+    /** Ler as páginas e juntar os dados é pesado demais pra thread que desenha a tela. */
+    private val dispatcher: CoroutineDispatcher = Dispatchers.Default
 ) : StudentEditor {
     private val refreshLock = Mutex()
 
@@ -123,7 +127,12 @@ class StudentRepository(
                 menus = snapshot.menus,
                 restaurantCredits = snapshot.restaurantCredits
             )
-        }
+        }.flowOn(dispatcher)
+
+    /** Só as aulas, pra quem não precisa do resto. Nulo quando ninguém entrou. */
+    val classes: Flow<List<ClassSession>?> = combine(credentials.username, snapshots.data) { username, saved ->
+        if (username == null) null else saved.takeIf { it.username == username }?.classes.orEmpty()
+    }.distinctUntilChanged()
 
     /** Usuário que precisa digitar a senha de novo, ou nulo. */
     val expiredUsername: Flow<String?> = combine(credentials.username, snapshots.data) { username, saved ->
@@ -169,7 +178,7 @@ class StudentRepository(
     suspend fun refreshMenus(day: LocalDate): SourceError? {
         val username = credentials.username.first() ?: return null
         val today = LocalDate.now(clock)
-        val complete = snapshots.data.first().menus.filter { it.lunch != null && it.dinner != null }.map { it.date }
+        val complete = snapshots.data.first().completeMenuDays()
         // Dia que passou não muda mais. Amanhã entra porque, no domingo, já é da outra semana.
         val days = (0 until DAYS_IN_WEEK).map { day.startOfWeek().plusDays(it) }
             .plus(listOfNotNull(today.plusDays(1).takeIf { day == today }))
@@ -181,22 +190,29 @@ class StudentRepository(
     /** Checagem leve do cardápio, pra rodar em segundo plano. Devolve as refeições que saíram. */
     suspend fun checkMenus(): List<DatedMeal> = refreshLock.withLock {
         val username = credentials.username.first() ?: return emptyList()
-        val old = snapshots.data.first().menus
+        val old = snapshots.data.first()
         val today = LocalDate.now(clock)
+        val tomorrow = today.plusDays(1)
+        // Dia com almoço e jantar não tem mais o que sair.
+        val complete = old.completeMenuDays()
         val error = errorOf {
             val client = newSigClient()
-            val next = client.fetchMenus(listOf(today, today.plusDays(1)))
+            val next = client.fetchMenus(listOf(today, tomorrow) - complete)
             // O RU costuma lançar só o do dia. Se o de amanhã já saiu, pode ter saído a semana.
-            val later = if (next.last().meals.isEmpty()) {
-                emptyList()
+            val isTomorrowOut = tomorrow in complete || next.any { it.date == tomorrow && it.meals.isNotEmpty() }
+            val later = if (isTomorrowOut) {
+                client.fetchMenus((2 until DAYS_IN_WEEK).map(today::plusDays) - complete)
             } else {
-                client.fetchMenus((2 until DAYS_IN_WEEK).map(today::plusDays))
+                emptyList()
             }
             saveMenus(username, next + later)
         }
         if (error != null) return emptyList()
-        releasedMeals(old, snapshots.data.first().menus, LocalDateTime.now(clock))
+        releasedMeals(old.menus, snapshots.data.first().menus, LocalDateTime.now(clock))
     }
+
+    private fun Snapshot.completeMenuDays(): Set<LocalDate> =
+        menus.filter { it.lunch != null && it.dinner != null }.map { it.date }.toSet()
 
     private suspend fun saveMenus(username: String, menus: List<DayMenu>) = saveSnapshot(username) { snapshot ->
         val days = menus.map { it.date }.toSet()
@@ -220,7 +236,9 @@ class StudentRepository(
         fromSig: suspend (Credentials) -> Unit,
         fromMoodle: suspend (Credentials) -> Unit
     ): RefreshResult {
-        val login = sessionLock.withLock { credentials.read() ?: expireSession().let { null } }
+        val login = sessionLock.withLock {
+            withContext(dispatcher) { credentials.read() } ?: expireSession().let { null }
+        }
             ?: return RefreshResult(SourceError.REJECTED, null)
         return coroutineScope {
             val sig = async { errorOf { fromSig(login) } }
@@ -269,7 +287,10 @@ class StudentRepository(
     private suspend fun refreshSig(login: Credentials): SourceError? {
         val client = newSigClient()
         client.signIn(login.username, login.password)
-        val term = client.fetchTerm()
+        val saved = snapshots.data.first()
+        // As páginas do curso, como os planos, são lidas uma vez por dia.
+        val isCourseRead = saved.courseReadOn == LocalDate.now(clock)
+        val term = client.fetchTerm(if (isCourseRead) saved.subjects.map { it.enrollmentId }.toSet() else emptySet())
         // Grava antes de ler os planos, que demoram mais.
         saveSnapshot(login.username) { it.withTerm(term) }
         val creditsError = errorOf {
@@ -297,9 +318,10 @@ class StudentRepository(
     }
 
     private fun Snapshot.withTerm(term: SigTerm) = copy(
-        subjects = merge(term.subjects, term.credits),
+        subjects = merge(term.subjects, term.course?.credits),
         classes = term.classes ?: classes,
-        progress = term.progress ?: progress,
+        progress = term.course?.progress ?: progress,
+        courseReadOn = if (term.course?.hasUnreadablePart == false) LocalDate.now(clock) else courseReadOn,
         sigUpdatedAt = clock.instant()
     )
 
@@ -393,7 +415,7 @@ class StudentRepository(
     }
 
     private suspend fun errorOf(block: suspend () -> Unit): SourceError? = try {
-        block()
+        withContext(dispatcher) { block() }
         null
     } catch (e: SourceException) {
         e.error

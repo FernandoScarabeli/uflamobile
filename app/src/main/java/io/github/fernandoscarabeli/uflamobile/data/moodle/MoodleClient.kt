@@ -200,7 +200,8 @@ class MoodleClient(private val baseUrl: HttpUrl = "https://campusvirtual.ufla.br
         val fields = mapOf("wstoken" to token, "wsfunction" to function, "moodlewsrestformat" to "json") + parameters
         val body = slots.withPermit { http.postForm(url("webservice/rest/server.php"), fields) }
         // Um erro do Moodle vem com status 200, no lugar da resposta.
-        val error = (body.parse(JsonElement.serializer()) as? JsonObject)?.get("errorcode")
+        val answer = body.parse(JsonElement.serializer())
+        val error = (answer as? JsonObject)?.get("errorcode")
         if (error != null) {
             val expired = error.toString().contains("invalidtoken")
             throw SourceException(
@@ -208,11 +209,13 @@ class MoodleClient(private val baseUrl: HttpUrl = "https://campusvirtual.ufla.br
                 "$function: $error"
             )
         }
-        return body.parse(serializer)
+        return readable { JSON.decodeFromJsonElement(serializer, answer) }
     }
 
-    private fun <T> String.parse(serializer: KSerializer<T>): T = try {
-        JSON.decodeFromString(serializer, this)
+    private fun <T> String.parse(serializer: KSerializer<T>): T = readable { JSON.decodeFromString(serializer, this) }
+
+    private inline fun <T> readable(decode: () -> T): T = try {
+        decode()
     } catch (_: SerializationException) {
         // Sem a causa: a mensagem dela traz um pedaço da resposta.
         throw SourceException(SourceError.UNREADABLE, "Resposta desconhecida do Campus Virtual")

@@ -25,12 +25,17 @@ import org.jsoup.nodes.Document
 /** O que o SIG mostra do período atual. Parte nula é página que o app não conseguiu ler. */
 data class SigTerm(
     val subjects: List<SigSubject>,
-    val credits: Map<String, Int>?,
     val classes: List<ClassSession>?,
-    val progress: CourseProgress?
+    /** Nulo se não foi pedido. */
+    val course: SigCourse?
 ) {
     val hasUnreadablePart: Boolean
-        get() = credits == null || classes == null || progress == null || subjects.any { it.assessments == null }
+        get() = classes == null || course?.hasUnreadablePart == true || subjects.any { it.assessments == null }
+}
+
+/** O que é do curso inteiro e quase nunca muda. Parte nula é página que o app não conseguiu ler. */
+data class SigCourse(val credits: Map<String, Int>?, val progress: CourseProgress?) {
+    val hasUnreadablePart: Boolean get() = credits == null || progress == null
 }
 
 data class SigSubject(
@@ -59,12 +64,20 @@ class SigClient(private val baseUrl: HttpUrl = "https://sig.ufla.br/".toHttpUrl(
         }
     }
 
-    suspend fun fetchTerm(): SigTerm = coroutineScope {
+    /** Se todas as matérias estiverem em [knownIds], as páginas do curso não são lidas de novo. */
+    suspend fun fetchTerm(knownIds: Set<String> = emptySet()): SigTerm = coroutineScope {
+        val course = if (knownIds.isEmpty()) async { fetchCourse() } else null
+        val classes = async { orNullIfUnreadable { SigPages.classes(getPage("$STUDENT_PAGES/horario.php")) } }
+        val subjects = fetchSubjects()
+        val hasNewSubject = subjects.any { it.enrollmentId !in knownIds }
+        SigTerm(subjects, classes.await(), course?.await() ?: if (hasNewSubject) fetchCourse() else null)
+    }
+
+    private suspend fun fetchCourse(): SigCourse = coroutineScope {
         val credits =
             async { orNullIfUnreadable { SigPages.credits(getPage("$STUDENT_PAGES/dados_matriz_curricular.php")) } }
-        val classes = async { orNullIfUnreadable { SigPages.classes(getPage("$STUDENT_PAGES/horario.php")) } }
         val progress = async { orNullIfUnreadable { fetchProgress() } }
-        SigTerm(fetchSubjects(), credits.await(), classes.await(), progress.await())
+        SigCourse(credits.await(), progress.await())
     }
 
     /** Matérias e notas. As de [closedIds] já têm nota final, então as avaliações não são lidas de novo. */

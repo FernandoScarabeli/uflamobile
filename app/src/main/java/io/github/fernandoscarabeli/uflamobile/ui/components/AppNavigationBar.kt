@@ -15,18 +15,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -37,6 +37,7 @@ import io.github.fernandoscarabeli.uflamobile.ui.theme.AppMotion
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
 import io.github.fernandoscarabeli.uflamobile.ui.theme.animatedColor
+import kotlin.math.roundToInt
 
 private val PillHeight = 32.dp
 
@@ -53,6 +54,7 @@ enum class AppTab(@param:StringRes val label: Int, @param:DrawableRes val icon: 
 @Composable
 fun AppNavigationBar(selected: AppTab, onSelect: (AppTab) -> Unit, modifier: Modifier = Modifier) {
     val colors = AppTheme.colors
+    // Os valores animados são lidos só ao posicionar e desenhar, pra não refazer a barra a cada quadro.
     val pillPosition by animateFloatAsState(
         targetValue = selected.ordinal.toFloat(),
         animationSpec = tween(AppMotion.TAB_MILLIS, 0, AppMotion.move),
@@ -78,8 +80,8 @@ fun AppNavigationBar(selected: AppTab, onSelect: (AppTab) -> Unit, modifier: Mod
     ) {
         AppTab.entries.forEach { tab ->
             val isSelected = tab == selected
-            val iconColor by animatedColor(if (isSelected) colors.onPill else colors.secondaryText)
-            val openness by animateFloatAsState(
+            val iconColor = animatedColor(if (isSelected) colors.onPill else colors.secondaryText)
+            val openness = animateFloatAsState(
                 targetValue = if (isSelected) 1f else 0f,
                 animationSpec = tween(AppMotion.TAB_MILLIS, 0, AppMotion.move),
                 label = "tabLabel"
@@ -90,14 +92,14 @@ fun AppNavigationBar(selected: AppTab, onSelect: (AppTab) -> Unit, modifier: Mod
                     .selectable(isSelected, null, null, role = Role.Tab) { onSelect(tab) }
             ) {
                 // Sem o nome, o ícone fica no meio da altura.
-                Box(Modifier.align(BiasAlignment(0f, -openness)).size(PillHeight), Alignment.Center) {
-                    Icon(painterResource(tab.icon), null, Modifier.size(24.dp), iconColor)
+                Box(Modifier.matchParentSize().risingWith { openness.value }.size(PillHeight), Alignment.Center) {
+                    Icon(painterResource(tab.icon), { iconColor.value }, null, Modifier.size(24.dp))
                 }
-                Text(
+                BasicText(
                     text = stringResource(tab.label),
                     modifier = Modifier.align(Alignment.TopCenter).padding(top = PillHeight + 4.dp),
                     // Transparente, mas ainda ali: a altura não muda e o leitor de tela continua lendo.
-                    color = colors.text.copy(alpha = openness),
+                    color = { colors.text.copy(alpha = openness.value) },
                     // Com letra grande, "Atividades" encolhe. A linha fixa mantém os ícones na mesma altura.
                     style = AppType.captionStrong.copy(lineHeight = 16.sp),
                     maxLines = 1,
@@ -105,5 +107,15 @@ fun AppNavigationBar(selected: AppTab, onSelect: (AppTab) -> Unit, modifier: Mod
                 )
             }
         }
+    }
+}
+
+/** Do meio da altura, com [openness] em 0, até o topo, com 1. */
+private fun Modifier.risingWith(openness: () -> Float) = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+    layout(constraints.maxWidth, constraints.maxHeight) {
+        val left = (constraints.maxWidth - placeable.width) / 2f
+        val middle = (constraints.maxHeight - placeable.height) / 2f
+        placeable.place(left.roundToInt(), (middle * (1 - openness())).roundToInt())
     }
 }

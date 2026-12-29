@@ -46,10 +46,10 @@ class ClassWidget : AppWidgetProvider() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {
-                val student = (context.applicationContext as UflaMobileApp).repository.student.first()
+                val classes = (context.applicationContext as UflaMobileApp).repository.classes.first()
                 val now = LocalDateTime.now()
-                val next = student?.classes?.currentOrNext(now)
-                val content = widgetContent(context, isSignedIn = student != null, next, now.toLocalDate())
+                val next = classes?.currentOrNext(now)
+                val content = widgetContent(context, isSignedIn = classes != null, next, now.toLocalDate())
                 for (id in ids) {
                     manager.updateAppWidget(id, content.views(context, manager.getAppWidgetOptions(id)))
                 }
