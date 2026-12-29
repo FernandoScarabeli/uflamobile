@@ -247,8 +247,7 @@ fun StudentApp(
                         },
                         onActivities = { openTab(AppTab.ACTIVITIES) },
                         onActivity = openActivity,
-                        onAbsences = { openAbsences(null) },
-                        onSubject = { open(SubjectRoute(it)) }
+                        onAbsences = { openAbsences(null) }
                     )
                     HomeScreen(student, update, now, homeActions)
                 }

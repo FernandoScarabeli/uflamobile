@@ -52,7 +52,7 @@ Pouco texto, sem frase explicativa nem tom de conversa. Nunca junte informaçõe
 | Onde | Frases |
 |---|---|
 | Prazos | "Hoje {hh:mm}" · "Amanhã {hh:mm}" · "{Dia} {dd/mm} {hh:mm}" |
-| Aulas | "Sua próxima aula" · "Sua aula agora" · "Até {hh:mm}" · "Acaba em {n} min" · "Em {n} min" · "Em {n} dias" · "Online" |
+| Aulas | "Sua próxima aula" · "Sua aula agora" · "Até {hh:mm}" · "Acaba em {n} min" · "Em {n} min" · "Em {n} dias" · "{Dia}, até {hh:mm}" · "{n} min" · "Online" · "Sem aulas à vista" · "Aproveite o descanso" |
 | Atualização | "Atualizado {hh:mm}" · "Atualizando…" |
 | Conexão | "Sem conexão com o {SIG ou Campus Virtual}" · "{SIG ou Campus Virtual} fora do ar" · "Não deu pra ler tudo no {SIG ou Campus Virtual}" · "Campus Virtual recusou o login" · "Tentar de novo" |
 | Sessão | "Sessão expirada" · "Abrir o SIG" |
@@ -72,7 +72,7 @@ Nas listas de matérias aparecem só nome, pontos e barra. "Tirar {x} em {ativid
 
 ### Login
 
-- Campus desenhado em faixas (serra, caixa d'água, pavilhões, ipês e estrada, no traço do letreiro) com um painel embaixo e o letreiro "UFLA mobile". Sem título nem slogan. O desenho é igual no claro e no escuro.
+- Campus desenhado em faixas (serra, caixa d'água, pavilhões, as duas "naves", ipês e estrada, no traço do letreiro) com um painel embaixo e o letreiro "UFLA mobile". Sem título nem slogan. O desenho é igual no claro e no escuro.
 - Campos Usuário e Senha. O usuário é a parte do e-mail antes do `@`.
 - "É o login da UFLA?" abre um painel curto:
   - "Sim, o mesmo do SIG"
@@ -83,8 +83,9 @@ Nas listas de matérias aparecem só nome, pontos e barra. "Tirar {x} em {ativid
 
 ### Início
 
-- Placa verde com a matéria, a sala e a hora da aula de agora ou da próxima, atalhos, até 3 matérias em aberto e até 3 atividades com data.
-- "Em aberto" é matéria com nota lançada que ainda não passou. Vem primeiro a que precisa de mais nota.
+- Placa verde com a aula de agora ou a próxima, atalhos e até 3 atividades com data. Nota fica só em Notas.
+- A placa tem o filete claro por dentro, o código e a turma embaixo do nome, e a sala e a hora com o mesmo peso. Durante a aula, uma barra mostra o andamento e a hora vira quanto falta.
+- Sem aula no horário do SIG, como nas férias, entra a praia com "Sem aulas à vista". Se o horário nunca foi lido, não aparece nada.
 
 ### Notas e Matéria
 
@@ -144,9 +145,9 @@ Nas listas de matérias aparecem só nome, pontos e barra. "Tirar {x} em {ativid
 
 ### Widget
 
-- A placa verde na tela inicial do celular. Largo e quadrado têm a hora embaixo; na faixa, ela fica ao lado da sala. Em dois espaços por um, a hora toma o lugar de "Sua próxima aula".
+- A placa verde do Início na tela inicial do celular. O largo tem tudo que ela tem; o quadrado e a faixa ficam com nome, código, sala e hora. Nome comprido tira o código do quadrado e a linha de baixo do largo. Na faixa e no compacto, o nome comprido fica numa linha só, com letra fixa, e termina em "...". Abaixo de 300 dp de largura, a faixa vira o compacto: a hora toma o lugar de "Sua próxima aula".
 - Durante o dia: "Sua próxima aula … Hoje 17:00", "Sua aula agora … Até 18:40" e, depois da última, "Amanhã 19:00". Aula online não entra.
-- Sem aula ou sem login, diz isso no lugar da matéria. Tocar abre o app.
+- Sem aula, mostra a praia do Início. Atrás do texto é sempre verde liso, e o desenho aparece aos poucos pra direita e pra baixo dele. Antes do Android 12 fica só o texto. Sem login, diz isso no lugar da matéria. Tocar abre o app.
 - Usa a fonte do sistema, porque o Android não aceita fonte do app em widget. A letra cresce só até onde cabe.
 - A troca pode atrasar até 10 minutos. Na hora exata, o app precisaria de uma permissão a mais.
 

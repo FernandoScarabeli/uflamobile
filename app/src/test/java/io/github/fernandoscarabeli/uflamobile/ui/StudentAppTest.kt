@@ -61,10 +61,16 @@ class StudentAppTest {
 
     private fun tab(name: String) = composeRule.onNode(isSelectable() and hasText(name))
 
-    private fun openSubject() =
+    private fun openSubject() {
+        tab("Notas").performClick()
         composeRule.onNode(hasText("ABC102") and hasClickAction()).performScrollTo().performClick()
+    }
 
-    private fun assertSubjectIsOpen() = composeRule.onNodeWithText("Turma 10A").assertExists()
+    private fun assertSubjectIsOpen() {
+        // A placa do Início também mostra a turma.
+        composeRule.onNodeWithText("Oi, Ana").assertDoesNotExist()
+        composeRule.onNodeWithText("Turma 10A").assertExists()
+    }
 
     private fun assertGradesListIsOpen() = composeRule.onNode(isHeading() and hasText("Notas")).assertExists()
 
@@ -91,7 +97,7 @@ class StudentAppTest {
 
         composeRule.onNodeWithText("Voltar").performClick()
 
-        composeRule.onNodeWithText("Oi, Ana").assertExists()
+        assertGradesListIsOpen()
     }
 
     @Test

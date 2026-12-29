@@ -249,7 +249,11 @@
     <string name="widget_signed_out">Entre no app pra ver suas aulas</string>
     <string name="widget_example_subject">Cálculo Numérico</string>
     <string name="widget_example_room" tools:ignore="TypographyDashes">PV2-107</string>
-    <string name="widget_example_time">Hoje 17:00</string>
+    <string name="widget_example_code">GCC101</string>
+    <string name="widget_example_group">Turma 10A</string>
+    <string name="widget_example_place">Pavilhão 2, 1º andar</string>
+    <string name="widget_example_hour">17:00</string>
+    <string name="widget_example_day">Hoje, até 18:40</string>
 
     <string name="points_unit">pts</string>
     <string name="no_points">—</string>
@@ -259,10 +263,14 @@
     <string name="class_next">Sua próxima aula</string>
     <string name="class_now">Sua aula agora</string>
     <string name="class_until">Até %1$s</string>
+    <string name="class_day_until">%1$s, até %2$s</string>
+    <string name="class_minutes_left">%1$d min</string>
     <string name="class_ends_in">Acaba em %1$d min</string>
     <string name="class_starts_in">Em %1$d min</string>
     <string name="class_online">Online</string>
     <string name="schedule_now">agora</string>
+    <string name="no_classes">Sem aulas à vista</string>
+    <string name="no_classes_support">Aproveite o descanso</string>
     <string name="schedule_empty">Nenhuma aula no seu horário</string>
     <plurals name="schedule_classes">
         <item quantity="one">%1$d aula</item>

@@ -90,6 +90,14 @@ fun LocalDate.asDueDay(today: LocalDate): String = when (this) {
     else -> "${shortWeekday().capitalized()} ${asDayMonth()}"
 }
 
+/** "Hoje", "Amanhã" ou "Seg". Aula se repete toda semana, então não precisa da data. */
+@Composable
+fun LocalDate.asClassDay(today: LocalDate): String = when (this) {
+    today -> stringResource(R.string.today)
+    today.plusDays(1) -> stringResource(R.string.tomorrow)
+    else -> shortWeekday().capitalized()
+}
+
 fun Instant.toLocal(): LocalDateTime = atZone(ZoneId.systemDefault()).toLocalDateTime()
 
 fun LocalDateTime.minutesUntil(end: LocalDateTime) =

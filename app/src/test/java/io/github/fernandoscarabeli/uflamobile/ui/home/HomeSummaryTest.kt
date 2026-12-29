@@ -6,29 +6,10 @@ import io.github.fernandoscarabeli.uflamobile.ui.SampleNow
 import io.github.fernandoscarabeli.uflamobile.ui.SampleStudent
 import java.time.LocalTime
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HomeSummaryTest {
-    @Test
-    fun `open subjects leave out who passed and who has no grade, hardest first`() {
-        val summary = SampleStudent.homeSummary(SampleNow)
-
-        assertEquals(listOf("ABC102", "ABC101"), summary.openSubjects.map { it.first.code })
-        assertFalse(summary.hasMoreOpenSubjects)
-    }
-
-    @Test
-    fun `shows at most three open subjects`() {
-        val open = SampleStudent.subjects.first()
-        val summary = SampleStudent.copy(subjects = List(4) { open }).homeSummary(SampleNow)
-
-        assertEquals(3, summary.openSubjects.size)
-        assertTrue(summary.hasMoreOpenSubjects)
-    }
-
     @Test
     fun `activities leave out what has no date or is over`() {
         val today = SampleNow.toLocalDate()

@@ -4,6 +4,20 @@ Mudanças relevantes do projeto. O formato segue o [Keep a Changelog](https://ke
 
 ## [Não lançado]
 
+### Adicionado
+
+- Desenho de praia no Início e no widget quando não há aula no horário, como nas férias.
+
+### Alterado
+
+- Placa da próxima aula com código, turma, lugar e hora do fim, e com o andamento durante a aula. O widget segue o mesmo visual.
+- As duas "naves" no desenho do Login.
+- Mais espaço entre a barra de abas e a barra do Android.
+
+### Removido
+
+- "Em aberto" do Início. As matérias em aberto continuam em Notas.
+
 ## [0.1.0] - 2026-12-26
 
 ### Adicionado

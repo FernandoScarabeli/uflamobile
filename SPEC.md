@@ -19,7 +19,7 @@ App Android não oficial que junta, num lugar só, o que o aluno da UFLA hoje pr
 | Tela | O que faz |
 |---|---|
 | **Login** | Usuário e senha do SIG. "É o login da UFLA?" abre um resumo de privacidade. |
-| **Início** | Aula atual ou próxima, próximas atividades e matérias em aberto. |
+| **Início** | Aula atual ou próxima e próximas atividades. |
 | **Notas** | Todas as matérias com pontos e barra. Filtro: todas, ainda não passou, já passou e não lançou. |
 | **Matéria** | Avaliações com peso e nota, e quanto tirar no que falta. |
 | **Faltas** | Faltas do SIG junto com as marcadas pelo aluno, sem contar em dobro, contra o limite. Marcar e desfazer. |

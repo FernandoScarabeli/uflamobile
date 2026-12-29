@@ -46,6 +46,15 @@ class HomeImagesTest {
     fun classNow() = capture("class-now", now = LocalDateTime.parse("2030-03-06T18:05"))
 
     @Test
+    fun noClasses() = capture("no-classes", SampleStudent.copy(classes = emptyList()))
+
+    @Test
+    fun noClassesDark() = capture("no-classes-dark", SampleStudent.copy(classes = emptyList()), isDark = true)
+
+    @Test
+    fun longName() = capture("long-name", now = LocalDateTime.parse("2030-03-07T15:20"))
+
+    @Test
     fun empty() = capture("empty", NewStudent.copy(sigUpdatedAt = SampleStudent.sigUpdatedAt))
 
     @Test
