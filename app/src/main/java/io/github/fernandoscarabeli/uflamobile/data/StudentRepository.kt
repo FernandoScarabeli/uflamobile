@@ -174,7 +174,7 @@ class StudentRepository(
         }
     }
 
-    /** Baixa o cardápio da semana de [day]. Nulo é sucesso. */
+    /** Baixa o cardápio da semana de [day]. Nulo é sucesso. Dia ilegível dá erro, mas os outros ficam salvos. */
     suspend fun refreshMenus(day: LocalDate): SourceError? {
         val username = credentials.username.first() ?: return null
         val today = LocalDate.now(clock)
@@ -184,7 +184,11 @@ class StudentRepository(
             .plus(listOfNotNull(today.plusDays(1).takeIf { day == today }))
             .distinct()
             .filter { it >= today || it !in complete }
-        return errorOf { saveMenus(username, newSigClient().fetchMenus(days)) }
+        return errorOf {
+            val menus = newSigClient().fetchMenus(days)
+            saveMenus(username, menus)
+            if (menus.size < days.size) throw SourceException(SourceError.UNREADABLE, "Parte do cardápio não foi lida")
+        }
     }
 
     /** Checagem leve do cardápio, pra rodar em segundo plano. Devolve as refeições que saíram. */

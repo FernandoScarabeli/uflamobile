@@ -108,7 +108,7 @@ class SigClient(private val baseUrl: HttpUrl = "https://sig.ufla.br/".toHttpUrl(
         SigPages.progress(getPage("$STUDENT_PAGES/progresso_curso.php")).copy(expectedEnd = expectedEnd.await())
     }
 
-    /** O cardápio do RU em cada dia. É público, então não precisa de login. */
+    /** O cardápio do RU em cada dia, sem os que o app não conseguiu ler. É público, então não precisa de login. */
     suspend fun fetchMenus(days: List<LocalDate>): List<DayMenu> = coroutineScope {
         val pageUrl = url("modulos/publico/praec/consultar_cardapios.php")
         days.map { day ->
@@ -120,9 +120,9 @@ class SigClient(private val baseUrl: HttpUrl = "https://sig.ufla.br/".toHttpUrl(
                     "enviar" to "Consultar"
                 )
                 val html = slots.withPermit { http.postForm(pageUrl, fields) }
-                SigPages.menu(Jsoup.parse(html, pageUrl.toString()), day)
+                orNullIfUnreadable { SigPages.menu(Jsoup.parse(html, pageUrl.toString()), day) }
             }
-        }.awaitAll()
+        }.awaitAll().filterNotNull()
     }
 
     /** Nulo se o aluno não tiver cadastro no RU. */

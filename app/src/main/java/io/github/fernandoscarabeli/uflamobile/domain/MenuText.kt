@@ -10,6 +10,12 @@ private val EDGES = charArrayOf(' ', ',', ';', '.', '-', '/', ':')
 /** Uma destas diz que o texto é em português, ou que avisa de um ingrediente. Aí ele fica. */
 private val KEPT_WORDS = "com contem contains contain sem de da das dos ao em para pode may".split(' ').toSet()
 
+/** Depois destas, o que vem ainda é do prato: "Torta de frango e cream cheese". */
+private val JOINING_WORDS = KEPT_WORDS + "e ou a as os no na nos nas".split(' ')
+
+/** Ingrediente que em português também se escreve assim. Sempre fica, por causa de alergia. */
+private val BORROWED_INGREDIENT = Regex("\\b(cream cheese|sour cream)\\b", RegexOption.IGNORE_CASE)
+
 /** O RU traduz os pratos pro inglês, à mão. Só entra aqui palavra que não existe em português. */
 private val ENGLISH_WORDS = (
     "and with in of the on style " +
@@ -32,9 +38,15 @@ internal fun dishesOf(cell: String): List<String> {
     val lines = cell.lines()
         .map { it.replace(WITH, "com ").replace(WITHOUT, "sem ").replace(SPACES, " ").trim() }
         .filter { line -> line.any(Char::isLetter) }
-    val translated = lines.map { it.withoutTranslation() }
+    val translated = lines.map { line ->
+        val text = line.withoutTranslation()
+        val losesIngredient = BORROWED_INGREDIENT in line && BORROWED_INGREDIENT !in text
+        if (losesIngredient) line else text
+    }
     // Se tudo parece inglês, é melhor mostrar do que esconder.
-    val kept = translated.filterNot { it.isBlank() || it.hasOnlyEnglish() }.ifEmpty { lines }
+    val kept = translated
+        .filterNot { it.isBlank() || (it.hasOnlyEnglish() && BORROWED_INGREDIENT !in it) }
+        .ifEmpty { lines }
     return kept.flatMap { it.splitDishes() }
         .map { it.replace(SPACE_BEFORE_MARK, "$1").trim(*EDGES).asSentence() }
         .filter { dish -> dish.any(Char::isLetter) }
@@ -75,13 +87,13 @@ private fun String.closingIndex(start: Int): Int? {
 
 /**
  * "Pepino Cucumber" vira "Pepino". Um número antes da tradução é o "(" digitado sem Shift. Depois de "contém",
- * "com" e parecidas vem ingrediente, então nada sai.
+ * "com", "e" e parecidas vem ingrediente, então nada sai.
  */
 private fun String.withoutEnglishTail(minWords: Int = 2): String {
     val words = trim().split(' ')
     val kept = words.dropLastWhile { it.hasOnlyEnglish() }
     if (kept.isEmpty() || words.size - kept.size < minWords) return this
-    if (kept.last().normalizedWords().any { it in KEPT_WORDS }) return this
+    if (kept.last().normalizedWords().any { it in JOINING_WORDS }) return this
     return (if (kept.size > 1 && kept.last().all(Char::isDigit)) kept.dropLast(1) else kept).joinToString(" ")
 }
 

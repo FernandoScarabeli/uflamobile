@@ -85,6 +85,22 @@ class MenuTest {
         assertEquals(listOf("Risoto (contém cogumelo shimeji)"), dishesOf("Risoto ( contém cogumelo shimeji )"))
         assertEquals(listOf("Molho (contains soy milk)"), dishesOf("Molho ( contains soy milk )"))
         assertEquals(listOf("Torta (contains peanuts)"), dishesOf("Torta ( contains peanuts )"))
+        for (dish in listOf(
+            "Torta de frango e cream cheese",
+            "Torta de frango com cream cheese",
+            "Torta de frango, cream cheese",
+            "Torta de frango (cream cheese)",
+            "Batata ou sour cream",
+            "Bolo e peanut butter"
+        )) {
+            assertEquals(listOf(dish), dishesOf(dish))
+        }
+        assertEquals(listOf("Torta de frango", "Cream cheese"), dishesOf("Torta de frango / cream cheese"))
+        assertEquals(listOf("Torta de frango", "Cream cheese"), dishesOf("Torta de frango\nCream cheese"))
+        assertEquals(
+            listOf("Torta de frango e cream cheese"),
+            dishesOf("Torta de frango e cream cheese ( chicken and cream cheese pie )")
+        )
         assertEquals(listOf("Grilled chicken"), dishesOf("Grilled chicken"))
         assertEquals(emptyList<String>(), dishesOf(" - \n\n"))
     }

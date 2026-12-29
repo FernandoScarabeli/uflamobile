@@ -285,6 +285,35 @@ class StudentRepositoryTest {
     }
 
     @Test
+    fun `an unreadable day keeps what it had and does not lose the week`() = runTest {
+        val repository = newRepository()
+        val friday = LocalDate.of(2030, 3, 8)
+        val saturday = friday.plusDays(1)
+        site.menus[friday] = "cardapio_almoco"
+        repository.enter()
+        repository.refresh()
+        val before = repository.current().menus.single { it.date == friday }
+
+        site.menus += mapOf(friday to "cardapio_sem_pratos", saturday to "cardapio")
+        assertEquals(SourceError.UNREADABLE, repository.refreshMenus(friday))
+
+        val menus = repository.current().menus.associateBy { it.date }
+        assertEquals(before, menus[friday])
+        assertEquals(2, menus.getValue(saturday).meals.size)
+    }
+
+    @Test
+    fun `the menu check skips an unreadable day`() = runTest {
+        val repository = newRepository()
+        val friday = LocalDate.of(2030, 3, 8)
+        repository.enter()
+        repository.refresh()
+
+        site.menus += mapOf(friday to "cardapio_sem_pratos", friday.plusDays(1) to "cardapio_almoco")
+        assertEquals(listOf(9), repository.checkMenus().map { it.date.dayOfMonth })
+    }
+
+    @Test
     fun `the menu check tells each meal once and asks little`() = runTest {
         val repository = newRepository()
         val friday = LocalDate.of(2030, 3, 8)

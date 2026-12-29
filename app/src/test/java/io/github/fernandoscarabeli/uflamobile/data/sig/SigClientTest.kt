@@ -245,8 +245,18 @@ class SigClientTest {
         val day = LocalDate.of(2030, 3, 4)
         for (page in listOf("cardapio", "login")) {
             site.overrides["POST consultar_cardapios.php"] = site.page(page)
-            assertEquals(SourceError.UNREADABLE, sourceErrorOf { client.fetchMenus(listOf(day)) })
+            assertEquals(emptyList<DayMenu>(), client.fetchMenus(listOf(day)))
         }
+    }
+
+    @Test
+    fun `an empty table skips only its own day`() = runTest {
+        val day = LocalDate.of(2030, 3, 4)
+        site.menus += mapOf(day to "cardapio", day.plusDays(1) to "cardapio_sem_pratos", day.plusDays(2) to "cardapio")
+
+        val menus = client.fetchMenus(List(3) { day.plusDays(it.toLong()) })
+
+        assertEquals(listOf(day, day.plusDays(2)), menus.map { it.date })
     }
 
     @Test
