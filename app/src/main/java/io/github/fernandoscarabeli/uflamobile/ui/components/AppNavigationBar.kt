@@ -5,8 +5,7 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -38,15 +38,17 @@ import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
 import io.github.fernandoscarabeli.uflamobile.ui.theme.animatedColor
 
+private val PillHeight = 32.dp
+
 enum class AppTab(@param:StringRes val label: Int, @param:DrawableRes val icon: Int) {
     HOME(R.string.tab_home, R.drawable.ic_home),
     GRADES(R.string.tab_grades, R.drawable.ic_grades),
-    SCHEDULE(R.string.tab_schedule, R.drawable.ic_calendar),
+    SCHEDULE(R.string.tab_schedule, R.drawable.ic_books),
     ACTIVITIES(R.string.tab_activities, R.drawable.ic_activities),
-    PROFILE(R.string.tab_profile, R.drawable.ic_user)
+    ABSENCES(R.string.absences, R.drawable.ic_absence)
 }
 
-/** Barra de baixo. A pílula verde desliza até a aba escolhida. */
+/** Barra de baixo. A pílula verde desliza até a aba escolhida, a única com o nome à vista. */
 @Composable
 fun AppNavigationBar(selected: AppTab, onSelect: (AppTab) -> Unit, modifier: Modifier = Modifier) {
     val colors = AppTheme.colors
@@ -62,7 +64,7 @@ fun AppNavigationBar(selected: AppTab, onSelect: (AppTab) -> Unit, modifier: Mod
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(start = 8.dp, top = 12.dp, end = 8.dp, bottom = 12.dp)
             .drawBehind {
-                val pill = Size(64.dp.toPx(), 32.dp.toPx())
+                val pill = Size(64.dp.toPx(), PillHeight.toPx())
                 val tabWidth = size.width / AppTab.entries.size
                 drawRoundRect(
                     color = colors.pill,
@@ -76,27 +78,28 @@ fun AppNavigationBar(selected: AppTab, onSelect: (AppTab) -> Unit, modifier: Mod
         AppTab.entries.forEach { tab ->
             val isSelected = tab == selected
             val iconColor by animatedColor(if (isSelected) colors.onPill else colors.secondaryText)
-            val labelColor by animatedColor(if (isSelected) colors.text else colors.secondaryText)
-            Column(
+            val openness by animateFloatAsState(
+                targetValue = if (isSelected) 1f else 0f,
+                animationSpec = tween(AppMotion.TAB_MILLIS, 0, AppMotion.move),
+                label = "tabLabel"
+            )
+            Box(
                 Modifier
                     .weight(1f)
                     .selectable(isSelected, null, null, role = Role.Tab) { onSelect(tab) }
-                    .padding(top = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Icon(
-                    painter = painterResource(tab.icon),
-                    contentDescription = null,
-                    modifier = Modifier.size(24.dp),
-                    tint = iconColor
-                )
+                // Sem o nome, o ícone fica no meio da altura.
+                Box(Modifier.align(BiasAlignment(0f, -openness)).size(PillHeight), Alignment.Center) {
+                    Icon(painterResource(tab.icon), null, Modifier.size(24.dp), iconColor)
+                }
                 Text(
                     text = stringResource(tab.label),
-                    color = labelColor,
-                    style = if (isSelected) AppType.captionStrong else AppType.caption,
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = PillHeight + 4.dp),
+                    // Transparente, mas ainda ali: a altura não muda e o leitor de tela continua lendo.
+                    color = colors.text.copy(alpha = openness),
+                    // Com letra grande, "Atividades" encolhe. A linha fixa mantém os ícones na mesma altura.
+                    style = AppType.captionStrong.copy(lineHeight = 16.sp),
                     maxLines = 1,
-                    // Com cinco abas e letra grande, "Atividades" não cabe.
                     autoSize = TextAutoSize.StepBased(8.sp, AppType.caption.fontSize)
                 )
             }

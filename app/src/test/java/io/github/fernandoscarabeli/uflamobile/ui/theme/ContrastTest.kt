@@ -35,6 +35,8 @@ class ContrastTest {
             "error on surface" to (error to surface),
             "error on background" to (error to background),
             "error background" to (error to errorBackground),
+            "text on error background" to (text to errorBackground),
+            "secondary on error background" to (secondaryText to errorBackground),
             "inverse" to (onInverse to inverse),
             "inverse accent" to (inverseAccent to inverse)
         )
