@@ -1,5 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="@color/widget_background" />
-    <corners android:radius="28dp" />
-</shape>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape>
+            <solid android:color="@color/widget_background" />
+            <corners android:radius="28dp" />
+        </shape>
+    </item>
+    <!-- O filete das placas. -->
+    <item
+        android:bottom="6dp"
+        android:left="6dp"
+        android:right="6dp"
+        android:top="6dp">
+        <shape>
+            <stroke
+                android:width="1.5dp"
+                android:color="@color/widget_outline" />
+            <corners android:radius="22dp" />
+        </shape>
+    </item>
+</layer-list>

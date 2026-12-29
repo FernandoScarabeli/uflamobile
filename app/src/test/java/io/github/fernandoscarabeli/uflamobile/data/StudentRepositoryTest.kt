@@ -11,7 +11,10 @@ import io.github.fernandoscarabeli.uflamobile.data.local.Snapshot
 import io.github.fernandoscarabeli.uflamobile.data.local.StudentChanges
 import io.github.fernandoscarabeli.uflamobile.data.moodle.MoodleClient
 import io.github.fernandoscarabeli.uflamobile.data.sig.SigClient
+import io.github.fernandoscarabeli.uflamobile.domain.ClassSession
+import io.github.fernandoscarabeli.uflamobile.domain.DatedMeal
 import io.github.fernandoscarabeli.uflamobile.domain.DueDate
+import io.github.fernandoscarabeli.uflamobile.domain.MealKind
 import io.github.fernandoscarabeli.uflamobile.domain.News
 import io.github.fernandoscarabeli.uflamobile.domain.Syllabus
 import io.github.fernandoscarabeli.uflamobile.domain.SyllabusAssessment
@@ -29,6 +32,7 @@ import kotlinx.serialization.builtins.nullable
 import kotlinx.serialization.builtins.serializer
 import mockwebserver3.MockResponse
 import okio.Buffer
+import org.jsoup.Jsoup
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -260,6 +264,144 @@ class StudentRepositoryTest {
         assertEquals(setOf(LocalDate.of(2030, 3, 8)), repository.materialDays())
     }
 
+    @Test
+    fun `the menu and the credits come with the update and fail on their own`() = runTest {
+        val repository = newRepository()
+        val friday = LocalDate.of(2030, 3, 8)
+        site.menus[friday] = "cardapio"
+        repository.enter()
+
+        assertEquals(RefreshResult(null, null, null), repository.refresh())
+        val before = repository.current()
+        assertEquals(12, before.restaurantCredits)
+        assertEquals((4..10).map { LocalDate.of(2030, 3, it) }, before.menus.map { it.date })
+        assertEquals(listOf(friday), before.menus.filter { it.meals.isNotEmpty() }.map { it.date })
+
+        site.overrides["POST consultar_cardapios.php"] = MockResponse(code = 503)
+        site.overrides["GET utilizador_ru.php"] = MockResponse(code = 503)
+        assertEquals(RefreshResult(null, null, SourceError.UNAVAILABLE), repository.refresh())
+        assertEquals(before.menus, repository.current().menus)
+        assertEquals(12, repository.current().restaurantCredits)
+    }
+
+    @Test
+    fun `an unreadable day keeps what it had and does not lose the week`() = runTest {
+        val repository = newRepository()
+        val friday = LocalDate.of(2030, 3, 8)
+        val saturday = friday.plusDays(1)
+        site.menus[friday] = "cardapio_almoco"
+        repository.enter()
+        repository.refresh()
+        val before = repository.current().menus.single { it.date == friday }
+
+        site.menus += mapOf(friday to "cardapio_sem_pratos", saturday to "cardapio")
+        assertEquals(SourceError.UNREADABLE, repository.refreshMenus(friday))
+
+        val menus = repository.current().menus.associateBy { it.date }
+        assertEquals(before, menus[friday])
+        assertEquals(2, menus.getValue(saturday).meals.size)
+    }
+
+    @Test
+    fun `the menu check skips an unreadable day`() = runTest {
+        val repository = newRepository()
+        val friday = LocalDate.of(2030, 3, 8)
+        repository.enter()
+        repository.refresh()
+
+        site.menus += mapOf(friday to "cardapio_sem_pratos", friday.plusDays(1) to "cardapio_almoco")
+        assertEquals(listOf(9), repository.checkMenus().map { it.date.dayOfMonth })
+    }
+
+    @Test
+    fun `the menu check tells each meal once and asks little`() = runTest {
+        val repository = newRepository()
+        val friday = LocalDate.of(2030, 3, 8)
+        repository.enter()
+        assertEquals(emptyList<DatedMeal>(), repository.checkMenus())
+
+        site.menus[friday] = "cardapio_almoco"
+        site.requests.clear()
+        assertEquals(listOf(MealKind.LUNCH), repository.checkMenus().map { it.kind })
+        assertEquals(List(2) { "POST consultar_cardapios.php" }, site.requests.map { it.target })
+
+        site.menus[friday] = "cardapio"
+        assertEquals(listOf(MealKind.DINNER), repository.checkMenus().map { it.kind })
+        assertEquals(emptyList<DatedMeal>(), repository.checkMenus())
+
+        site.menus += mapOf(friday.plusDays(1) to "cardapio_almoco", friday.plusDays(3) to "cardapio")
+        assertEquals(listOf(9, 11, 11), repository.checkMenus().map { it.date.dayOfMonth })
+    }
+
+    @Test
+    fun `the menu check does not ask again for a complete day`() = runTest {
+        val repository = newRepository()
+        val friday = LocalDate.of(2030, 3, 8)
+        site.menus[friday] = "cardapio"
+        repository.enter()
+        repository.checkMenus()
+        site.requests.clear()
+
+        repository.checkMenus()
+
+        assertEquals(listOf("9"), site.requests.map { it.fields["data_dia"] })
+    }
+
+    @Test
+    fun `reads the pages of the course once a day, or when a new subject shows up`() = runTest {
+        val repository = newRepository()
+        fun courseRequests() = site.requests.count { request ->
+            listOf("matriz", "progresso", "dados_aluno").any { it in request.target }
+        }
+        repository.enter()
+        val list = site.page("disciplinas")
+        site.overrides["POST disciplinas_cursadas.php"] = list.withoutSubject("222")
+        repository.refresh()
+        val before = repository.current()
+        assertEquals(1, before.subjects.size)
+        assertEquals(3, courseRequests())
+
+        assertEquals(RefreshResult(null, null), repository.refresh())
+        assertEquals(3, courseRequests())
+        assertEquals(before.progress, repository.current().progress)
+        assertEquals(listOf(4), repository.current().subjects.map { it.credits })
+
+        site.overrides.clear()
+        repository.refresh()
+        assertEquals(2, repository.current().subjects.size)
+        assertEquals(6, courseRequests())
+
+        now += Duration.ofDays(1)
+        repository.refresh()
+        assertEquals(9, courseRequests())
+    }
+
+    @Test
+    fun `a course page that failed is read again on the next update`() = runTest {
+        val repository = newRepository()
+        repository.enter()
+        site.overrides["GET progresso_curso.php"] = MockResponse(body = "<p>Em manutenção</p>")
+        assertEquals(RefreshResult(SourceError.UNREADABLE, null), repository.refresh())
+
+        site.overrides.clear()
+        assertEquals(RefreshResult(null, null), repository.refresh())
+        assertNotNull(repository.current().progress)
+    }
+
+    @Test
+    fun `the classes follow who is signed in`() = runTest {
+        val repository = newRepository()
+        assertNull(repository.classes.first())
+
+        repository.enter()
+        assertEquals(emptyList<ClassSession>(), repository.classes.first())
+        repository.refresh()
+        assertEquals(repository.current().classes, repository.classes.first())
+
+        repository.signOut()
+        assertNull(repository.classes.first())
+    }
+
     private suspend fun StudentRepository.materialDays() = current().materials.map { it.firstSeenOn }.toSet()
 
     @Test
@@ -352,6 +494,12 @@ class StudentRepositoryTest {
 
         assertNull(credentials.read())
         assertEquals(0, site.requests.size)
+    }
+
+    private fun MockResponse.withoutSubject(enrollmentId: String): MockResponse {
+        val page = Jsoup.parse(Buffer().also { body!!.writeTo(it) }.readUtf8())
+        page.select("#tabela_disciplinas_cursadas tr:has(a[href*=disciplina=$enrollmentId])").remove()
+        return MockResponse(body = page.outerHtml())
     }
 
     private fun MockResponse.withoutFirstGrade() = MockResponse(

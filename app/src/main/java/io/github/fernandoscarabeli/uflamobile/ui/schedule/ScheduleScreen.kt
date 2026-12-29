@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import io.github.fernandoscarabeli.uflamobile.R
 import io.github.fernandoscarabeli.uflamobile.data.StudentData
 import io.github.fernandoscarabeli.uflamobile.domain.ClassSession
+import io.github.fernandoscarabeli.uflamobile.domain.startOfWeek
 import io.github.fernandoscarabeli.uflamobile.ui.TabHeader
 import io.github.fernandoscarabeli.uflamobile.ui.UpdateState
 import io.github.fernandoscarabeli.uflamobile.ui.asDayMonth
@@ -43,7 +44,7 @@ import io.github.fernandoscarabeli.uflamobile.ui.capitalized
 import io.github.fernandoscarabeli.uflamobile.ui.components.AnimatedSwap
 import io.github.fernandoscarabeli.uflamobile.ui.components.ClassCard
 import io.github.fernandoscarabeli.uflamobile.ui.components.ClassMoment
-import io.github.fernandoscarabeli.uflamobile.ui.components.DayClasses
+import io.github.fernandoscarabeli.uflamobile.ui.components.DayMark
 import io.github.fernandoscarabeli.uflamobile.ui.components.EmptyCard
 import io.github.fernandoscarabeli.uflamobile.ui.components.ListCard
 import io.github.fernandoscarabeli.uflamobile.ui.components.Loading
@@ -58,7 +59,6 @@ import io.github.fernandoscarabeli.uflamobile.ui.theme.pressScale
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.temporal.TemporalAdjusters
 
 private const val DAYS_IN_WEEK = 7L
 
@@ -117,7 +117,7 @@ private fun Week(
     classesByDay: Map<DayOfWeek, List<ClassSession>>,
     onSelectDay: (LocalDate?) -> Unit
 ) {
-    val monday = day.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    val monday = day.startOfWeek()
     Row(Modifier.padding(top = 12.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         SectionHeader(monday.asWeekRange(), Modifier.weight(1f))
         if (day != today) TodayButton { onSelectDay(null) }
@@ -128,9 +128,17 @@ private fun Week(
     ) {
         for (offset in 0 until DAYS_IN_WEEK) {
             val date = monday.plusDays(offset)
+            val mark = classesByDay[date.dayOfWeek].orEmpty().mark()
             WeekDay(
                 date,
-                classesByDay[date.dayOfWeek].orEmpty().summary(),
+                mark,
+                stringResource(
+                    when (mark) {
+                        DayMark.FULL -> R.string.day_with_class
+                        DayMark.HOLLOW -> R.string.day_online_only
+                        DayMark.NONE -> R.string.day_without_class
+                    }
+                ),
                 isSelected = date == day,
                 onClick = { onSelectDay(date.takeIf { it != today }) },
                 Modifier.weight(1f),
@@ -140,10 +148,11 @@ private fun Week(
     }
 }
 
-private fun List<ClassSession>.summary() = when {
-    isEmpty() -> DayClasses.NONE
-    all { it.isOnline } -> DayClasses.ONLINE_ONLY
-    else -> DayClasses.IN_PERSON
+/** Ponto cheio é aula presencial, vazado é só online. */
+private fun List<ClassSession>.mark() = when {
+    isEmpty() -> DayMark.NONE
+    all { it.isOnline } -> DayMark.HOLLOW
+    else -> DayMark.FULL
 }
 
 @Composable

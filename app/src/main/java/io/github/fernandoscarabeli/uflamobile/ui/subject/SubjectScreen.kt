@@ -9,17 +9,14 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
@@ -56,6 +53,7 @@ import io.github.fernandoscarabeli.uflamobile.ui.components.DetailHeader
 import io.github.fernandoscarabeli.uflamobile.ui.components.EmptyCard
 import io.github.fernandoscarabeli.uflamobile.ui.components.GradeBar
 import io.github.fernandoscarabeli.uflamobile.ui.components.ListCard
+import io.github.fernandoscarabeli.uflamobile.ui.components.MarkedDays
 import io.github.fernandoscarabeli.uflamobile.ui.components.PASSING_MARK
 import io.github.fernandoscarabeli.uflamobile.ui.components.Plate
 import io.github.fernandoscarabeli.uflamobile.ui.components.ScreenColumn
@@ -315,7 +313,7 @@ private fun Absences(student: StudentData, subject: Subject, actions: SubjectAct
     ListCard(listOf(count)) {
         Column(Modifier.padding(16.dp), Arrangement.spacedBy(14.dp)) {
             AbsenceMeter(it)
-            if (marked.isNotEmpty()) MarkedDays(marked.sortedDescending(), actions.onUnmarkAbsence)
+            if (marked.isNotEmpty()) MarkedDays(marked, actions.onUnmarkAbsence)
             AppButton(
                 stringResource(R.string.subject_mark_absence),
                 actions.onMarkAbsence,
@@ -323,36 +321,6 @@ private fun Absences(student: StudentData, subject: Subject, actions: SubjectAct
                 ButtonLook.OUTLINE,
                 R.drawable.ic_add
             )
-        }
-    }
-}
-
-/** Os dias que o aluno marcou. Tocar tira a falta. */
-@Composable
-private fun MarkedDays(days: List<LocalDate>, onUnmark: (LocalDate) -> Unit) {
-    val colors = AppTheme.colors
-    val unmark = stringResource(R.string.absence_unmark)
-    Column {
-        Text(stringResource(R.string.absence_marked_by_you), color = colors.secondaryText, style = AppType.labelMedium)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            days.forEach { day ->
-                Row(
-                    Modifier
-                        .clip(CircleShape)
-                        .clickable(onClickLabel = unmark, role = Role.Button) { onUnmark(day) }
-                        // 48 dp de toque em volta de uma etiqueta de 36.
-                        .padding(vertical = 6.dp)
-                        .heightIn(min = 36.dp)
-                        .background(colors.pill, CircleShape)
-                        .padding(start = 14.dp, end = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    val text = "${day.shortWeekday().capitalized()} ${day.asDayMonth()}"
-                    Text(text, Modifier.padding(top = 2.dp), colors.onPill, style = AppType.labelStrong)
-                    Icon(painterResource(R.drawable.ic_remove), null, Modifier.size(16.dp), colors.onPill)
-                }
-            }
         }
     }
 }

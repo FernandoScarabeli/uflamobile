@@ -51,6 +51,7 @@ class RealSigPagesTest {
         val progress = SigPages.progress(page("central_progresso"))
         assertTrue(progress.mandatory.required > 0 && progress.craByTerm.isNotEmpty())
         assertNotNull(SigPages.expectedEnd(page("central_dados_de_aluno")))
+        assertNotNull(SigPages.restaurantCredits(page("ru_utilizador")))
         val report = subjects.map { "${it.code} ${it.gradeStanding()} ${it.absenceCount(emptySet())}" } + classes
         File("build/sig.txt").writeText(report.joinToString("\n"))
     }

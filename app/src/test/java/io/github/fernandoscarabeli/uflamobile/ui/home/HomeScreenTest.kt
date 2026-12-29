@@ -47,7 +47,7 @@ class HomeScreenTest {
             "2030-03-05T15:20" to "amanhã",
             "2030-03-06T15:20" to "hoje",
             "2030-03-06T16:45" to "em 15 min",
-            "2030-03-06T18:05" to "acaba em 35 min"
+            "2030-03-06T18:05" to "35 min"
         )
         val shown = mutableStateOf(SampleNow)
         composeRule.setContent {
@@ -64,16 +64,39 @@ class HomeScreenTest {
     }
 
     @Test
+    fun `sign has the code, the class group, the place and when it ends`() {
+        show()
+
+        assertShows("ABC101", "Turma 10A", "Pavilhão 2, 1º andar", "17:00", "Qua, até 18:40")
+        composeRule.onNodeWithText("Sem aulas à vista").assertDoesNotExist()
+    }
+
+    @Test
+    fun `without classes the beach takes the place of the sign`() {
+        show(SampleStudent.copy(classes = emptyList()))
+
+        assertShows("Sem aulas à vista", "Aproveite o descanso")
+        composeRule.onNodeWithText("Sua próxima aula").assertDoesNotExist()
+    }
+
+    @Test
+    fun `schedule that was never read does not mean there are no classes`() {
+        show(NewStudent, UpdateState(sigError = SourceError.OFFLINE))
+
+        composeRule.onNodeWithText("Sem aulas à vista").assertDoesNotExist()
+    }
+
+    @Test
     fun `everything leads to its screen`() {
         show()
 
+        composeRule.onNodeWithContentDescription("Meu perfil").performClick()
         composeRule.onNodeWithText("PV2-107").performClick()
-        composeRule.onNodeWithText("Notas").performClick()
-        composeRule.onNodeWithText("Faltas").performClick()
-        composeRule.onNodeWithText("ABC102").performScrollTo().performClick()
+        composeRule.onNodeWithText("Marcar falta").performClick()
+        composeRule.onNodeWithText("Nova atividade").performClick()
         composeRule.onNodeWithText("Ver todas").assertHeightIsAtLeast(48.dp).performScrollTo().performClick()
 
-        assertEquals(listOf("aulas 2030-03-06", "notas", "faltas", "ABC102", "atividades"), events)
+        assertEquals(listOf("perfil", "aulas 2030-03-06", "marcar falta", "nova atividade", "atividades"), events)
     }
 
     @Test
@@ -114,10 +137,11 @@ private fun StudentData.withoutActivities() = copy(activities = activities.copy(
 
 fun recordingActions(events: MutableList<String>) = HomeActions(
     onRefresh = { events += "atualizar" },
-    onGrades = { events += "notas" },
-    onSchedule = { events += "aulas ${it ?: "hoje"}" },
+    onSchedule = { events += "aulas $it" },
     onActivities = { events += "atividades" },
     onActivity = { events += it.title },
-    onAbsences = { events += "faltas" },
-    onSubject = { events += it }
+    onRestaurant = { events += "ru" },
+    onMarkAbsence = { events += "marcar falta" },
+    onAddActivity = { events += "nova atividade" },
+    onProfile = { events += "perfil" }
 )

@@ -46,16 +46,17 @@ class ClassWidgetTest {
 
     @Test
     fun `follows the classes along the week`() {
-        val calculus = "Cálculo Numérico"
-        val programming = "Introdução à Programação Orientada a Objetos"
         val expected = mapOf(
-            "2030-03-04T10:00" to WidgetContent("Sua próxima aula", calculus, "PV2-107", "Qua 17:00"),
-            "2030-03-05T10:00" to WidgetContent("Sua próxima aula", calculus, "PV2-107", "Amanhã 17:00"),
-            "2030-03-06T16:59" to WidgetContent("Sua próxima aula", calculus, "PV2-107", "Hoje 17:00"),
-            "2030-03-06T17:00" to WidgetContent("Sua aula agora", calculus, "PV2-107", "Até 18:40"),
-            "2030-03-06T18:40" to WidgetContent("Sua próxima aula", programming, "PV2-107", "Amanhã 19:00")
+            "2030-03-04T10:00" to listOf("Sua próxima aula", "ABC101", "Qua 17:00", "17:00", "Qua, até 18:40"),
+            "2030-03-05T10:00" to listOf("Sua próxima aula", "ABC101", "Amanhã 17:00", "17:00", "Amanhã, até 18:40"),
+            "2030-03-06T16:59" to listOf("Sua próxima aula", "ABC101", "Hoje 17:00", "17:00", "Hoje, até 18:40"),
+            "2030-03-06T17:00" to listOf("Sua aula agora", "ABC101", "Até 18:40", "Até 18:40", null),
+            "2030-03-06T18:40" to listOf("Sua próxima aula", "ABC102", "Amanhã 19:00", "19:00", "Amanhã, até 20:40")
         )
-        for ((time, content) in expected) assertEquals(content, contentAt(time))
+        for ((time, content) in expected) {
+            val lesson = contentAt(time) as WidgetContent.Lesson
+            assertEquals(content, with(lesson) { listOf(label, code, this.time, hour, day) })
+        }
     }
 
     @Test
@@ -85,7 +86,9 @@ class ClassWidgetTest {
             (174 to 196) to WidgetSize.SMALL,
             (260 to 196) to WidgetSize.SMALL,
             (174 to 102) to WidgetSize.NARROW,
-            (90 to 30) to WidgetSize.NARROW
+            (250 to 90) to WidgetSize.NARROW,
+            (181 to 76) to WidgetSize.MINI,
+            (90 to 30) to WidgetSize.MINI
         )
         for ((space, size) in sizes) assertEquals(size, WidgetSize.fitting(space.first, space.second))
     }
@@ -94,10 +97,47 @@ class ClassWidgetTest {
     fun `says why there is no class`() {
         val signedOut = widgetContent(context, isSignedIn = false, null, LocalDateTime.now().toLocalDate())
 
-        assertEquals("Entre no app pra ver suas aulas", signedOut.title)
-        assertEquals("Nenhuma aula no seu horário", contentAt("2030-03-06T10:00", emptyList()).title)
-        val view = inflate(signedOut, WidgetSize.LARGE, 364, 196)
-        assertEquals(View.GONE, view.findViewById<View>(R.id.widget_place).visibility)
+        for ((size, width, height) in spaces) {
+            val view = inflate(signedOut, size, width, height)
+            assertEquals("Entre no app pra ver suas aulas", view.findViewById<TextView>(R.id.widget_title).text)
+            assertEquals(View.GONE, view.findViewById<View>(R.id.widget_place).visibility)
+        }
+        val holidays = inflate(contentAt("2030-03-06T10:00", emptyList()), WidgetSize.LARGE, 364, 196)
+        assertEquals("Sem aulas à\u00A0vista", holidays.findViewById<TextView>(R.id.widget_title).text)
+    }
+
+    @Test
+    fun `beach follows the size when the widget is resized`() {
+        val holidays = contentAt("2030-03-06T10:00", emptyList())
+        val resized = inflate(holidays, WidgetSize.LARGE, 364, 196)
+        holidays.views(context, WidgetSize.NARROW).reapply(context, resized)
+
+        val expected = inflate(holidays, WidgetSize.NARROW, 181, 101).findViewById<View>(R.id.widget_beach)
+        val beach = resized.findViewById<View>(R.id.widget_beach)
+        assertEquals(expected.layoutParams.width, beach.layoutParams.width)
+        assertEquals(expected.layoutParams.height, beach.layoutParams.height)
+        // Passa da borda em vez de espremer.
+        assertEquals(expected.layoutParams.width, expected.width)
+    }
+
+    @Test
+    fun `long name in a short widget ends in an ellipsis without shrinking`() {
+        val long = contentAt("2030-03-06T18:50")
+        val density = context.resources.displayMetrics.density
+        for ((size, width, height) in spaces.filterNot { it.first.isTall }) {
+            val title = inflate(long, size, width, height).findViewById<TextView>(R.id.widget_title)
+            assertEquals(1, title.lineCount)
+            assertEquals(size.small * density, title.textSize)
+        }
+    }
+
+    @Test
+    fun `room comes back after signing in`() {
+        for ((size, width, height) in spaces) {
+            val view = inflate(WidgetContent.SignedOut, size, width, height)
+            contentAt("2030-03-06T10:00").views(context, size).reapply(context, view)
+            assertEquals(View.VISIBLE, view.findViewById<View>(R.id.widget_place).visibility)
+        }
     }
 
     @Test
@@ -118,7 +158,10 @@ class ClassWidgetTest {
         Triple(WidgetSize.LARGE, 320, 180),
         Triple(WidgetSize.STRIP, 364, 102),
         Triple(WidgetSize.SMALL, 174, 196),
-        Triple(WidgetSize.NARROW, 174, 102)
+        Triple(WidgetSize.NARROW, 174, 102),
+        Triple(WidgetSize.STRIP, 300, 96),
+        Triple(WidgetSize.NARROW, 250, 90),
+        Triple(WidgetSize.MINI, 181, 76)
     )
 
     private fun inflate(content: WidgetContent, size: WidgetSize, width: Int, height: Int): View {
@@ -135,7 +178,9 @@ class ClassWidgetTest {
         val contents = listOf(
             contentAt("2030-03-06T10:00"),
             contentAt("2030-03-06T18:50"),
-            contentAt("2030-03-06T10:00", emptyList())
+            contentAt("2030-03-06T17:30"),
+            contentAt("2030-03-06T10:00", emptyList()),
+            WidgetContent.SignedOut
         )
         val density = context.resources.displayMetrics.density
         val sheet = FrameLayout(context).apply { setBackgroundColor(Color.GRAY) }
@@ -152,7 +197,7 @@ class ClassWidgetTest {
             x += width + 8
         }
         val exact = { dp: Int -> MeasureSpec.makeMeasureSpec((dp * density).toInt(), MeasureSpec.EXACTLY) }
-        sheet.measure(exact(x + 8), exact(620))
+        sheet.measure(exact(x + 8), exact(1030))
         sheet.layout(0, 0, sheet.measuredWidth, sheet.measuredHeight)
         val image = Bitmap.createBitmap(sheet.width, sheet.height, Bitmap.Config.ARGB_8888)
         sheet.draw(Canvas(image))
@@ -160,17 +205,30 @@ class ClassWidgetTest {
     }
 
     private fun assertNothingIsCut(root: View, size: WidgetSize) {
-        for (id in listOf(R.id.widget_label, R.id.widget_title, R.id.widget_room, R.id.widget_time)) {
-            val view = root.findViewById<TextView>(id)
+        for (id in TEXTS) {
+            val view = root.findViewById<TextView>(id) ?: continue
             if (view.visibility != View.VISIBLE || view.text.isEmpty()) continue
-            val text = view.layout
+            // Dentro de um bloco escondido, o texto nem é medido.
+            val text = view.layout ?: continue
             assertTrue("${view.text} em ${view.height} px", view.height >= text.height)
-            // No menor de todos, só um nome muito comprido termina em reticências.
-            if (size !=
-                WidgetSize.NARROW
-            ) {
+            // Nos baixos, só o nome comprido da matéria termina em reticências.
+            val isLongName = id == R.id.widget_title && view.text.startsWith("Introdução")
+            if (size.isTall || !isLongName) {
                 assertEquals(view.text.toString(), 0, text.getEllipsisCount(text.lineCount - 1))
             }
         }
+    }
+
+    private companion object {
+        val TEXTS = listOf(
+            R.id.widget_label,
+            R.id.widget_title,
+            R.id.widget_code,
+            R.id.widget_group,
+            R.id.widget_room,
+            R.id.widget_where,
+            R.id.widget_time,
+            R.id.widget_day
+        )
     }
 }

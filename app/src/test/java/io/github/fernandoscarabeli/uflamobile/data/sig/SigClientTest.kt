@@ -2,10 +2,13 @@ package io.github.fernandoscarabeli.uflamobile.data.sig
 
 import io.github.fernandoscarabeli.uflamobile.data.FakeSite
 import io.github.fernandoscarabeli.uflamobile.data.SourceError
+import io.github.fernandoscarabeli.uflamobile.data.SourceException
 import io.github.fernandoscarabeli.uflamobile.data.sourceErrorOf
 import io.github.fernandoscarabeli.uflamobile.domain.Assessment
 import io.github.fernandoscarabeli.uflamobile.domain.ClassSession
 import io.github.fernandoscarabeli.uflamobile.domain.CourseProgress
+import io.github.fernandoscarabeli.uflamobile.domain.DayMenu
+import io.github.fernandoscarabeli.uflamobile.domain.Meal
 import io.github.fernandoscarabeli.uflamobile.domain.Requirement
 import io.github.fernandoscarabeli.uflamobile.domain.TermCra
 import java.time.DayOfWeek
@@ -13,6 +16,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
+import org.jsoup.Jsoup
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -83,7 +87,7 @@ class SigClientTest {
             }.fields["cod_periodo_letivo"]
         )
         assertFalse(term.hasUnreadablePart)
-        assertEquals(mapOf("ABC123" to 4), term.credits)
+        assertEquals(mapOf("ABC123" to 4), term.course?.credits)
         val (calculus, writing) = term.subjects
         assertEquals("111", calculus.enrollmentId)
         assertEquals("ABC123", calculus.code)
@@ -150,7 +154,7 @@ class SigClientTest {
                 craByTerm = listOf(TermCra("2029/1", 70.1), TermCra("2029/2", 86.0)),
                 expectedEnd = "2032/2"
             ),
-            fetchTerm().progress
+            fetchTerm().course?.progress
         )
     }
 
@@ -160,7 +164,7 @@ class SigClientTest {
 
         val term = fetchTerm()
 
-        assertNull(term.progress)
+        assertNull(term.course!!.progress)
         assertTrue(term.hasUnreadablePart)
         assertEquals(2, term.subjects.size)
     }
@@ -195,9 +199,86 @@ class SigClientTest {
     }
 
     @Test
+    fun `a row without cells does not break the page`() {
+        val table = "<table id=tabela_notas><tr><th id=coluna_n1>P1</th></tr><tr></tr>" +
+            "<tr><td>Pesos:</td></tr><tr><td>Notas:</td></tr></table>"
+
+        // O peso não está lá, então é página ilegível, e não um erro que fecharia o app.
+        val error = runCatching { SigPages.assessments(Jsoup.parse(table)) }.exceptionOrNull()
+        assertTrue("$error", error is SourceException)
+    }
+
+    @Test
     fun `notices when the session expires`() = runTest {
         site.overrides["GET horario.php"] = site.page("login")
 
         assertEquals(SourceError.SESSION_EXPIRED, sourceErrorOf { fetchTerm() })
+    }
+
+    @Test
+    fun `reads the menu of each day without signing in`() = runTest {
+        val day = LocalDate.of(2030, 3, 4)
+        site.menus += mapOf(day to "cardapio", day.plusDays(1) to "cardapio_almoco")
+
+        val (both, onlyLunch, none) = client.fetchMenus(List(3) { day.plusDays(it.toLong()) })
+
+        assertEquals(
+            Meal(
+                main = listOf("Peixe inventado"),
+                vegetarian = listOf("Torta de legumes (contém amendoim)"),
+                vegan = listOf("Torta de legumes (contém amendoim)"),
+                side = listOf("Purê de abóbora"),
+                salad = listOf("Repolho", "Pepino"),
+                base = listOf("Arroz", "Feijão")
+            ),
+            both.lunch
+        )
+        assertEquals(listOf("Frango de exemplo", "Carne fictícia"), both.dinner?.main)
+        assertEquals(both.lunch, onlyLunch.lunch)
+        assertNull(onlyLunch.dinner)
+        assertEquals(DayMenu(day.plusDays(2)), none)
+        assertTrue(site.requests.all { it.target == "POST consultar_cardapios.php" })
+    }
+
+    @Test
+    fun `never shows the menu of another day or of an unknown page`() = runTest {
+        val day = LocalDate.of(2030, 3, 4)
+        for (page in listOf("cardapio", "login")) {
+            site.overrides["POST consultar_cardapios.php"] = site.page(page)
+            assertEquals(emptyList<DayMenu>(), client.fetchMenus(listOf(day)))
+        }
+    }
+
+    @Test
+    fun `an empty table skips only its own day`() = runTest {
+        val day = LocalDate.of(2030, 3, 4)
+        site.menus += mapOf(day to "cardapio", day.plusDays(1) to "cardapio_sem_pratos", day.plusDays(2) to "cardapio")
+
+        val menus = client.fetchMenus(List(3) { day.plusDays(it.toLong()) })
+
+        assertEquals(listOf(day, day.plusDays(2)), menus.map { it.date })
+    }
+
+    @Test
+    fun `reads the day when the year comes in a text field`() = runTest {
+        site.overrides["POST consultar_cardapios.php"] = MockResponse(
+            body = """
+                <select name="data_dia"><option value="1" selected="selected">1</option></select>
+                <select name="data_mes"><option value="1" selected="selected">Janeiro</option></select>
+                <input type="text" name="data_ano" value="2031" />
+                <div class="lista dados"><p>Nenhum cardápio cadastrado para o dia 01/01/2031.</p></div>
+            """
+        )
+        val day = LocalDate.of(2031, 1, 1)
+        assertEquals(listOf(DayMenu(day)), client.fetchMenus(listOf(day)))
+    }
+
+    @Test
+    fun `reads the credits of the active card`() = runTest {
+        client.signIn(FakeSite.USERNAME, FakeSite.PASSWORD)
+        assertEquals(12, client.fetchRestaurantCredits())
+
+        site.overrides["GET utilizador_ru.php"] = MockResponse(body = "<div id=conteudo>Nenhum registro</div>")
+        assertNull(client.fetchRestaurantCredits())
     }
 }

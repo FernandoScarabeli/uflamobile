@@ -3,12 +3,10 @@ package io.github.fernandoscarabeli.uflamobile.ui
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,8 +31,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -52,9 +52,13 @@ import androidx.navigation.toRoute
 import io.github.fernandoscarabeli.uflamobile.R
 import io.github.fernandoscarabeli.uflamobile.data.StudentData
 import io.github.fernandoscarabeli.uflamobile.data.local.ThemeChoice
+import io.github.fernandoscarabeli.uflamobile.data.sig.SigClient
 import io.github.fernandoscarabeli.uflamobile.domain.Activity
+import io.github.fernandoscarabeli.uflamobile.domain.MealKind
 import io.github.fernandoscarabeli.uflamobile.notifications.NotificationKind
 import io.github.fernandoscarabeli.uflamobile.notifications.NotificationTarget
+import io.github.fernandoscarabeli.uflamobile.ui.absences.AbsencesActions
+import io.github.fernandoscarabeli.uflamobile.ui.absences.AbsencesScreen
 import io.github.fernandoscarabeli.uflamobile.ui.absences.MarkAbsenceSheet
 import io.github.fernandoscarabeli.uflamobile.ui.activities.ActivitiesActions
 import io.github.fernandoscarabeli.uflamobile.ui.activities.ActivitiesScreen
@@ -74,6 +78,8 @@ import io.github.fernandoscarabeli.uflamobile.ui.home.HomeActions
 import io.github.fernandoscarabeli.uflamobile.ui.home.HomeScreen
 import io.github.fernandoscarabeli.uflamobile.ui.profile.ProfileActions
 import io.github.fernandoscarabeli.uflamobile.ui.profile.ProfileScreen
+import io.github.fernandoscarabeli.uflamobile.ui.restaurant.RestaurantActions
+import io.github.fernandoscarabeli.uflamobile.ui.restaurant.RestaurantScreen
 import io.github.fernandoscarabeli.uflamobile.ui.schedule.ScheduleScreen
 import io.github.fernandoscarabeli.uflamobile.ui.subject.SubjectActions
 import io.github.fernandoscarabeli.uflamobile.ui.subject.SubjectScreen
@@ -102,6 +108,9 @@ internal data object ActivitiesRoute
 internal data object ProfileRoute
 
 @Serializable
+internal data object AbsencesRoute
+
+@Serializable
 internal data class SubjectRoute(val enrollmentId: String)
 
 @Serializable
@@ -117,17 +126,23 @@ internal data class SubjectMaterialsRoute(val subjectCode: String)
 @Serializable
 internal data class ActivityFormRoute(val activityId: String? = null)
 
+@Serializable
+internal data object RestaurantRoute
+
 private val AppTab.route: Any
     get() = when (this) {
         AppTab.HOME -> HomeRoute
         AppTab.GRADES -> GradesRoute
         AppTab.SCHEDULE -> ScheduleRoute
         AppTab.ACTIVITIES -> ActivitiesRoute
-        AppTab.PROFILE -> ProfileRoute
+        AppTab.ABSENCES -> AbsencesRoute
+        AppTab.RESTAURANT -> RestaurantRoute
     }
 
 /** A aba da tela aberta. O formulário não tem barra, então fica sem aba. */
 private fun NavDestination.tab(): AppTab? = AppTab.entries.find { hasRoute(it.route::class) } ?: when {
+    hasRoute<ProfileRoute>() -> AppTab.HOME
+
     hasRoute<SubjectRoute>() -> AppTab.GRADES
 
     hasRoute<DoneActivitiesRoute>() || hasRoute<DeletedActivitiesRoute>() || hasRoute<SubjectMaterialsRoute>() ->
@@ -145,6 +160,8 @@ data class AppSettings(
 /** O que as telas pedem pro resto do app. */
 class StudentActions(
     val onRefresh: () -> Unit,
+    /** Um dia da semana que apareceu na tela do RU. */
+    val onShowMenuWeek: (LocalDate) -> Unit,
     val onTheme: (ThemeChoice) -> Unit,
     val onSetNotification: (NotificationKind, Boolean) -> Unit,
     val onSignOut: () -> Unit,
@@ -175,8 +192,15 @@ fun StudentApp(
     val openUrl = rememberOpenUrl()
     // Nulo é hoje. Se o dia virar com o app aberto, volta pra hoje.
     var scheduleDay by rememberSaveable(now.toLocalDate()) { mutableStateOf<LocalDate?>(null) }
+    // Nulos são a próxima refeição.
+    var menuDay by rememberSaveable(now.toLocalDate()) { mutableStateOf<LocalDate?>(null) }
+    var menuKind by rememberSaveable(now.toLocalDate()) { mutableStateOf<MealKind?>(null) }
     val openTab = { tab: AppTab ->
         if (tab == AppTab.SCHEDULE) scheduleDay = null
+        if (tab == AppTab.RESTAURANT) {
+            menuDay = null
+            menuKind = null
+        }
         navController.openTab(tab, currentTab)
     }
 
@@ -226,117 +250,136 @@ fun StudentApp(
         showUndo(resources.getString(message)) { actions.onSetHandedIn(activity, !isHandedIn) }
     }
 
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
-        Box(Modifier.weight(1f)) {
-            NavHost(
-                navController,
-                startDestination = HomeRoute,
-                modifier = Modifier.fillMaxSize(),
-                enterTransition = { if (targetState.isForm()) AppMotion.rise() else enterScreen(isBack = false) },
-                exitTransition = { if (targetState.isForm()) AppMotion.fadeOut() else leaveScreen(isBack = false) },
-                popEnterTransition = { if (initialState.isForm()) AppMotion.fadeIn() else enterScreen(isBack = true) },
-                popExitTransition = { if (initialState.isForm()) AppMotion.sink() else leaveScreen(isBack = true) }
-            ) {
-                composable<HomeRoute> {
-                    val homeActions = HomeActions(
-                        onRefresh = actions.onRefresh,
-                        onGrades = { openTab(AppTab.GRADES) },
-                        onSchedule = { day ->
-                            openTab(AppTab.SCHEDULE)
-                            scheduleDay = day?.takeIf { it != now.toLocalDate() }
-                        },
-                        onActivities = { openTab(AppTab.ACTIVITIES) },
-                        onActivity = openActivity,
-                        onAbsences = { openAbsences(null) },
-                        onSubject = { open(SubjectRoute(it)) }
-                    )
-                    HomeScreen(student, update, now, homeActions)
-                }
-                composable<GradesRoute> {
-                    GradesScreen(student, update, now.toLocalDate(), actions.onRefresh, { open(SubjectRoute(it)) })
-                }
-                composable<ScheduleRoute> {
-                    ScheduleScreen(student, update, now, scheduleDay, { scheduleDay = it }, actions.onRefresh)
-                }
-                composable<ActivitiesRoute> {
-                    val activitiesActions = ActivitiesActions(
-                        onRefresh = actions.onRefresh,
-                        onOpen = openActivity,
-                        onAdd = { open(ActivityFormRoute()) },
-                        onDone = { open(DoneActivitiesRoute) },
-                        onDeleted = { open(DeletedActivitiesRoute) },
-                        onSubjectMaterials = { open(SubjectMaterialsRoute(it)) },
-                        onOpenUrl = openUrl
-                    )
-                    val hasNotice = notices.currentSnackbarData != null
-                    ActivitiesScreen(student, update, now, activitiesActions, hasNotice)
-                }
-                composable<ProfileRoute> {
-                    ProfileScreen(
-                        student,
-                        update,
-                        now.toLocalDate(),
-                        settings,
-                        ProfileActions(
-                            onRefresh = actions.onRefresh,
-                            onTheme = actions.onTheme,
-                            onSetNotification = actions.onSetNotification,
-                            onSignOut = actions.onSignOut
-                        )
-                    )
-                }
-                composable<DoneActivitiesRoute> { DoneActivitiesScreen(student, now, goBack, openActivity) }
-                composable<DeletedActivitiesRoute> {
-                    DeletedActivitiesScreen(student, goBack, onRestore = { setActivityDeleted(it, false) })
-                }
-                composable<SubjectMaterialsRoute> { entry ->
-                    val code = entry.toRoute<SubjectMaterialsRoute>().subjectCode
-                    SubjectMaterialsScreen(student, code, now.toLocalDate(), goBack, openUrl)
-                }
-                composable<ActivityFormRoute> { entry ->
-                    val id = entry.toRoute<ActivityFormRoute>().activityId
-                    val activity = student.activities.active.find { it.id == id }
-                    // Se a atividade sumir com o formulário aberto, não há mais o que editar.
-                    if (id != null && activity == null) return@composable
-                    ActivityFormScreen(
-                        activity,
-                        student.subjects,
-                        now.toLocalDate(),
-                        onSave = { edited ->
-                            // Salvar sem mudar nada não conta como edição.
-                            if (edited != activity) actions.onSaveActivity(activity, edited)
-                            goBack()
-                        },
-                        onBack = goBack,
-                        // As com data apagam pela folha de detalhes, que as sem data não abrem.
-                        onDelete = if (activity == null || activity.due != null) {
-                            null
-                        } else {
-                            {
-                                goBack()
-                                setActivityDeleted(activity, true)
-                            }
-                        }
-                    )
-                }
-                composable<SubjectRoute> { entry ->
-                    val id = entry.toRoute<SubjectRoute>().enrollmentId
-                    // Se a matéria sair do SIG com a tela aberta, não há mais o que mostrar.
-                    val subject = student.subjects.find { it.enrollmentId == id } ?: return@composable
-                    val subjectActions = SubjectActions(
-                        onBack = goBack,
-                        onMaterials = { open(SubjectMaterialsRoute(subject.code)) },
-                        onMarkAbsence = { openAbsences(id) },
-                        onUnmarkAbsence = { day -> setAbsence(id, day, false) }
-                    )
-                    SubjectScreen(student, subject, now, subjectActions)
-                }
+    val isBarHidden = currentEntry != null && currentTab == null
+    ScreenWithBar(isBarHidden, bar = { BottomBar(currentTab, isBarHidden, openTab) }) {
+        NavHost(
+            navController,
+            startDestination = HomeRoute,
+            modifier = Modifier.fillMaxSize(),
+            enterTransition = { if (targetState.isForm()) AppMotion.rise() else enterScreen(isBack = false) },
+            exitTransition = { if (targetState.isForm()) AppMotion.fadeOut() else leaveScreen(isBack = false) },
+            popEnterTransition = { if (initialState.isForm()) AppMotion.fadeIn() else enterScreen(isBack = true) },
+            popExitTransition = { if (initialState.isForm()) AppMotion.sink() else leaveScreen(isBack = true) }
+        ) {
+            composable<HomeRoute> {
+                val homeActions = HomeActions(
+                    onRefresh = actions.onRefresh,
+                    onSchedule = { day ->
+                        openTab(AppTab.SCHEDULE)
+                        scheduleDay = day.takeIf { it != now.toLocalDate() }
+                    },
+                    onActivities = { openTab(AppTab.ACTIVITIES) },
+                    onActivity = openActivity,
+                    onRestaurant = { openTab(AppTab.RESTAURANT) },
+                    onMarkAbsence = { openAbsences(null) },
+                    onAddActivity = { open(ActivityFormRoute()) },
+                    onProfile = { open(ProfileRoute) }
+                )
+                HomeScreen(student, update, now, homeActions)
             }
-            SnackbarHost(notices, Modifier.align(Alignment.BottomCenter).widthIn(max = 600.dp).padding(16.dp)) {
-                Notice(it.visuals.message, it.visuals.actionLabel.orEmpty(), it::performAction, NoticeKind.DONE)
+            composable<RestaurantRoute> {
+                val restaurantActions = RestaurantActions(
+                    onRefresh = actions.onRefresh,
+                    onDay = { menuDay = it },
+                    onMeal = { menuKind = it },
+                    onShowWeek = actions.onShowMenuWeek,
+                    onBuyCredits = { openUrl(SigClient.RESTAURANT_URL) }
+                )
+                RestaurantScreen(student, update, now, menuDay, menuKind, restaurantActions)
+            }
+            composable<AbsencesRoute> {
+                val absencesActions = AbsencesActions(
+                    onRefresh = actions.onRefresh,
+                    onMark = { openAbsences(null) },
+                    onUnmark = { id, day -> setAbsence(id, day, false) }
+                )
+                val hasNotice = notices.currentSnackbarData != null
+                AbsencesScreen(student, update, now.toLocalDate(), absencesActions, hasNotice)
+            }
+            composable<GradesRoute> {
+                GradesScreen(student, update, now.toLocalDate(), actions.onRefresh, { open(SubjectRoute(it)) })
+            }
+            composable<ScheduleRoute> {
+                ScheduleScreen(student, update, now, scheduleDay, { scheduleDay = it }, actions.onRefresh)
+            }
+            composable<ActivitiesRoute> {
+                val activitiesActions = ActivitiesActions(
+                    onRefresh = actions.onRefresh,
+                    onOpen = openActivity,
+                    onAdd = { open(ActivityFormRoute()) },
+                    onDone = { open(DoneActivitiesRoute) },
+                    onDeleted = { open(DeletedActivitiesRoute) },
+                    onSubjectMaterials = { open(SubjectMaterialsRoute(it)) },
+                    onOpenUrl = openUrl
+                )
+                val hasNotice = notices.currentSnackbarData != null
+                ActivitiesScreen(student, update, now, activitiesActions, hasNotice)
+            }
+            composable<ProfileRoute> {
+                ProfileScreen(
+                    student,
+                    update,
+                    now.toLocalDate(),
+                    settings,
+                    ProfileActions(
+                        onBack = goBack,
+                        onRefresh = actions.onRefresh,
+                        onTheme = actions.onTheme,
+                        onSetNotification = actions.onSetNotification,
+                        onSignOut = actions.onSignOut
+                    )
+                )
+            }
+            composable<DoneActivitiesRoute> { DoneActivitiesScreen(student, now, goBack, openActivity) }
+            composable<DeletedActivitiesRoute> {
+                DeletedActivitiesScreen(student, goBack, onRestore = { setActivityDeleted(it, false) })
+            }
+            composable<SubjectMaterialsRoute> { entry ->
+                val code = entry.toRoute<SubjectMaterialsRoute>().subjectCode
+                SubjectMaterialsScreen(student, code, now.toLocalDate(), goBack, openUrl)
+            }
+            composable<ActivityFormRoute> { entry ->
+                val id = entry.toRoute<ActivityFormRoute>().activityId
+                val activity = student.activities.active.find { it.id == id }
+                // Se a atividade sumir com o formulário aberto, não há mais o que editar.
+                if (id != null && activity == null) return@composable
+                ActivityFormScreen(
+                    activity,
+                    student.subjects,
+                    now.toLocalDate(),
+                    onSave = { edited ->
+                        // Salvar sem mudar nada não conta como edição.
+                        if (edited != activity) actions.onSaveActivity(activity, edited)
+                        goBack()
+                    },
+                    onBack = goBack,
+                    // As com data apagam pela folha de detalhes, que as sem data não abrem.
+                    onDelete = if (activity == null || activity.due != null) {
+                        null
+                    } else {
+                        {
+                            goBack()
+                            setActivityDeleted(activity, true)
+                        }
+                    }
+                )
+            }
+            composable<SubjectRoute> { entry ->
+                val id = entry.toRoute<SubjectRoute>().enrollmentId
+                // Se a matéria sair do SIG com a tela aberta, não há mais o que mostrar.
+                val subject = student.subjects.find { it.enrollmentId == id } ?: return@composable
+                val subjectActions = SubjectActions(
+                    onBack = goBack,
+                    onMaterials = { open(SubjectMaterialsRoute(subject.code)) },
+                    onMarkAbsence = { openAbsences(id) },
+                    onUnmarkAbsence = { day -> setAbsence(id, day, false) }
+                )
+                SubjectScreen(student, subject, now, subjectActions)
             }
         }
-        BottomBar(currentTab, isHidden = currentEntry != null && currentTab == null, openTab)
+        SnackbarHost(notices, Modifier.align(Alignment.BottomCenter).widthIn(max = 600.dp).padding(16.dp)) {
+            Notice(it.visuals.message, it.visuals.actionLabel.orEmpty(), it::performAction, NoticeKind.DONE)
+        }
     }
 
     LaunchedEffect(target) {
@@ -344,6 +387,12 @@ fun StudentApp(
             null -> return@LaunchedEffect
 
             NotificationTarget.Activities -> openTab(AppTab.ACTIVITIES)
+
+            is NotificationTarget.Menu -> {
+                openTab(AppTab.RESTAURANT)
+                menuDay = target.date
+                menuKind = target.kind
+            }
 
             is NotificationTarget.SubjectGrades -> {
                 openTab(AppTab.GRADES)
@@ -395,6 +444,28 @@ private fun ScreenChange.enterScreen(isBack: Boolean) = AppMotion.enterFrom(dire
 
 private fun ScreenChange.leaveScreen(isBack: Boolean) = AppMotion.leaveTo(direction(isBack))
 
+/**
+ * A tela em cima e a barra embaixo. Enquanto a barra sobe ou desce, a tela já fica com o tamanho final, em
+ * vez de ser medida de novo a cada quadro.
+ */
+@Composable
+private fun ScreenWithBar(isBarHidden: Boolean, bar: @Composable () -> Unit, screen: @Composable BoxScope.() -> Unit) =
+    Layout(
+        content = {
+            Box(content = screen)
+            Box { bar() }
+        },
+        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+    ) { (screenArea, barArea), constraints ->
+        val barBox = barArea.measure(constraints.copy(minWidth = 0, minHeight = 0))
+        val height = constraints.maxHeight - if (isBarHidden) 0 else barBox.height
+        val screenBox = screenArea.measure(Constraints.fixed(constraints.maxWidth, height))
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            screenBox.place(0, 0)
+            barBox.place(0, constraints.maxHeight - barBox.height)
+        }
+    }
+
 /** Desce quando o formulário abre. Enquanto desce, continua com a última aba marcada. */
 @Composable
 private fun BottomBar(currentTab: AppTab?, isHidden: Boolean, onSelect: (AppTab) -> Unit) {
@@ -403,8 +474,8 @@ private fun BottomBar(currentTab: AppTab?, isHidden: Boolean, onSelect: (AppTab)
     SideEffect { lastTab = shownTab }
     AnimatedVisibility(
         !isHidden,
-        enter = expandVertically(tween(AppMotion.SCREEN_MILLIS, 0, AppMotion.enter), Alignment.Top),
-        exit = shrinkVertically(tween(AppMotion.SCREEN_MILLIS, 0, AppMotion.enter), Alignment.Top)
+        enter = slideInVertically(tween(AppMotion.SCREEN_MILLIS, 0, AppMotion.enter)) { it },
+        exit = slideOutVertically(tween(AppMotion.SCREEN_MILLIS, 0, AppMotion.enter)) { it }
     ) {
         AppNavigationBar(shownTab, onSelect)
     }

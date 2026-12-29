@@ -5,8 +5,11 @@ import io.github.fernandoscarabeli.uflamobile.data.SourceException
 import io.github.fernandoscarabeli.uflamobile.domain.Assessment
 import io.github.fernandoscarabeli.uflamobile.domain.ClassSession
 import io.github.fernandoscarabeli.uflamobile.domain.CourseProgress
+import io.github.fernandoscarabeli.uflamobile.domain.DayMenu
+import io.github.fernandoscarabeli.uflamobile.domain.Meal
 import io.github.fernandoscarabeli.uflamobile.domain.Requirement
 import io.github.fernandoscarabeli.uflamobile.domain.TermCra
+import io.github.fernandoscarabeli.uflamobile.domain.dishesOf
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -87,7 +90,7 @@ internal object SigPages {
         val rows = table.select("tr")
         val headers = rows.firstOrNull { it.selectFirst(ASSESSMENT_HEADER) != null }?.children() ?: return emptyList()
 
-        fun row(label: String) = rows.firstOrNull { it.child(0).text().startsWith(label) }?.children()
+        fun row(label: String) = rows.firstOrNull { it.label().startsWith(label) }?.children()
         val weights = row("Pesos:") ?: unreadable("pesos")
         val grades = row("Notas:") ?: unreadable("notas")
         val dates = row("Data da Avaliação:")
@@ -181,6 +184,51 @@ internal object SigPages {
     fun expectedEnd(page: Document): String? =
         page.field("Semestre Letivo de Previsão de Término")?.takeIf(TERM::matches)
 
+    /** O cardápio do RU em [day]. Só vale se a página for mesmo desse dia. */
+    fun menu(page: Document, day: LocalDate): DayMenu {
+        // Fora dos anos da lista, como na virada do ano, o SIG troca a lista por um campo de texto.
+        val shownDay = listOf("dia", "mes", "ano").map {
+            page.selectFirst(
+                "select[name=data_$it] option[selected], input[name=data_$it]"
+            )?.attr("value")?.toIntOrNull()
+        }
+        if (shownDay != listOf(day.dayOfMonth, day.monthValue, day.year)) unreadable("dia do cardápio")
+        val content = page.selectFirst("div.lista.dados") ?: unreadable("cardápio")
+        val table = content.selectFirst("table.tabela")
+            ?: return if (content.text().startsWith("Nenhum")) DayMenu(day) else unreadable("tabela do cardápio")
+        val meals = table.select("thead tr").last()?.select("> th")?.map { it.text() }.orEmpty()
+        val rows = table.select("tbody > tr")
+
+        fun meal(name: String): Meal? {
+            val column = meals.indexOf(name).takeIf { it >= 0 } ?: return null
+
+            fun dishes(label: String) = rows.firstOrNull { it.label().startsWith(label) }
+                ?.select("> td")?.getOrNull(column)?.wholeText()?.let(::dishesOf).orEmpty()
+            return Meal(
+                main = dishes("Prato Proteico"),
+                vegetarian = dishes("Prato Vegetariano"),
+                vegan = dishes("Prato Vegano"),
+                side = dishes("Guarnição"),
+                salad = dishes("Salada"),
+                base = dishes("Prato Base")
+            ).takeIf { it != Meal() }
+        }
+        val menu = DayMenu(day, meal("Almoço"), meal("Jantar"))
+        // Tabela sem nenhum prato conhecido é página que mudou, e não dia sem cardápio.
+        if (menu.meals.isEmpty()) unreadable("pratos do cardápio")
+        return menu
+    }
+
+    /** Créditos do RU. Nulo se o aluno não tiver cadastro lá. */
+    fun restaurantCredits(page: Document): Int? {
+        val table = page.selectFirst("table#tabela_utilizador_ru")
+            ?: return if (page.selectFirst("#conteudo") != null) null else unreadable("créditos do RU")
+        val column = table.select("thead th").indexOfFirst { CREDITS_HEADER.matches(it.text()) }
+        val rows = table.select("tbody > tr").map { it.select("> td") }.filter { it.size > 1 }
+        val row = rows.firstOrNull { cells -> cells.any { it.text() == "Ativo" } } ?: rows.firstOrNull() ?: return null
+        return row.getOrNull(column)?.number()?.toInt() ?: unreadable("saldo do RU")
+    }
+
     /** O texto depois do rótulo, em `<p><strong>Rótulo:</strong> texto</p>`. */
     private fun Document.field(label: String): String? = select("p:has(> strong)").firstOrNull {
         it.selectFirst("strong")!!.text() == "$label:"
@@ -208,6 +256,9 @@ internal object SigPages {
                 ?.ifEmpty { null }
         )
     }
+
+    /** O texto da primeira célula. Vazio se a linha não tiver nenhuma. */
+    private fun Element.label(): String = firstElementChild()?.text().orEmpty()
 
     private fun Document.termForm(): Element? = selectFirst("form:has(select[name=cod_periodo_letivo])")
 
@@ -243,6 +294,8 @@ internal object SigPages {
     private const val HOURS_COLUMNS = 5
     private const val ACTIVITY_COLUMNS = 3
 
+    /** Esta página mistura duas codificações, e o "é" pode chegar trocado. */
+    private val CREDITS_HEADER = Regex("Cr.ditos")
     private val TERM = Regex("\\d{4}/\\d")
     private val SUBJECT_CODE = Regex("[A-Z]{3}\\d{3}")
     private val CLASS_HOURS = Regex("(\\d{2}:\\d{2}):\\d{2} - (\\d{2}:\\d{2}):\\d{2}")

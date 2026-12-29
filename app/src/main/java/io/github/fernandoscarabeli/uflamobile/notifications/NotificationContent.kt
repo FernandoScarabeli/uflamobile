@@ -5,11 +5,16 @@ import io.github.fernandoscarabeli.uflamobile.R
 import io.github.fernandoscarabeli.uflamobile.data.StudentData
 import io.github.fernandoscarabeli.uflamobile.domain.Activity
 import io.github.fernandoscarabeli.uflamobile.domain.ActivityKind
+import io.github.fernandoscarabeli.uflamobile.domain.DatedMeal
 import io.github.fernandoscarabeli.uflamobile.domain.DueDate
+import io.github.fernandoscarabeli.uflamobile.domain.MealKind
 import io.github.fernandoscarabeli.uflamobile.domain.News
 import io.github.fernandoscarabeli.uflamobile.ui.asDayMonth
+import io.github.fernandoscarabeli.uflamobile.ui.asDishes
 import io.github.fernandoscarabeli.uflamobile.ui.asGrade
 import io.github.fernandoscarabeli.uflamobile.ui.asHour
+import io.github.fernandoscarabeli.uflamobile.ui.capitalized
+import io.github.fernandoscarabeli.uflamobile.ui.restaurant.label
 import io.github.fernandoscarabeli.uflamobile.ui.shortWeekday
 import io.github.fernandoscarabeli.uflamobile.ui.uncapitalized
 import java.time.LocalDate
@@ -18,6 +23,7 @@ import java.time.LocalDate
 sealed interface NotificationTarget {
     data object Activities : NotificationTarget
     data class SubjectGrades(val enrollmentId: String) : NotificationTarget
+    data class Menu(val date: LocalDate, val kind: MealKind) : NotificationTarget
 }
 
 /** [publicTitle] é o que aparece na tela bloqueada de quem esconde conteúdo sensível. Sem [target], só abre o app. */
@@ -38,6 +44,37 @@ internal fun reminderContent(context: Context, activities: List<Activity>, stude
     activities.map { context.reminderOf(it, student) }.joined { size ->
         context.resources.getQuantityString(R.plurals.notification_many_tomorrow, size, size)
     }
+
+/** As refeições que saíram, da mais próxima pra mais distante. O toque abre a primeira. */
+internal fun menuContent(context: Context, meals: List<DatedMeal>, today: LocalDate): NotificationContent {
+    val first = meals.first()
+    val lastDay = meals.last().date
+    val single = meals.singleOrNull()?.takeIf { it.date == today }
+    val title = when {
+        single != null -> context.getString(
+            if (single.kind == MealKind.LUNCH) R.string.notification_lunch else R.string.notification_dinner,
+            single.meal.highlight.asDishes()
+        )
+
+        first.date != lastDay || first.date == today -> context.getString(R.string.notification_menu)
+
+        else -> context.getString(R.string.notification_menu_on, context.dayInText(first.date, today))
+    }
+    fun item(label: Int, dishes: List<String>) =
+        context.getString(R.string.notification_menu_item, context.getString(label), dishes.asDishes())
+    val lines = when {
+        first.date != lastDay -> listOf(
+            context.getString(R.string.notification_menu_days, first.date.inWeek().capitalized(), lastDay.inWeek())
+        )
+
+        single != null -> listOfNotNull(
+            single.meal.vegetarian.takeIf { it.isNotEmpty() }?.let { item(R.string.restaurant_vegetarian, it) }
+        )
+
+        else -> meals.map { item(it.kind.label, it.meal.highlight) }
+    }
+    return NotificationContent(title, lines, title, NotificationTarget.Menu(first.date, first.kind))
+}
 
 internal fun signInContent(context: Context): NotificationContent {
     val title = context.getString(R.string.notification_sign_in)
@@ -115,11 +152,13 @@ private fun StudentData.subjectNameOf(activity: Activity): String? =
     subjects.find { it.code == activity.subjectCode }?.name ?: activity.subjectCode
 
 /** No meio da frase: "amanhã 23:59" ou "sex 12/03 23:59". */
-private fun Context.asText(due: DueDate, today: LocalDate): String {
-    val day = when (due.date) {
-        today -> getString(R.string.today).uncapitalized()
-        today.plusDays(1) -> getString(R.string.tomorrow).uncapitalized()
-        else -> "${due.date.shortWeekday()} ${due.date.asDayMonth()}"
-    }
-    return listOfNotNull(day, due.time?.asHour()).joinToString(" ")
+private fun Context.asText(due: DueDate, today: LocalDate): String =
+    listOfNotNull(dayInText(due.date, today), due.time?.asHour()).joinToString(" ")
+
+private fun Context.dayInText(day: LocalDate, today: LocalDate): String = when (day) {
+    today -> getString(R.string.today).uncapitalized()
+    today.plusDays(1) -> getString(R.string.tomorrow).uncapitalized()
+    else -> day.inWeek()
 }
+
+private fun LocalDate.inWeek() = "${shortWeekday()} ${asDayMonth()}"

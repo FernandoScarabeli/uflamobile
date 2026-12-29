@@ -1,6 +1,8 @@
 package io.github.fernandoscarabeli.uflamobile.ui.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -18,18 +21,22 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.github.fernandoscarabeli.uflamobile.R
+import io.github.fernandoscarabeli.uflamobile.ui.theme.AppMotion
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
 import io.github.fernandoscarabeli.uflamobile.ui.theme.pressScale
@@ -137,5 +144,33 @@ fun BackButton(onClick: () -> Unit) {
     ) {
         Icon(painterResource(R.drawable.ic_back), null, Modifier.size(22.dp), colors.text)
         Text(stringResource(R.string.back), Modifier.padding(top = 3.dp), colors.text, style = AppType.bodyStrong)
+    }
+}
+
+/** Adiciona um item, por cima do canto da tela. [hasNotice] sobe o botão pra não ficar embaixo do aviso. */
+@Composable
+fun FloatingAddButton(text: String, onClick: () -> Unit, hasNotice: Boolean, modifier: Modifier = Modifier) {
+    val colors = AppTheme.colors
+    val interactionSource = remember { MutableInteractionSource() }
+    val rise by animateDpAsState(
+        if (hasNotice) 68.dp else 0.dp,
+        tween(AppMotion.TAB_MILLIS, 0, AppMotion.enter),
+        label = "addButton"
+    )
+    Row(
+        modifier
+            .offset { IntOffset(0, -rise.roundToPx()) }
+            .padding(end = 20.dp, bottom = 16.dp)
+            .pressScale(interactionSource)
+            .shadow(6.dp, CardShape)
+            .background(colors.sign)
+            .clickable(interactionSource, ripple(), role = Role.Button, onClick = onClick)
+            .heightIn(min = 52.dp)
+            .padding(start = 16.dp, end = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(painterResource(R.drawable.ic_add), null, Modifier.size(22.dp), colors.onSign)
+        Text(text, Modifier.padding(top = 2.dp), colors.onSign, style = AppType.titleCard)
     }
 }

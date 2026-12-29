@@ -36,7 +36,7 @@ class BackgroundJob : JobService() {
                 if (params.jobId == CHECK_JOB) app.notifier.check()
                 app.notifier.remind()
                 // O SIG recusou a senha, então o widget também precisa pedir pra entrar.
-                if (app.repository.student.first() == null) ClassWidget.requestUpdate(app)
+                if (app.repository.classes.first() == null) ClassWidget.requestUpdate(app)
             } finally {
                 jobFinished(params, false)
                 // Marcar de novo o mesmo número antes de terminar cancelaria este.
@@ -56,7 +56,8 @@ class BackgroundJob : JobService() {
         /** Marca o que está em [enabled] e desmarca o resto. O que já estava marcado não recomeça a contar. */
         fun sync(context: Context, enabled: Set<NotificationKind>) {
             val scheduler = context.getSystemService(JobScheduler::class.java)
-            sync(scheduler, CHECK_JOB, NotificationKind.NEWS in enabled) { scheduler.schedule(checkJob(context)) }
+            val isChecking = NotificationKind.NEWS in enabled || NotificationKind.MENU in enabled
+            sync(scheduler, CHECK_JOB, isChecking) { scheduler.schedule(checkJob(context)) }
             sync(scheduler, REMINDER_JOB, NotificationKind.REMINDERS in enabled) { scheduleReminder(context) }
         }
 

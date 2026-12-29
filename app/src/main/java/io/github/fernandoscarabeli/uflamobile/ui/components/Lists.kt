@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -23,7 +25,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -33,7 +41,8 @@ import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
 import io.github.fernandoscarabeli.uflamobile.ui.theme.loadingPulse
 
-internal val CardShape = RoundedCornerShape(16.dp)
+private val CardRadius = 16.dp
+internal val CardShape = RoundedCornerShape(CardRadius)
 
 /** Card com uma linha por item, separadas por um traço. Se uma linha entra ou sai, a altura acompanha. */
 @Composable
@@ -53,6 +62,41 @@ fun <T> ListCard(items: List<T>, modifier: Modifier = Modifier, row: @Composable
             row(item)
         }
     }
+}
+
+/** O mesmo desenho do [ListCard] numa [ScreenList], com cada linha montada só quando aparece. */
+fun <T> LazyListScope.listCard(items: List<T>, row: @Composable (T) -> Unit) = itemsIndexed(items) { index, item ->
+    val colors = AppTheme.colors
+    val isFirst = index == 0
+    val isLast = index == items.lastIndex
+    val top = if (isFirst) CardRadius else 0.dp
+    val bottom = if (isLast) CardRadius else 0.dp
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(top, top, bottom, bottom))
+            .background(colors.surface)
+            .cardSlice(colors.border, isFirst, isLast)
+            .padding(start = 1.dp, top = if (isFirst) 1.dp else 0.dp, end = 1.dp, bottom = if (isLast) 1.dp else 0.dp)
+    ) {
+        if (!isFirst) HorizontalDivider(color = colors.border)
+        row(item)
+    }
+}
+
+/** A borda do card que passa por esta linha. O que sobra em cima e embaixo fica fora do corte. */
+private fun Modifier.cardSlice(color: Color, isFirst: Boolean, isLast: Boolean) = drawBehind {
+    val stroke = 1.dp.toPx()
+    val radius = CardRadius.toPx()
+    val top = if (isFirst) 0f else -2 * radius
+    val bottom = if (isLast) size.height else size.height + 2 * radius
+    drawRoundRect(
+        color,
+        Offset(stroke / 2, top + stroke / 2),
+        Size(size.width - stroke, bottom - top - stroke),
+        CornerRadius(radius - stroke / 2),
+        Stroke(stroke)
+    )
 }
 
 /** Nome do grupo e quantos itens tem. */

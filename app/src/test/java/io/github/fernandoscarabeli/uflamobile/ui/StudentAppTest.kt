@@ -13,10 +13,13 @@ import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import io.github.fernandoscarabeli.uflamobile.domain.MealKind
 import io.github.fernandoscarabeli.uflamobile.notifications.NotificationTarget
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import java.time.LocalDate
@@ -42,6 +45,7 @@ class StudentAppTest {
         AppTheme {
             val actions = StudentActions(
                 onRefresh = {},
+                onShowMenuWeek = {},
                 onTheme = {},
                 onSetNotification = { _, _ -> },
                 onSignOut = {},
@@ -61,10 +65,18 @@ class StudentAppTest {
 
     private fun tab(name: String) = composeRule.onNode(isSelectable() and hasText(name))
 
-    private fun openSubject() =
+    private fun openSubject() {
+        tab("Notas").performClick()
         composeRule.onNode(hasText("ABC102") and hasClickAction()).performScrollTo().performClick()
+    }
 
-    private fun assertSubjectIsOpen() = composeRule.onNodeWithText("Turma 10A").assertExists()
+    private fun openAbsences() = tab("Faltas").performClick()
+
+    private fun assertSubjectIsOpen() {
+        // A placa do Início também mostra a turma.
+        composeRule.onNodeWithText("Oi, Ana").assertDoesNotExist()
+        composeRule.onNodeWithText("Turma 10A").assertExists()
+    }
 
     private fun assertGradesListIsOpen() = composeRule.onNode(isHeading() and hasText("Notas")).assertExists()
 
@@ -81,6 +93,23 @@ class StudentAppTest {
         target = NotificationTarget.Activities
         composeRule.waitForIdle()
         tab("Atividades").assertIsSelected()
+
+        target = NotificationTarget.Menu(SampleNow.toLocalDate(), MealKind.DINNER)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Polenta cremosa", substring = true).assertExists()
+        tab("RU").assertIsSelected()
+    }
+
+    @Test
+    fun `menu notification wins over the day left open in the tab`() {
+        tab("RU").performClick()
+        composeRule.onNodeWithContentDescription("Próxima semana").performClick()
+        tab("Notas").performClick()
+
+        target = NotificationTarget.Menu(SampleNow.toLocalDate(), MealKind.DINNER)
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Polenta cremosa", substring = true).assertExists()
     }
 
     @Test
@@ -91,7 +120,7 @@ class StudentAppTest {
 
         composeRule.onNodeWithText("Voltar").performClick()
 
-        composeRule.onNodeWithText("Oi, Ana").assertExists()
+        assertGradesListIsOpen()
     }
 
     @Test
@@ -141,7 +170,8 @@ class StudentAppTest {
 
     @Test
     fun `marks two absences and undoes both`() {
-        composeRule.onNode(hasText("Faltas") and hasClickAction()).performScrollTo().performClick()
+        openAbsences()
+        click("Marcar falta")
         for (name in listOf("Cálculo Numérico", "Introdução à Programação Orientada a Objetos")) {
             composeRule.onNode(isToggleable() and hasText(name)).performScrollTo().performClick()
         }
@@ -158,11 +188,13 @@ class StudentAppTest {
 
     @Test
     fun `marks an absence from home and undoes it`() {
-        composeRule.onNode(hasText("Faltas") and hasClickAction()).performScrollTo().performClick()
+        openAbsences()
+        click("Marcar falta")
         composeRule.onNode(isToggleable() and hasText("Cálculo Numérico")).performScrollTo().performClick()
         click("Continuar")
         composeRule.onNodeWithText("Passo 2 de 2").assertExists()
-        click("Marcar falta")
+        // O primeiro é o da tela, atrás da folha.
+        composeRule.onAllNodes(hasText("Marcar falta") and hasClickAction()).onLast().performClick()
 
         val (id, day, isAbsent) = absences.single()
         assertEquals("ABC101", id)
@@ -173,6 +205,48 @@ class StudentAppTest {
 
         click("Desfazer")
         assertEquals(Triple(id, day, false), absences.last())
+    }
+
+    @Test
+    fun `home marks an absence without leaving the screen`() {
+        click("Marcar falta")
+
+        composeRule.onNodeWithText("Em quais matérias você faltou?").assertExists()
+        tab("Início").assertIsSelected()
+    }
+
+    @Test
+    fun `home opens the form of a new activity and back returns to it`() {
+        click("Nova atividade")
+        composeRule.onNode(isHeading() and hasText("Adicionar")).assertExists()
+
+        click("Voltar")
+
+        composeRule.onNodeWithText("Oi, Ana").assertExists()
+    }
+
+    @Test
+    fun `profile opens from home and back returns to it`() {
+        composeRule.onNodeWithContentDescription("Meu perfil").performClick()
+        composeRule.onNode(isHeading() and hasText("Meu perfil")).assertExists()
+        tab("Início").assertIsSelected()
+
+        click("Voltar")
+
+        composeRule.onNodeWithText("Oi, Ana").assertExists()
+    }
+
+    @Test
+    fun `unmarks a day from the absences list and undoes it`() {
+        openAbsences()
+        click("Cálculo Numérico")
+        click("Seg 04/03")
+        composeRule.onNodeWithText("Falta desmarcada em 04/03").assertExists()
+
+        click("Desfazer")
+
+        val day = LocalDate.of(2030, 3, 4)
+        assertEquals(listOf(Triple("ABC101", day, false), Triple("ABC101", day, true)), absences)
     }
 
     @Test

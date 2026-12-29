@@ -4,6 +4,30 @@ Mudanças relevantes do projeto. O formato segue o [Keep a Changelog](https://ke
 
 ## [Não lançado]
 
+## [0.2.0] - 2026-12-29
+
+### Adicionado
+
+- Aba RU, com os créditos e o cardápio de cada dia, e a próxima refeição no Início.
+- Aviso quando sai o cardápio do RU, que abre direto no almoço ou no jantar.
+- Aba Faltas, com as faltas e o limite de cada matéria e cores de aviso perto, no limite e acima dele.
+- Desenho de praia no Início e no widget quando não há aula no horário, como nas férias.
+
+### Alterado
+
+- Os atalhos do Início agora são Marcar falta e Nova atividade.
+- Na barra de baixo, só a aba aberta mostra o nome, e Aulas tem ícone de livros.
+- Meu perfil abre pelo topo do Início.
+- Placa da próxima aula com código, turma, lugar e hora do fim, e com o andamento durante a aula. O widget segue o mesmo visual.
+- As duas "naves" no desenho do Login.
+- Mais espaço entre a barra de abas e a barra do Android.
+- Reabrir o app até 15 minutos depois de atualizar não baixa tudo de novo, e o que quase nunca muda no SIG é lido uma vez por dia.
+- Atualizar e trocar de aba pesam menos no celular.
+
+### Removido
+
+- "Em aberto" do Início. As matérias em aberto continuam em Notas.
+
 ## [0.1.0] - 2026-12-26
 
 ### Adicionado
@@ -26,5 +50,6 @@ Mudanças relevantes do projeto. O formato segue o [Keep a Changelog](https://ke
 - Tela de Login, com os estados de senha errada, sem conexão, SIG fora do ar e sessão expirada.
 - Tema claro e escuro, componentes visuais e ícone do app.
 
-[Não lançado]: https://github.com/FernandoScarabeli/uflamobile/compare/v0.1.0...HEAD
+[Não lançado]: https://github.com/FernandoScarabeli/uflamobile/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/FernandoScarabeli/uflamobile/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/FernandoScarabeli/uflamobile/releases/tag/v0.1.0

@@ -35,7 +35,8 @@ import java.time.LocalDate
 
 /**
  * Topo das abas, sempre igual: a hora dos dados, o título e Atualizar. Se um site falhar, o
- * aviso vem logo abaixo. Com [usesMoodle] falso, o Campus Virtual não entra na conta.
+ * aviso vem logo abaixo. Com [usesMoodle] falso, o Campus Virtual não entra na conta. [trailing]
+ * fica depois do Atualizar.
  */
 @Composable
 fun TabHeader(
@@ -44,7 +45,8 @@ fun TabHeader(
     update: UpdateState,
     today: LocalDate,
     onRefresh: () -> Unit,
-    usesMoodle: Boolean = true
+    usesMoodle: Boolean = true,
+    trailing: (@Composable () -> Unit)? = null
 ) {
     val colors = AppTheme.colors
     // Com dois sites, vale a hora do mais desatualizado.
@@ -78,12 +80,14 @@ fun TabHeader(
             isEnabled = !update.isUpdating,
             isSpinning = update.isUpdating
         )
+        trailing?.invoke()
     }
     AnimatedSwap(updateProblems(update.sigError, update.moodleError.takeIf { usesMoodle })) {
         UpdateProblem(it, onRefresh)
     }
 }
 
+/** Some se não houver [messages]. */
 @Composable
 private fun UpdateProblem(messages: List<Int>, onRetry: () -> Unit) {
     if (messages.isEmpty()) return

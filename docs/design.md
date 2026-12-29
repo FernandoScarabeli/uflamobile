@@ -52,18 +52,19 @@ Pouco texto, sem frase explicativa nem tom de conversa. Nunca junte informaçõe
 | Onde | Frases |
 |---|---|
 | Prazos | "Hoje {hh:mm}" · "Amanhã {hh:mm}" · "{Dia} {dd/mm} {hh:mm}" |
-| Aulas | "Sua próxima aula" · "Sua aula agora" · "Até {hh:mm}" · "Acaba em {n} min" · "Em {n} min" · "Em {n} dias" · "Online" |
+| Aulas | "Sua próxima aula" · "Sua aula agora" · "Até {hh:mm}" · "Acaba em {n} min" · "Em {n} min" · "Em {n} dias" · "{Dia}, até {hh:mm}" · "{n} min" · "Online" · "Sem aulas à vista" · "Aproveite o descanso" |
 | Atualização | "Atualizado {hh:mm}" · "Atualizando…" |
 | Conexão | "Sem conexão com o {SIG ou Campus Virtual}" · "{SIG ou Campus Virtual} fora do ar" · "Não deu pra ler tudo no {SIG ou Campus Virtual}" · "Campus Virtual recusou o login" · "Tentar de novo" |
 | Sessão | "Sessão expirada" · "Abrir o SIG" |
 | Login | "Entrar" · "Entrando…" · "Usuário ou senha incorretos" · "Senha não foi salva no celular" |
-| Faltas | "Falta marcada em {dd/mm}" · "Falta desmarcada em {dd/mm}" · "Desfazer" |
+| Faltas | "Pode faltar mais {n} dias" · "Não pode mais faltar" · "Passou do limite" · "Falta marcada em {dd/mm}" · "Falta desmarcada em {dd/mm}" · "Desfazer" |
 
 Nas listas de matérias aparecem só nome, pontos e barra. "Tirar {x} em {atividade}" só existe no destaque da tela Matéria.
 
 ## Cabeçalho
 
-- As cinco abas usam o mesmo: "Atualizado {hh:mm}", o título e o botão Atualizar. Nada mais entra ali.
+- As seis abas (Início, Notas, Aulas, Atividades, Faltas e RU) usam o mesmo: "Atualizado {hh:mm}", o título e o botão Atualizar. Só o Início tem mais um botão, o de Meu perfil.
+- Na barra de baixo, só a aba aberta mostra o nome. O leitor de tela lê o de todas.
 - Se um site falhar, o aviso é um cartão logo abaixo, igual em todas. O título não muda de lugar.
 - Tela aberta a partir de outra tem Voltar e o título embaixo.
 - O conteúdo começa 20 dp abaixo do cabeçalho.
@@ -72,7 +73,7 @@ Nas listas de matérias aparecem só nome, pontos e barra. "Tirar {x} em {ativid
 
 ### Login
 
-- Campus desenhado em faixas (serra, caixa d'água, pavilhões, ipês e estrada, no traço do letreiro) com um painel embaixo e o letreiro "UFLA mobile". Sem título nem slogan. O desenho é igual no claro e no escuro.
+- Campus desenhado em faixas (serra, caixa d'água, pavilhões, as duas "naves", ipês e estrada, no traço do letreiro) com um painel embaixo e o letreiro "UFLA mobile". Sem título nem slogan. O desenho é igual no claro e no escuro.
 - Campos Usuário e Senha. O usuário é a parte do e-mail antes do `@`.
 - "É o login da UFLA?" abre um painel curto:
   - "Sim, o mesmo do SIG"
@@ -83,8 +84,17 @@ Nas listas de matérias aparecem só nome, pontos e barra. "Tirar {x} em {ativid
 
 ### Início
 
-- Placa verde com a matéria, a sala e a hora da aula de agora ou da próxima, atalhos, até 3 matérias em aberto e até 3 atividades com data.
-- "Em aberto" é matéria com nota lançada que ainda não passou. Vem primeiro a que precisa de mais nota.
+- Placa verde com a aula de agora ou a próxima, dois atalhos e até 3 atividades com data. Nota fica só em Notas.
+- Os atalhos são "Marcar falta", que abre o painel ali mesmo, e "Nova atividade", que abre o formulário. Atalho faz uma ação: pra trocar de tela já existe a barra.
+- A placa tem o filete claro por dentro, o código e a turma embaixo do nome, e a sala e a hora com o mesmo peso. Durante a aula, uma barra mostra o andamento e a hora vira quanto falta.
+- Sem aula no horário do SIG, como nas férias, entra a praia com "Sem aulas à vista". Se o horário nunca foi lido, não aparece nada.
+
+### RU
+
+- Aba com garfo e faca. O cartão do Início também leva pra ela. Abre sempre na próxima refeição: até as 13h é o almoço, até as 19h o jantar. O prato principal aparece já no Início, porque é o que mais importa.
+- A placa verde tem os créditos. "Comprar" abre o SIG no navegador, porque o app só lê. Sem cadastro no RU, a placa não aparece.
+- Na semana, ponto é dia com cardápio. As setas trocam de semana.
+- A ordem é prato principal, vegetariano e vegano, guarnição, salada e base. Se o vegetariano e o vegano forem iguais, viram uma linha só. Dia com uma refeição só não mostra a escolha.
 
 ### Notas e Matéria
 
@@ -95,11 +105,14 @@ Nas listas de matérias aparecem só nome, pontos e barra. "Tirar {x} em {ativid
 
 ### Faltas
 
-- Não é uma tela: é um painel por cima do Início (matérias e depois dias) ou da Matéria (só o dia).
+- A aba lista as matérias, com faltas, limite, créditos e quanto ainda dá pra faltar. As mais críticas ficam em cima.
+- Um traço por dia do limite. Verde é tranquilo, laranja é a partir de 75% do limite e vermelho é no limite. Quem passou tem a linha toda vermelha. Laranja e vermelho têm ícone e texto.
+- Tocar na matéria mostra quantas vieram do SIG e os dias marcados. Sem falta, não há o que abrir.
+- "Marcar falta" abre um painel por cima da lista (matérias e depois dias) ou da Matéria (só o dia).
 - Dá pra marcar várias matérias de uma vez. O segundo passo mostra os dias de cada uma, com a última aula já escolhida, e o "Desfazer" vale pra todas.
 - Escolha única tem bolinha; a que aceita várias tem quadradinho.
 - Sugere os 3 últimos dias com aula que ainda não estão marcados. "Outro dia" abre o calendário, só até hoje.
-- Os dias marcados aparecem na Matéria, e tocar num deles desmarca. Marcar e desmarcar mostram "Desfazer".
+- Os dias marcados aparecem na lista e na Matéria, e tocar num deles desmarca. Marcar e desmarcar mostram "Desfazer".
 
 ### Aulas
 
@@ -126,6 +139,7 @@ Nas listas de matérias aparecem só nome, pontos e barra. "Tirar {x} em {ativid
 
 ### Meu perfil
 
+- Abre pelo botão no topo do Início, com Voltar.
 - Nome, período e matrícula, a placa verde do curso, o que falta, o CRA, as notificações, o tema e Sair, que pede confirmação.
 - A porcentagem é a que o SIG calcula, arredondada pra baixo. As horas somam obrigatórias, eletivas e estágio, sem contar o que passa do exigido num grupo.
 - "Faltam" já desconta o que o aluno está cursando. Se o resto todo está em andamento, a linha mostra "Cursando". Só vira "Feito" quando o SIG conta como concluído.
@@ -140,13 +154,14 @@ Nas listas de matérias aparecem só nome, pontos e barra. "Tirar {x} em {ativid
 - Lembretes: "Amanhã: {nome} / {matéria}, vale {x} pts" ou ", até {hh:mm}".
 - Na tela bloqueada de quem esconde conteúdo sensível, só "Saiu nota", sem valor nem matéria.
 - Tocar em nota abre a Matéria. Entrega e prova abrem Atividades.
+- Cardápio do RU tem um aviso próprio, com o prato no título. Se saiu só o jantar, abre no jantar. Vários dias viram um aviso só, que abre no primeiro.
 - A permissão é pedida depois do primeiro carregamento, uma vez. Depois, só se o aluno ligar um aviso em Meu perfil.
 
 ### Widget
 
-- A placa verde na tela inicial do celular. Largo e quadrado têm a hora embaixo; na faixa, ela fica ao lado da sala. Em dois espaços por um, a hora toma o lugar de "Sua próxima aula".
+- A placa verde do Início na tela inicial do celular. O largo tem tudo que ela tem; o quadrado e a faixa ficam com nome, código, sala e hora. Nome comprido tira o código do quadrado e a linha de baixo do largo. Na faixa e no compacto, o nome comprido fica numa linha só, com letra fixa, e termina em "...". Abaixo de 300 dp de largura, a faixa vira o compacto: a hora toma o lugar de "Sua próxima aula".
 - Durante o dia: "Sua próxima aula … Hoje 17:00", "Sua aula agora … Até 18:40" e, depois da última, "Amanhã 19:00". Aula online não entra.
-- Sem aula ou sem login, diz isso no lugar da matéria. Tocar abre o app.
+- Sem aula, mostra a praia do Início. Atrás do texto é sempre verde liso, e o desenho aparece aos poucos pra direita e pra baixo dele. Antes do Android 12 fica só o texto. Sem login, diz isso no lugar da matéria. Tocar abre o app.
 - Usa a fonte do sistema, porque o Android não aceita fonte do app em widget. A letra cresce só até onde cabe.
 - A troca pode atrasar até 10 minutos. Na hora exata, o app precisaria de uma permissão a mais.
 

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,6 +14,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,9 +47,28 @@ fun ScreenColumn(modifier: Modifier = Modifier, content: @Composable ColumnScope
     }
 }
 
-/** Título de um bloco. A linha tem 48 dp pra "Ver todas" ser fácil de tocar, e isso já dá o respiro em volta. */
+/** O mesmo que [ScreenColumn], pra listas que podem ser longas: só monta o que está à vista. */
 @Composable
-fun SectionTitle(title: String, modifier: Modifier = Modifier, count: Int? = null, onSeeAll: (() -> Unit)? = null) {
+fun ScreenList(modifier: Modifier = Modifier, content: LazyListScope.() -> Unit) {
+    Box(modifier.fillMaxSize().statusBarsPadding(), contentAlignment = Alignment.TopCenter) {
+        LazyColumn(
+            Modifier.widthIn(max = 600.dp).fillMaxSize(),
+            contentPadding = PaddingValues(start = 20.dp, top = 12.dp, end = 20.dp, bottom = 24.dp),
+            flingBehavior = Glide,
+            content = content
+        )
+    }
+}
+
+/** Título de um bloco. A linha tem 48 dp pra [seeAll] ser fácil de tocar, e isso já dá o respiro em volta. */
+@Composable
+fun SectionTitle(
+    title: String,
+    modifier: Modifier = Modifier,
+    count: Int? = null,
+    seeAll: String = stringResource(R.string.home_see_all),
+    onSeeAll: (() -> Unit)? = null
+) {
     Row(
         modifier.padding(top = 12.dp).fillMaxWidth().heightIn(min = 48.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -61,7 +83,7 @@ fun SectionTitle(title: String, modifier: Modifier = Modifier, count: Int? = nul
                     .padding(start = 12.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text(stringResource(R.string.home_see_all), color = AppTheme.colors.accent, style = AppType.labelField)
+                Text(seeAll, color = AppTheme.colors.accent, style = AppType.labelField)
             }
         }
     }

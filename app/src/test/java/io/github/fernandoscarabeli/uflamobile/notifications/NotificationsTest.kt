@@ -7,10 +7,14 @@ import android.app.NotificationManager
 import android.app.job.JobScheduler
 import io.github.fernandoscarabeli.uflamobile.data.StudentData
 import io.github.fernandoscarabeli.uflamobile.domain.ActivityKind
+import io.github.fernandoscarabeli.uflamobile.domain.DatedMeal
+import io.github.fernandoscarabeli.uflamobile.domain.Meal
+import io.github.fernandoscarabeli.uflamobile.domain.MealKind
 import io.github.fernandoscarabeli.uflamobile.domain.News
 import io.github.fernandoscarabeli.uflamobile.ui.SampleStudent
 import java.time.Clock
 import java.time.Duration
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,10 +43,16 @@ class NotificationsTest {
     @Before
     fun allow() = shadowOf(context).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
 
-    private fun notifierAt(time: String, news: List<News> = listOf(grade)): Notifier {
+    private fun notifierAt(
+        time: String,
+        news: List<News> = listOf(grade),
+        meals: List<DatedMeal> = emptyList()
+    ): Notifier {
         val zone = ZoneId.systemDefault()
         val clock = Clock.fixed(LocalDateTime.parse(time).atZone(zone).toInstant(), zone)
-        return Notifier(context, settings, flowOf(SampleStudent), flowOf(null), { news.also { checks++ } }, clock)
+        return Notifier(context, settings, flowOf(SampleStudent), flowOf(null), {
+            news.also { checks++ }
+        }, { meals }, clock)
     }
 
     /** O aluno sai no meio da checagem. */
@@ -51,7 +61,7 @@ class NotificationsTest {
         val zone = ZoneId.systemDefault()
         val clock = Clock.fixed(LocalDateTime.parse("2030-03-04T15:00").atZone(zone).toInstant(), zone)
         val check = suspend { emptyList<News>().also { student.value = null } }
-        return Notifier(context, settings, student, flowOf(expiredUsername), check, clock)
+        return Notifier(context, settings, student, flowOf(expiredUsername), check, { emptyList() }, clock)
     }
 
     @Test
@@ -105,6 +115,47 @@ class NotificationsTest {
         assertNull(content.target)
     }
 
+    private val monday = LocalDate.of(2030, 3, 4)
+
+    private fun meal(kind: MealKind, day: LocalDate, vararg main: String) =
+        DatedMeal(day, kind, Meal(main = main.toList(), vegetarian = listOf("Ovo ao sugo")))
+
+    @Test
+    fun `a dinner alone opens on dinner, even with news off`() = runTest {
+        settings.choose(setOf(NotificationKind.MENU))
+        val dinner = meal(MealKind.DINNER, monday, "Iscas bovinas", "Frango acebolado")
+
+        notifierAt("2030-03-04T15:00", meals = listOf(dinner)).check()
+
+        val notification = shown().single()
+        assertEquals("Saiu o jantar: Iscas bovinas e frango acebolado", notification.text(Notification.EXTRA_TITLE))
+        assertEquals("Vegetariano: Ovo ao sugo", notification.text(Notification.EXTRA_TEXT))
+        val intent = shadowOf(notification.contentIntent).savedIntent
+        assertEquals(NotificationTarget.Menu(monday, MealKind.DINNER), intent.notificationTarget())
+        assertEquals(0, checks)
+    }
+
+    @Test
+    fun `menus released together become one notification that opens the first`() {
+        val lunch = meal(MealKind.LUNCH, monday, "Peixe")
+        val dinner = meal(MealKind.DINNER, monday, "Frango")
+        val friday = meal(MealKind.LUNCH, monday.plusDays(4), "Carne")
+
+        val both = menuContent(context, listOf(lunch, dinner), monday)
+        assertEquals("Saiu o cardápio do RU", both.title)
+        assertEquals(listOf("Almoço: Peixe", "Jantar: Frango"), both.lines)
+        assertEquals(NotificationTarget.Menu(monday, MealKind.LUNCH), both.target)
+
+        val week = menuContent(context, listOf(dinner, friday), monday)
+        assertEquals("Saiu o cardápio do RU", week.title)
+        assertEquals(listOf("Seg 04/03 a sex 08/03"), week.lines)
+        assertEquals(NotificationTarget.Menu(monday, MealKind.DINNER), week.target)
+
+        val tomorrow = menuContent(context, listOf(lunch), monday.minusDays(1))
+        assertEquals("Saiu o cardápio de amanhã", tomorrow.title)
+        assertEquals(listOf("Almoço: Peixe"), tomorrow.lines)
+    }
+
     @Test
     fun `sleeps at night and does not check when news are off`() = runTest {
         notifierAt("2030-03-04T23:10").check()
@@ -150,6 +201,8 @@ class NotificationsTest {
         assertTrue(reminder.isPersisted && !reminder.isPeriodic)
 
         BackgroundJob.sync(context, setOf(NotificationKind.NEWS))
+        assertEquals(listOf(check), jobs())
+        BackgroundJob.sync(context, setOf(NotificationKind.MENU))
         assertEquals(listOf(check), jobs())
         BackgroundJob.sync(context, emptySet())
         assertTrue(jobs().isEmpty())

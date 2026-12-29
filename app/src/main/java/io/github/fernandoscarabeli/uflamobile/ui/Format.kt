@@ -67,6 +67,12 @@ fun String.capitalized(): String = replaceFirstChar { it.titlecase(PtBr) }
 
 fun String.uncapitalized(): String = replaceFirstChar { it.lowercase(PtBr) }
 
+/** "Iscas bovinas e frango acebolado". */
+fun List<String>.asDishes(): String {
+    val dishes = mapIndexed { index, dish -> if (index == 0) dish else dish.uncapitalized() }
+    return if (size < 2) dishes.joinToString() else "${dishes.dropLast(1).joinToString()} e ${dishes.last()}"
+}
+
 private val NAME_PARTICLES = setOf("da", "das", "de", "do", "dos", "e")
 
 /** O SIG grita: "ANA DE EXEMPLO" vira "Ana de Exemplo". */
@@ -88,6 +94,14 @@ fun LocalDate.asDueDay(today: LocalDate): String = when (this) {
     today -> stringResource(R.string.today)
     today.plusDays(1) -> stringResource(R.string.tomorrow)
     else -> "${shortWeekday().capitalized()} ${asDayMonth()}"
+}
+
+/** "Hoje", "Amanhã" ou "Seg". Aula se repete toda semana, então não precisa da data. */
+@Composable
+fun LocalDate.asClassDay(today: LocalDate): String = when (this) {
+    today -> stringResource(R.string.today)
+    today.plusDays(1) -> stringResource(R.string.tomorrow)
+    else -> shortWeekday().capitalized()
 }
 
 fun Instant.toLocal(): LocalDateTime = atZone(ZoneId.systemDefault()).toLocalDateTime()

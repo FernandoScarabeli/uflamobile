@@ -1,6 +1,5 @@
 package io.github.fernandoscarabeli.uflamobile.ui.activities
 
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -17,49 +16,46 @@ import io.github.fernandoscarabeli.uflamobile.ui.components.DetailHeader
 import io.github.fernandoscarabeli.uflamobile.ui.components.EmptyCard
 import io.github.fernandoscarabeli.uflamobile.ui.components.ListCard
 import io.github.fernandoscarabeli.uflamobile.ui.components.ScreenColumn
+import io.github.fernandoscarabeli.uflamobile.ui.components.ScreenList
 import io.github.fernandoscarabeli.uflamobile.ui.components.SectionTitle
+import io.github.fernandoscarabeli.uflamobile.ui.components.listCard
 import java.time.LocalDateTime
-
-@Composable
-private fun ArchiveScreen(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
-    ScreenColumn {
-        DetailHeader(title, onBack)
-        content()
-    }
 
 /** Provas que passaram e entregas enviadas, por mês. */
 @Composable
-fun DoneActivitiesScreen(student: StudentData, now: LocalDateTime, onBack: () -> Unit, onOpen: (Activity) -> Unit) =
-    ArchiveScreen(stringResource(R.string.activities_done), onBack) {
-        val active = student.activities.active
-        val months = remember(active, now) { active.doneByMonth(now) }
+fun DoneActivitiesScreen(student: StudentData, now: LocalDateTime, onBack: () -> Unit, onOpen: (Activity) -> Unit) {
+    val active = student.activities.active
+    val months = remember(active, now) { active.doneByMonth(now) }
+    ScreenList {
+        item { DetailHeader(stringResource(R.string.activities_done), onBack) }
         if (months.isEmpty()) {
-            EmptyCard(stringResource(R.string.activities_none_done), Modifier.padding(top = 20.dp))
+            item { EmptyCard(stringResource(R.string.activities_none_done), Modifier.padding(top = 20.dp)) }
         }
         months.forEach { (month, activities) ->
-            SectionTitle(month?.asTitle(now.toLocalDate()) ?: stringResource(R.string.activities_undated))
-            ListCard(activities) { ActivityItem(it, student.subjectNameOf(it), now, onClick = { onOpen(it) }) }
+            item { SectionTitle(month?.asTitle(now.toLocalDate()) ?: stringResource(R.string.activities_undated)) }
+            listCard(activities) { ActivityItem(it, student.subjectNameOf(it), now, onClick = { onOpen(it) }) }
         }
     }
+}
 
 /** O que o aluno apagou. Tocar traz de volta. */
 @Composable
-fun DeletedActivitiesScreen(student: StudentData, onBack: () -> Unit, onRestore: (Activity) -> Unit) =
-    ArchiveScreen(stringResource(R.string.activities_deleted), onBack) {
-        val deleted = student.activities.deleted
-        if (deleted.isEmpty()) {
-            EmptyCard(stringResource(R.string.activities_none_deleted), Modifier.padding(top = 20.dp))
-            return@ArchiveScreen
-        }
-        ListCard(deleted, Modifier.padding(top = 20.dp)) {
-            ActivityRow(
-                title = it.title,
-                subject = student.subjectNameOf(it),
-                look = ActivityLook.DONE,
-                date = it.due?.date,
-                status = stringResource(R.string.activity_restore),
-                onClick = { onRestore(it) },
-                isAction = true
-            )
-        }
+fun DeletedActivitiesScreen(student: StudentData, onBack: () -> Unit, onRestore: (Activity) -> Unit) = ScreenColumn {
+    DetailHeader(stringResource(R.string.activities_deleted), onBack)
+    val deleted = student.activities.deleted
+    if (deleted.isEmpty()) {
+        EmptyCard(stringResource(R.string.activities_none_deleted), Modifier.padding(top = 20.dp))
+        return@ScreenColumn
     }
+    ListCard(deleted, Modifier.padding(top = 20.dp)) {
+        ActivityRow(
+            title = it.title,
+            subject = student.subjectNameOf(it),
+            look = ActivityLook.DONE,
+            date = it.due?.date,
+            status = stringResource(R.string.activity_restore),
+            onClick = { onRestore(it) },
+            isAction = true
+        )
+    }
+}

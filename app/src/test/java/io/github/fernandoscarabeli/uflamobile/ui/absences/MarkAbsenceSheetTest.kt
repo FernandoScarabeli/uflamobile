@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -62,7 +63,7 @@ class MarkAbsenceSheetTest {
 
     @Composable
     private fun Screen(student: StudentData, id: String?) {
-        HomeScreen(student, UpdateState(), SampleNow, HomeActions({}, {}, {}, {}, {}, {}, {}))
+        HomeScreen(student, UpdateState(), SampleNow, HomeActions({}, {}, {}, {}, {}, {}, {}, {}))
         MarkAbsenceSheet(student, today, id, { marked += it.toList() }, {})
     }
 
@@ -71,7 +72,10 @@ class MarkAbsenceSheetTest {
         captureScreenRoboImage("build/screen-images/absence-$name.png")
     }
 
-    private fun click(text: String) = composeRule.onNode(hasText(text) and hasClickAction()).performClick()
+    /** O último é o do painel: o Início atrás dele também tem "Marcar falta". */
+    private fun button(text: String) = composeRule.onAllNodes(hasText(text) and hasClickAction()).onLast()
+
+    private fun click(text: String) = button(text).performClick()
 
     @Test
     fun `marks several subjects at once, each with its day`() {
@@ -102,7 +106,7 @@ class MarkAbsenceSheetTest {
         composeRule.onNode(isToggleable() and hasText("Cálculo Numérico")).assertIsOn()
         composeRule.onNode(isToggleable() and hasText("Física Geral")).performClick().assertIsOff()
         click("Continuar")
-        composeRule.onNode(hasText("Marcar falta") and hasClickAction()).assertExists()
+        button("Marcar falta").assertExists()
     }
 
     @Test
@@ -145,7 +149,7 @@ class MarkAbsenceSheetTest {
     fun `subject without schedule still accepts another day`() {
         show(id = "ABC104")
 
-        composeRule.onNode(hasText("Marcar falta") and hasClickAction()).assertIsNotEnabled()
+        button("Marcar falta").assertIsNotEnabled()
         composeRule.onNodeWithText("Escolher o dia").assertExists()
     }
 

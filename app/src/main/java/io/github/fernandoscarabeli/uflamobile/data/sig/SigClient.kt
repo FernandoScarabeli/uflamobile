@@ -9,6 +9,8 @@ import io.github.fernandoscarabeli.uflamobile.data.postForm
 import io.github.fernandoscarabeli.uflamobile.domain.Assessment
 import io.github.fernandoscarabeli.uflamobile.domain.ClassSession
 import io.github.fernandoscarabeli.uflamobile.domain.CourseProgress
+import io.github.fernandoscarabeli.uflamobile.domain.DayMenu
+import java.time.LocalDate
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -23,12 +25,17 @@ import org.jsoup.nodes.Document
 /** O que o SIG mostra do período atual. Parte nula é página que o app não conseguiu ler. */
 data class SigTerm(
     val subjects: List<SigSubject>,
-    val credits: Map<String, Int>?,
     val classes: List<ClassSession>?,
-    val progress: CourseProgress?
+    /** Nulo se não foi pedido. */
+    val course: SigCourse?
 ) {
     val hasUnreadablePart: Boolean
-        get() = credits == null || classes == null || progress == null || subjects.any { it.assessments == null }
+        get() = classes == null || course?.hasUnreadablePart == true || subjects.any { it.assessments == null }
+}
+
+/** O que é do curso inteiro e quase nunca muda. Parte nula é página que o app não conseguiu ler. */
+data class SigCourse(val credits: Map<String, Int>?, val progress: CourseProgress?) {
+    val hasUnreadablePart: Boolean get() = credits == null || progress == null
 }
 
 data class SigSubject(
@@ -41,7 +48,7 @@ data class SigSubject(
     val syllabusUrl: String?
 )
 
-/** Uma sessão no SIG, só de leitura. Chame [signIn] antes do resto. */
+/** Uma sessão no SIG, só de leitura. Chame [signIn] antes do resto, menos de [fetchMenus]. */
 class SigClient(private val baseUrl: HttpUrl = "https://sig.ufla.br/".toHttpUrl()) {
     private val http = newHttpClient()
 
@@ -57,12 +64,20 @@ class SigClient(private val baseUrl: HttpUrl = "https://sig.ufla.br/".toHttpUrl(
         }
     }
 
-    suspend fun fetchTerm(): SigTerm = coroutineScope {
+    /** Se todas as matérias estiverem em [knownIds], as páginas do curso não são lidas de novo. */
+    suspend fun fetchTerm(knownIds: Set<String> = emptySet()): SigTerm = coroutineScope {
+        val course = if (knownIds.isEmpty()) async { fetchCourse() } else null
+        val classes = async { orNullIfUnreadable { SigPages.classes(getPage("$STUDENT_PAGES/horario.php")) } }
+        val subjects = fetchSubjects()
+        val hasNewSubject = subjects.any { it.enrollmentId !in knownIds }
+        SigTerm(subjects, classes.await(), course?.await() ?: if (hasNewSubject) fetchCourse() else null)
+    }
+
+    private suspend fun fetchCourse(): SigCourse = coroutineScope {
         val credits =
             async { orNullIfUnreadable { SigPages.credits(getPage("$STUDENT_PAGES/dados_matriz_curricular.php")) } }
-        val classes = async { orNullIfUnreadable { SigPages.classes(getPage("$STUDENT_PAGES/horario.php")) } }
         val progress = async { orNullIfUnreadable { fetchProgress() } }
-        SigTerm(fetchSubjects(), credits.await(), classes.await(), progress.await())
+        SigCourse(credits.await(), progress.await())
     }
 
     /** Matérias e notas. As de [closedIds] já têm nota final, então as avaliações não são lidas de novo. */
@@ -92,6 +107,26 @@ class SigClient(private val baseUrl: HttpUrl = "https://sig.ufla.br/".toHttpUrl(
         val expectedEnd = async { SigPages.expectedEnd(getPage("$STUDENT_PAGES/dados_aluno.php")) }
         SigPages.progress(getPage("$STUDENT_PAGES/progresso_curso.php")).copy(expectedEnd = expectedEnd.await())
     }
+
+    /** O cardápio do RU em cada dia, sem os que o app não conseguiu ler. É público, então não precisa de login. */
+    suspend fun fetchMenus(days: List<LocalDate>): List<DayMenu> = coroutineScope {
+        val pageUrl = url("modulos/publico/praec/consultar_cardapios.php")
+        days.map { day ->
+            async {
+                val fields = mapOf(
+                    "data_dia" to "${day.dayOfMonth}",
+                    "data_mes" to "${day.monthValue}",
+                    "data_ano" to "${day.year}",
+                    "enviar" to "Consultar"
+                )
+                val html = slots.withPermit { http.postForm(pageUrl, fields) }
+                orNullIfUnreadable { SigPages.menu(Jsoup.parse(html, pageUrl.toString()), day) }
+            }
+        }.awaitAll().filterNotNull()
+    }
+
+    /** Nulo se o aluno não tiver cadastro no RU. */
+    suspend fun fetchRestaurantCredits(): Int? = SigPages.restaurantCredits(getPage(RESTAURANT_PAGE))
 
     /** PDF do plano de ensino. */
     suspend fun fetchSyllabus(syllabusUrl: String): ByteArray = slots.withPermit { http.getBytes(ownUrl(syllabusUrl)) }
@@ -133,8 +168,12 @@ class SigClient(private val baseUrl: HttpUrl = "https://sig.ufla.br/".toHttpUrl(
         if (e.error == SourceError.UNREADABLE) null else throw e
     }
 
-    private companion object {
-        const val STUDENT_PAGES = "modulos/alunos/utilidades"
-        const val MAX_PARALLEL_REQUESTS = 3
+    companion object {
+        private const val STUDENT_PAGES = "modulos/alunos/utilidades"
+        private const val RESTAURANT_PAGE = "modulos/restaurante_universitario/utilizador/index.php"
+        private const val MAX_PARALLEL_REQUESTS = 3
+
+        /** Onde o aluno compra créditos, no navegador. */
+        const val RESTAURANT_URL = "https://sig.ufla.br/$RESTAURANT_PAGE"
     }
 }

@@ -34,10 +34,38 @@
         <item quantity="many">Em %1$d dias</item>
         <item quantity="other">Em %1$d dias</item>
     </plurals>
-    <string name="home_today_classes">Aulas de hoje</string>
+    <string name="home_new_activity">Nova atividade</string>
     <string name="home_see_all">Ver todas</string>
     <string name="home_no_activities">Nada com data marcada</string>
     <string name="home_no_subjects">Nenhuma matéria neste período</string>
+
+    <string name="restaurant">RU</string>
+    <string name="restaurant_see_menu">Ver cardápio</string>
+    <string name="restaurant_menu">Cardápio</string>
+    <string name="restaurant_buy">Comprar</string>
+    <plurals name="restaurant_credits_unit">
+        <item quantity="one">crédito</item>
+        <item quantity="many">créditos</item>
+        <item quantity="other">créditos</item>
+    </plurals>
+    <string name="restaurant_lunch">Almoço</string>
+    <string name="restaurant_dinner">Jantar</string>
+    <string name="restaurant_meal_on">%1$s de %2$s</string>
+    <string name="restaurant_none_soon">Sem cardápio por enquanto</string>
+    <string name="restaurant_not_loaded">O cardápio não carregou</string>
+    <string name="restaurant_none_on_day">Sem cardápio neste dia</string>
+    <string name="restaurant_day_with_menu">Com cardápio</string>
+    <string name="restaurant_day_without_menu">Sem cardápio</string>
+    <string name="restaurant_previous_week">Semana anterior</string>
+    <string name="restaurant_next_week">Próxima semana</string>
+    <string name="restaurant_main">Prato principal</string>
+    <string name="restaurant_vegetarian">Vegetariano</string>
+    <string name="restaurant_vegan">Vegano</string>
+    <string name="restaurant_vegetarian_and_vegan">Vegetariano e vegano</string>
+    <string name="restaurant_side">Guarnição</string>
+    <string name="restaurant_salad">Salada</string>
+    <string name="restaurant_base">Base</string>
+    <string name="restaurant_warning">Pode mudar sem aviso e conter glúten e alérgenos.</string>
 
     <string name="sign_out">Sair</string>
     <string name="sign_out_title">Sair do app?</string>
@@ -50,6 +78,14 @@
     <string name="notifications_news_detail">Nota, entrega nova e data mudada</string>
     <string name="notifications_reminders">Lembretes</string>
     <string name="notifications_reminders_detail">Prova ou entrega amanhã</string>
+    <string name="notifications_menu">Cardápio do RU</string>
+    <string name="notifications_menu_detail">Quando sair um cardápio novo</string>
+    <string name="notification_lunch">Saiu o almoço: %1$s</string>
+    <string name="notification_dinner">Saiu o jantar: %1$s</string>
+    <string name="notification_menu">Saiu o cardápio do RU</string>
+    <string name="notification_menu_on">Saiu o cardápio de %1$s</string>
+    <string name="notification_menu_days">%1$s a %2$s</string>
+    <string name="notification_menu_item">%1$s: %2$s</string>
     <string name="notification_grade">Saiu nota: %1$s</string>
     <string name="notification_final_grade">Saiu a nota final</string>
     <string name="notification_grade_in">%1$s em %2$s</string>
@@ -242,14 +278,17 @@
     <string name="tab_grades">Notas</string>
     <string name="tab_schedule">Aulas</string>
     <string name="tab_activities">Atividades</string>
-    <string name="tab_profile">Perfil</string>
 
     <string name="widget_name">Próxima aula</string>
     <string name="widget_description">Sala e hora da aula de agora ou da próxima</string>
     <string name="widget_signed_out">Entre no app pra ver suas aulas</string>
     <string name="widget_example_subject">Cálculo Numérico</string>
     <string name="widget_example_room" tools:ignore="TypographyDashes">PV2-107</string>
-    <string name="widget_example_time">Hoje 17:00</string>
+    <string name="widget_example_code">GCC101</string>
+    <string name="widget_example_group">Turma 10A</string>
+    <string name="widget_example_place">Pavilhão 2, 1º andar</string>
+    <string name="widget_example_hour">17:00</string>
+    <string name="widget_example_day">Hoje, até 18:40</string>
 
     <string name="points_unit">pts</string>
     <string name="no_points">—</string>
@@ -259,10 +298,14 @@
     <string name="class_next">Sua próxima aula</string>
     <string name="class_now">Sua aula agora</string>
     <string name="class_until">Até %1$s</string>
+    <string name="class_day_until">%1$s, até %2$s</string>
+    <string name="class_minutes_left">%1$d min</string>
     <string name="class_ends_in">Acaba em %1$d min</string>
     <string name="class_starts_in">Em %1$d min</string>
     <string name="class_online">Online</string>
     <string name="schedule_now">agora</string>
+    <string name="no_classes">Sem aulas à vista</string>
+    <string name="no_classes_support">Aproveite o descanso</string>
     <string name="schedule_empty">Nenhuma aula no seu horário</string>
     <plurals name="schedule_classes">
         <item quantity="one">%1$d aula</item>
@@ -283,6 +326,27 @@
         <item quantity="one">dia</item>
         <item quantity="many">dias</item>
         <item quantity="other">dias</item>
+    </plurals>
+    <plurals name="absences_left">
+        <item quantity="one">Pode faltar mais %1$d dia</item>
+        <item quantity="many">Pode faltar mais %1$d dias</item>
+        <item quantity="other">Pode faltar mais %1$d dias</item>
+    </plurals>
+    <string name="absences_at_limit">Não pode mais faltar</string>
+    <string name="absences_over_limit">Passou do limite</string>
+    <string name="absences_no_limit">Limite não encontrado no SIG</string>
+    <string name="absences_no_data">Sem dados do SIG ainda</string>
+    <string name="absences_show_days">Mostrar dias</string>
+    <string name="absences_hide_days">Esconder dias</string>
+    <plurals name="absences_credits">
+        <item quantity="one">%1$d crédito</item>
+        <item quantity="many">%1$d créditos</item>
+        <item quantity="other">%1$d créditos</item>
+    </plurals>
+    <plurals name="absences_in_sig">
+        <item quantity="one">No SIG: %1$d dia</item>
+        <item quantity="many">No SIG: %1$d dias</item>
+        <item quantity="other">No SIG: %1$d dias</item>
     </plurals>
     <string name="absences_from_sig">SIG</string>
     <string name="absences_from_student">Você</string>

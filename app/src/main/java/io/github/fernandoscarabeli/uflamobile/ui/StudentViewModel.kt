@@ -17,9 +17,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 sealed interface Session {
@@ -29,17 +31,19 @@ sealed interface Session {
     data class SignedIn(val student: StudentData) : Session
 }
 
-/** Como foi a última atualização. O SIG e o Campus Virtual falham separados. */
+/** Como foi a última atualização. Cada parte falha separada. */
 data class UpdateState(
     val isUpdating: Boolean = false,
     val sigError: SourceError? = null,
-    val moodleError: SourceError? = null
+    val moodleError: SourceError? = null,
+    val restaurantError: SourceError? = null
 )
 
 /** Quem entrou e a atualização dos dados, pra todas as telas. */
 class StudentViewModel(
     student: Flow<StudentData?>,
     private val download: suspend () -> RefreshResult,
+    private val downloadMenus: suspend (LocalDate) -> SourceError?,
     private val eraseSession: suspend () -> Unit,
     private val editor: StudentEditor,
     private val clock: Clock = Clock.systemDefaultZone()
@@ -52,14 +56,18 @@ class StudentViewModel(
     val update: StateFlow<UpdateState> = _update.asStateFlow()
 
     private var refreshJob: Job? = null
+    private var menuJob: Job? = null
     private var lastRefresh = Instant.MIN
 
     init {
         viewModelScope.launch {
-            student.map { it?.username }.distinctUntilChanged().collect { username ->
+            session.filter { it != Session.Loading }.distinctUntilChangedBy { it.username }.collect {
                 refreshJob?.cancel()
+                menuJob?.cancel()
                 _update.value = UpdateState()
-                if (username != null) refresh()
+                // O Android fecha o app em segundo plano. Ao reabrir logo depois, o que está salvo ainda serve.
+                lastRefresh = (it as? Session.SignedIn)?.student?.updatedAt ?: Instant.MIN
+                refreshIfStale()
             }
         }
     }
@@ -70,14 +78,33 @@ class StudentViewModel(
         _update.value = UpdateState(isUpdating = true)
         refreshJob = viewModelScope.launch {
             val result = download()
-            _update.value = UpdateState(sigError = result.sigError, moodleError = result.moodleError)
+            _update.value = UpdateState(false, result.sigError, result.moodleError, result.restaurantError)
+        }
+    }
+
+    /** Baixa o cardápio da semana de [day]. Se o aluno passar pra outra antes, só a última vale. */
+    fun loadMenus(day: LocalDate) {
+        menuJob?.cancel()
+        _update.update { it.copy(restaurantError = null) }
+        menuJob = viewModelScope.launch {
+            val error = downloadMenus(day)
+            _update.update { it.copy(restaurantError = error) }
         }
     }
 
     /** O app pode ficar dias aberto em segundo plano. */
     fun refreshIfStale() {
-        if (session.value is Session.SignedIn && clock.instant() >= lastRefresh + STALE_AFTER) refresh()
+        val now = clock.instant()
+        // Data no futuro é relógio que foi acertado, então também não vale.
+        val isFresh = lastRefresh <= now && now < lastRefresh + STALE_AFTER
+        if (session.value is Session.SignedIn && !isFresh) refresh()
     }
+
+    private val Session.username get() = (this as? Session.SignedIn)?.student?.username
+
+    /** A hora do site mais desatualizado. Nulo se algum nunca atualizou. */
+    private val StudentData.updatedAt: Instant?
+        get() = sigUpdatedAt?.let { sig -> moodleUpdatedAt?.let { minOf(sig, it) } }
 
     /** Marca ou desmarca a falta de um dia. */
     fun setAbsence(enrollmentId: String, day: LocalDate, isAbsent: Boolean) {

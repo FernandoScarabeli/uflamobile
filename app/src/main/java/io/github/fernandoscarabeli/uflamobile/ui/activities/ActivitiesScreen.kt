@@ -2,13 +2,10 @@ package io.github.fernandoscarabeli.uflamobile.ui.activities
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -21,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -30,7 +26,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -41,7 +36,7 @@ import io.github.fernandoscarabeli.uflamobile.domain.Activity
 import io.github.fernandoscarabeli.uflamobile.ui.TabHeader
 import io.github.fernandoscarabeli.uflamobile.ui.UpdateState
 import io.github.fernandoscarabeli.uflamobile.ui.components.AnimatedSwap
-import io.github.fernandoscarabeli.uflamobile.ui.components.CardShape
+import io.github.fernandoscarabeli.uflamobile.ui.components.FloatingAddButton
 import io.github.fernandoscarabeli.uflamobile.ui.components.ListCard
 import io.github.fernandoscarabeli.uflamobile.ui.components.Loading
 import io.github.fernandoscarabeli.uflamobile.ui.components.ScreenColumn
@@ -52,7 +47,6 @@ import io.github.fernandoscarabeli.uflamobile.ui.components.dashedBorder
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppMotion
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppType
-import io.github.fernandoscarabeli.uflamobile.ui.theme.pressScale
 import java.time.LocalDateTime
 
 class ActivitiesActions(
@@ -104,11 +98,6 @@ fun ActivitiesScreen(
                 }
             }
         }
-        val bottom by animateDpAsState(
-            if (hasNotice) 84.dp else 16.dp,
-            tween(AppMotion.TAB_MILLIS, 0, AppMotion.enter),
-            label = "addButton"
-        )
         AnimatedVisibility(
             segment == 0,
             Modifier.align(Alignment.BottomEnd),
@@ -117,7 +106,7 @@ fun ActivitiesScreen(
             exit = AppMotion.fadeOut() +
                 scaleOut(tween(AppMotion.TAB_MILLIS, 0, AppMotion.enter), ADD_BUTTON_SMALL)
         ) {
-            AddButton(actions.onAdd, Modifier.padding(end = 20.dp, bottom = bottom))
+            FloatingAddButton(stringResource(R.string.activity_add), actions.onAdd, hasNotice)
         }
     }
 }
@@ -204,30 +193,5 @@ private fun ArchiveRow(archive: Archive) {
         Text(archive.title, Modifier.weight(1f).padding(top = 2.dp), colors.text, style = AppType.bodyStrong)
         Text(archive.count.toString(), Modifier.padding(top = 2.dp), colors.secondaryText, style = AppType.labelStrong)
         Icon(painterResource(R.drawable.ic_forward), null, Modifier.size(18.dp), colors.tertiaryText)
-    }
-}
-
-@Composable
-private fun AddButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val colors = AppTheme.colors
-    val interactionSource = remember { MutableInteractionSource() }
-    Row(
-        modifier
-            .pressScale(interactionSource)
-            .shadow(6.dp, CardShape)
-            .background(colors.sign)
-            .clickable(interactionSource, ripple(), role = Role.Button, onClick = onClick)
-            .heightIn(min = 52.dp)
-            .padding(start = 16.dp, end = 20.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(painterResource(R.drawable.ic_add), null, Modifier.size(22.dp), colors.onSign)
-        Text(
-            stringResource(R.string.activity_add),
-            Modifier.padding(top = 2.dp),
-            colors.onSign,
-            style = AppType.titleCard
-        )
     }
 }

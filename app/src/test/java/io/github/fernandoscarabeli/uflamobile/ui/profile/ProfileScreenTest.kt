@@ -51,13 +51,14 @@ class ProfileScreenTest {
         update: UpdateState = UpdateState(),
         isDark: Boolean = false,
         fontScale: Float = 1f
-    ) = composeRule.showInApp(AppTab.PROFILE, isDark, fontScale) {
+    ) = composeRule.showInApp(AppTab.HOME, isDark, fontScale) {
         ProfileScreen(
             student,
             update,
             SampleNow.toLocalDate(),
             AppSettings(theme, notifications),
             ProfileActions(
+                onBack = {},
                 onRefresh = {},
                 onTheme = { theme = it },
                 onSetNotification = { kind, isOn ->
