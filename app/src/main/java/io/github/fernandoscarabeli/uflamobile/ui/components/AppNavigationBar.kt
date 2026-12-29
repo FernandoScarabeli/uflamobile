@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -60,8 +59,8 @@ fun AppNavigationBar(selected: AppTab, onSelect: (AppTab) -> Unit, modifier: Mod
         modifier
             .fillMaxWidth()
             .background(colors.navigation)
-            .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets(bottom = 16.dp)))
-            .padding(start = 8.dp, top = 12.dp, end = 8.dp)
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(start = 8.dp, top = 12.dp, end = 8.dp, bottom = 12.dp)
             .drawBehind {
                 val pill = Size(64.dp.toPx(), 32.dp.toPx())
                 val tabWidth = size.width / AppTab.entries.size
