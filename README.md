@@ -11,39 +11,45 @@ App Android não oficial que junta o SIG e o Campus Virtual da UFLA: notas, falt
 
 <table>
   <tr>
-    <td valign="top"><img src="docs/images/inicio.png" alt="Tela Início, com a próxima aula, as matérias em aberto e as atividades" width="200"></td>
+    <td valign="top"><img src="docs/images/inicio.png" alt="Tela Início, com a próxima aula, a próxima refeição do RU e as atividades" width="200"></td>
     <td valign="top"><img src="docs/images/materia.png" alt="Tela de uma matéria, com as notas, quanto tirar na última prova e as faltas" width="200"></td>
     <td valign="top"><img src="docs/images/atividades.png" alt="Tela Atividades, com provas e entregas separadas por data" width="200"></td>
     <td valign="top"><img src="docs/images/aulas.png" alt="Tela Aulas, com o horário do dia e as salas" width="200"></td>
   </tr>
 </table>
 
-As telas acima usam uma aluna e notas inventadas.
-
-> Projeto feito por aluno, sem ligação com a UFLA.
+\*Dados fictícios.
 
 ## Por que existe
 
-Pra saber quanto falta pra passar, quantas faltas ainda pode ter ou quando é a próxima prova, o aluno entra em dois sites, abre matéria por matéria e faz a conta na mão. O app faz isso sozinho.
+**Sua vida na UFLA, numa tela só.**
+
+Chega de abrir dois sites, caçar matéria por matéria e fazer conta na mão pra saber se vai passar. O UFLAmobile faz isso por você: quanto falta tirar, quantos dias ainda dá pra faltar, qual é a próxima prova e até o que tem no RU.
+
+Você abre o app e já sabe. O resto do tempo é seu.
 
 ## O que faz
 
-- Mostra as notas de cada matéria e quanto tirar no que falta.
-- Junta as faltas do SIG com as que você marca, contra o limite.
-- Lista provas, entregas e materiais. Você pode criar, editar e apagar.
-- Mostra o horário da semana, com sala, e a próxima aula num widget.
-- Avisa nota nova, entrega nova, data mudada e o que é pra amanhã.
-- Mostra o cardápio do RU e seus créditos, e avisa quando sai cardápio novo.
-- Mostra o andamento do curso e o CRA.
-- Abre sem internet, com os últimos dados baixados.
-
-O app só lê: nunca altera nada no SIG nem no Campus Virtual.
+- **Notas sem calculadora.** Veja quanto você já tem e quanto precisa tirar no que falta.
+- **Faltas sob controle.** Saiba quantos dias ainda pode faltar em cada matéria, com alerta na tela quando o limite está perto.
+- **Nenhum prazo esquecido.** Provas, entregas e materiais num lugar só. Dá pra criar, editar e apagar.
+- **A próxima aula sempre à vista.** Horário da semana, com sala, e um widget na tela inicial.
+- **O RU no bolso.** Cardápio do dia, seus créditos e um aviso quando sai cardápio novo.
+- **Avisos que importam.** Nota nova, entrega nova, data mudada e o que é pra amanhã.
+- **Seu curso de ponta a ponta.** Quanto já foi, quanto falta e o seu CRA.
+- **Funciona sem internet.** O app abre com os últimos dados baixados.
 
 ## Privacidade
 
-- O app fala só com `sig.ufla.br` e `campusvirtual.ufla.br`. Não há servidor do projeto, anúncio nem analytics.
-- A senha fica só no celular, cifrada com o Android Keystore.
-- Sair apaga a senha, a sessão e os dados baixados. O que você marcou ou editou fica no aparelho e volta se você entrar de novo.
+**Seus dados são seus, e ficam com você.**
+
+- **Direto com a UFLA.** O app conversa só com o SIG e o Campus Virtual. Nada passa por servidor nosso, porque ele nem existe.
+- **Senha protegida.** Ela fica só no seu celular, criptografada.
+- **Sem anúncio e sem rastreio.** Ninguém acompanha o que você faz no app.
+- **Só leitura.** O app nunca altera nada no SIG nem no Campus Virtual.
+- **Saiu, apagou.** Ao sair, a senha e os dados baixados somem do aparelho. Só fica o que você marcou ou editou, pra quando você voltar.
+
+O código é aberto: qualquer pessoa pode conferir.
 
 ## Instalar
 
@@ -67,24 +73,6 @@ cd uflamobile
 
 No PowerShell, troque `./gradlew` por `.\gradlew`. O APK sai em `app/build/outputs/apk/debug/app-debug.apk`. Com um celular ou emulador conectado, `./gradlew installDebug` instala direto.
 
-## Exemplos
-
-O que o app recebe e o que ele mostra:
-
-| Entra | Sai | Conta |
-|---|---|---|
-| Quatro provas de 25 pontos, com notas 70, 61 e 42 nas três primeiras | "Tirar 65 em Prova 4" | Você tem 43,25. A UFLA arredonda a nota final, então 59,5 já passa: faltam 16,25 de 25. |
-| Matéria de 4 créditos | Limite de 8 dias de falta | 2 dias por crédito |
-| 2 horas-aula de falta no SIG | 1 dia de falta | 2 horas-aula por dia de aula |
-
-O leitor de planos de ensino também roda no PC, com os seus PDFs:
-
-```sh
-SYLLABUS_DIR=/caminho/dos/planos ./gradlew testDebugUnitTest --tests '*RealSyllabusTest'
-```
-
-O resultado sai em `app/build/syllabus.txt`, com o nome, o peso e a data de cada avaliação.
-
 ## Variáveis de ambiente
 
 O app não usa nenhuma. Estas são só pra quem desenvolve:
@@ -92,7 +80,7 @@ O app não usa nenhuma. Estas são só pra quem desenvolve:
 | Variável | Obrigatória | Pra que serve |
 |---|---|---|
 | `ANDROID_HOME` | Só no terminal | Pasta do Android SDK. O Android Studio configura sozinho. |
-| `SYLLABUS_DIR` | Não | Pasta com PDFs reais de planos de ensino, pra conferir o leitor. |
+| `SYLLABUS_DIR` | Não | Pasta com PDFs reais de planos de ensino, pra conferir o leitor. O resultado sai em `app/build/syllabus.txt`. |
 | `SIG_PAGES_DIR` | Não | Pasta com páginas salvas do SIG, pra conferir o leitor. O resultado sai em `app/build/sig.txt`. |
 
 Páginas e planos reais têm dados pessoais. Deixe essas pastas fora do repositório.
@@ -130,13 +118,6 @@ As regras e as decisões estão no [SPEC.md](SPEC.md). O visual e os textos, no 
 ```
 
 Os testes rodam no PC, sem celular e sem acessar a UFLA. As páginas usadas neles são fictícias.
-
-## Próximos passos
-
-- Extrato de créditos do RU
-- Publicação em loja
-
-Ideias e problemas vão nas [issues](https://github.com/FernandoScarabeli/uflamobile/issues).
 
 ## Como contribuir
 
