@@ -57,7 +57,7 @@ Carregando, com dados, vazio, sem conexão (com os dados salvos), SIG fora do ar
 
 ### Fora da v0.1.0
 
-RU e cardápio (entram na próxima versão), extrato de créditos do RU, iPhone e publicação em loja.
+RU e cardápio (entraram na v0.2.0), extrato de créditos do RU, iPhone e publicação em loja.
 
 ## Tecnologias
 

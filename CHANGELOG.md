@@ -4,6 +4,8 @@ Mudanças relevantes do projeto. O formato segue o [Keep a Changelog](https://ke
 
 ## [Não lançado]
 
+## [0.2.0] - 2026-12-29
+
 ### Adicionado
 
 - Aba RU, com os créditos e o cardápio de cada dia, e a próxima refeição no Início.
@@ -48,5 +50,6 @@ Mudanças relevantes do projeto. O formato segue o [Keep a Changelog](https://ke
 - Tela de Login, com os estados de senha errada, sem conexão, SIG fora do ar e sessão expirada.
 - Tema claro e escuro, componentes visuais e ícone do app.
 
-[Não lançado]: https://github.com/FernandoScarabeli/uflamobile/compare/v0.1.0...HEAD
+[Não lançado]: https://github.com/FernandoScarabeli/uflamobile/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/FernandoScarabeli/uflamobile/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/FernandoScarabeli/uflamobile/releases/tag/v0.1.0
