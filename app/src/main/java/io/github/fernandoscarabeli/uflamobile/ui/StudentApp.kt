@@ -52,7 +52,9 @@ import androidx.navigation.toRoute
 import io.github.fernandoscarabeli.uflamobile.R
 import io.github.fernandoscarabeli.uflamobile.data.StudentData
 import io.github.fernandoscarabeli.uflamobile.data.local.ThemeChoice
+import io.github.fernandoscarabeli.uflamobile.data.sig.SigClient
 import io.github.fernandoscarabeli.uflamobile.domain.Activity
+import io.github.fernandoscarabeli.uflamobile.domain.MealKind
 import io.github.fernandoscarabeli.uflamobile.notifications.NotificationKind
 import io.github.fernandoscarabeli.uflamobile.notifications.NotificationTarget
 import io.github.fernandoscarabeli.uflamobile.ui.absences.MarkAbsenceSheet
@@ -74,6 +76,8 @@ import io.github.fernandoscarabeli.uflamobile.ui.home.HomeActions
 import io.github.fernandoscarabeli.uflamobile.ui.home.HomeScreen
 import io.github.fernandoscarabeli.uflamobile.ui.profile.ProfileActions
 import io.github.fernandoscarabeli.uflamobile.ui.profile.ProfileScreen
+import io.github.fernandoscarabeli.uflamobile.ui.restaurant.RestaurantActions
+import io.github.fernandoscarabeli.uflamobile.ui.restaurant.RestaurantScreen
 import io.github.fernandoscarabeli.uflamobile.ui.schedule.ScheduleScreen
 import io.github.fernandoscarabeli.uflamobile.ui.subject.SubjectActions
 import io.github.fernandoscarabeli.uflamobile.ui.subject.SubjectScreen
@@ -117,6 +121,10 @@ internal data class SubjectMaterialsRoute(val subjectCode: String)
 @Serializable
 internal data class ActivityFormRoute(val activityId: String? = null)
 
+/** Sem [date], abre na próxima refeição. */
+@Serializable
+internal data class RestaurantRoute(val date: String? = null, val isDinner: Boolean = false)
+
 private val AppTab.route: Any
     get() = when (this) {
         AppTab.HOME -> HomeRoute
@@ -128,6 +136,8 @@ private val AppTab.route: Any
 
 /** A aba da tela aberta. O formulário não tem barra, então fica sem aba. */
 private fun NavDestination.tab(): AppTab? = AppTab.entries.find { hasRoute(it.route::class) } ?: when {
+    hasRoute<RestaurantRoute>() -> AppTab.HOME
+
     hasRoute<SubjectRoute>() -> AppTab.GRADES
 
     hasRoute<DoneActivitiesRoute>() || hasRoute<DeletedActivitiesRoute>() || hasRoute<SubjectMaterialsRoute>() ->
@@ -145,6 +155,8 @@ data class AppSettings(
 /** O que as telas pedem pro resto do app. */
 class StudentActions(
     val onRefresh: () -> Unit,
+    /** Um dia da semana que apareceu na tela do RU. */
+    val onShowMenuWeek: (LocalDate) -> Unit,
     val onTheme: (ThemeChoice) -> Unit,
     val onSetNotification: (NotificationKind, Boolean) -> Unit,
     val onSignOut: () -> Unit,
@@ -247,9 +259,27 @@ fun StudentApp(
                         },
                         onActivities = { openTab(AppTab.ACTIVITIES) },
                         onActivity = openActivity,
-                        onAbsences = { openAbsences(null) }
+                        onAbsences = { openAbsences(null) },
+                        onRestaurant = { open(RestaurantRoute()) }
                     )
                     HomeScreen(student, update, now, homeActions)
+                }
+                composable<RestaurantRoute> { entry ->
+                    val route = entry.toRoute<RestaurantRoute>()
+                    val restaurantActions = RestaurantActions(
+                        onBack = goBack,
+                        onRefresh = actions.onRefresh,
+                        onShowWeek = actions.onShowMenuWeek,
+                        onBuyCredits = { openUrl(SigClient.RESTAURANT_URL) }
+                    )
+                    RestaurantScreen(
+                        student,
+                        update,
+                        now,
+                        restaurantActions,
+                        openedDay = route.date?.let(LocalDate::parse),
+                        openedKind = route.date?.let { if (route.isDinner) MealKind.DINNER else MealKind.LUNCH }
+                    )
                 }
                 composable<GradesRoute> {
                     GradesScreen(student, update, now.toLocalDate(), actions.onRefresh, { open(SubjectRoute(it)) })
@@ -343,6 +373,11 @@ fun StudentApp(
             null -> return@LaunchedEffect
 
             NotificationTarget.Activities -> openTab(AppTab.ACTIVITIES)
+
+            is NotificationTarget.Menu -> {
+                openTab(AppTab.HOME)
+                open(RestaurantRoute(target.date.toString(), target.kind == MealKind.DINNER))
+            }
 
             is NotificationTarget.SubjectGrades -> {
                 openTab(AppTab.GRADES)

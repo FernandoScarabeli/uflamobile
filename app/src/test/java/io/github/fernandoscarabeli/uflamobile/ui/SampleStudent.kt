@@ -4,10 +4,12 @@ import io.github.fernandoscarabeli.uflamobile.data.StudentData
 import io.github.fernandoscarabeli.uflamobile.domain.Assessment
 import io.github.fernandoscarabeli.uflamobile.domain.ClassSession
 import io.github.fernandoscarabeli.uflamobile.domain.CourseProgress
+import io.github.fernandoscarabeli.uflamobile.domain.DayMenu
 import io.github.fernandoscarabeli.uflamobile.domain.Delivery
 import io.github.fernandoscarabeli.uflamobile.domain.DueDate
 import io.github.fernandoscarabeli.uflamobile.domain.Material
 import io.github.fernandoscarabeli.uflamobile.domain.MaterialKind
+import io.github.fernandoscarabeli.uflamobile.domain.Meal
 import io.github.fernandoscarabeli.uflamobile.domain.Requirement
 import io.github.fernandoscarabeli.uflamobile.domain.Subject
 import io.github.fernandoscarabeli.uflamobile.domain.Submission
@@ -72,6 +74,24 @@ private val SampleProgress = CourseProgress(
     expectedEnd = "2032/2"
 )
 
+private val SampleLunch = Meal(
+    main = listOf("Peixe assado"),
+    vegetarian = listOf("Torta de legumes"),
+    vegan = listOf("Torta de legumes"),
+    side = listOf("Purê de abóbora"),
+    salad = listOf("Pepino", "Beterraba ralada"),
+    base = listOf("Arroz", "Feijão")
+)
+
+private val SampleDinner = Meal(
+    main = listOf("Iscas bovinas", "Frango em tiras acebolado"),
+    vegetarian = listOf("Ovo ao sugo"),
+    vegan = listOf("Salada de grão de bico (grão de bico, cenoura, azeitona, vagem, tomate, azeite)"),
+    side = listOf("Polenta cremosa"),
+    salad = listOf("Alface"),
+    base = listOf("Arroz", "Feijão")
+)
+
 /** Aluna inventada, com um pouco de tudo que as telas mostram. */
 val SampleStudent: StudentData = run {
     val subjects = listOf(
@@ -120,7 +140,16 @@ val SampleStudent: StudentData = run {
         markedAbsences = mapOf("ABC101" to setOf(Today)),
         sigUpdatedAt = SampleNow.atZone(ZoneId.systemDefault()).toInstant(),
         moodleUpdatedAt = SampleNow.atZone(ZoneId.systemDefault()).toInstant(),
-        progress = SampleProgress
+        progress = SampleProgress,
+        menus = List(7) { index ->
+            val day = Today.plusDays(index.toLong())
+            when (index) {
+                0 -> DayMenu(day, SampleLunch, SampleDinner)
+                1 -> DayMenu(day, SampleLunch)
+                else -> DayMenu(day)
+            }
+        },
+        restaurantCredits = 15
     )
 }
 

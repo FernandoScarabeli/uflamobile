@@ -63,12 +63,12 @@ fun GradesGallery() = Page {
 fun AgendaGallery() = Page {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         repeat(7) { day ->
-            val classes = when (day) {
-                0, 2 -> DayClasses.IN_PERSON
-                1, 3 -> DayClasses.ONLINE_ONLY
-                else -> DayClasses.NONE
+            val mark = when (day) {
+                0, 2 -> DayMark.FULL
+                1, 3 -> DayMark.HOLLOW
+                else -> DayMark.NONE
             }
-            WeekDay(Monday.plusDays(day.toLong()), classes, isSelected = day == 0, onClick = {}, Modifier.weight(1f))
+            WeekDay(Monday.plusDays(day.toLong()), mark, "", isSelected = day == 0, onClick = {}, Modifier.weight(1f))
         }
     }
     ClassCard("Cálculo Numérico", "PV1-01", "Pavilhão 1, 1º andar", ClassMoment.Now(0.65f, 35))

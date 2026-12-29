@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 sealed interface Session {
@@ -29,17 +30,19 @@ sealed interface Session {
     data class SignedIn(val student: StudentData) : Session
 }
 
-/** Como foi a última atualização. O SIG e o Campus Virtual falham separados. */
+/** Como foi a última atualização. Cada parte falha separada. */
 data class UpdateState(
     val isUpdating: Boolean = false,
     val sigError: SourceError? = null,
-    val moodleError: SourceError? = null
+    val moodleError: SourceError? = null,
+    val restaurantError: SourceError? = null
 )
 
 /** Quem entrou e a atualização dos dados, pra todas as telas. */
 class StudentViewModel(
     student: Flow<StudentData?>,
     private val download: suspend () -> RefreshResult,
+    private val downloadMenus: suspend (LocalDate) -> SourceError?,
     private val eraseSession: suspend () -> Unit,
     private val editor: StudentEditor,
     private val clock: Clock = Clock.systemDefaultZone()
@@ -52,12 +55,14 @@ class StudentViewModel(
     val update: StateFlow<UpdateState> = _update.asStateFlow()
 
     private var refreshJob: Job? = null
+    private var menuJob: Job? = null
     private var lastRefresh = Instant.MIN
 
     init {
         viewModelScope.launch {
             student.map { it?.username }.distinctUntilChanged().collect { username ->
                 refreshJob?.cancel()
+                menuJob?.cancel()
                 _update.value = UpdateState()
                 if (username != null) refresh()
             }
@@ -70,7 +75,17 @@ class StudentViewModel(
         _update.value = UpdateState(isUpdating = true)
         refreshJob = viewModelScope.launch {
             val result = download()
-            _update.value = UpdateState(sigError = result.sigError, moodleError = result.moodleError)
+            _update.value = UpdateState(false, result.sigError, result.moodleError, result.restaurantError)
+        }
+    }
+
+    /** Baixa o cardápio da semana de [day]. Se o aluno passar pra outra antes, só a última vale. */
+    fun loadMenus(day: LocalDate) {
+        menuJob?.cancel()
+        _update.update { it.copy(restaurantError = null) }
+        menuJob = viewModelScope.launch {
+            val error = downloadMenus(day)
+            _update.update { it.copy(restaurantError = error) }
         }
     }
 

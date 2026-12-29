@@ -9,6 +9,8 @@ import io.github.fernandoscarabeli.uflamobile.data.postForm
 import io.github.fernandoscarabeli.uflamobile.domain.Assessment
 import io.github.fernandoscarabeli.uflamobile.domain.ClassSession
 import io.github.fernandoscarabeli.uflamobile.domain.CourseProgress
+import io.github.fernandoscarabeli.uflamobile.domain.DayMenu
+import java.time.LocalDate
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -41,7 +43,7 @@ data class SigSubject(
     val syllabusUrl: String?
 )
 
-/** Uma sessão no SIG, só de leitura. Chame [signIn] antes do resto. */
+/** Uma sessão no SIG, só de leitura. Chame [signIn] antes do resto, menos de [fetchMenus]. */
 class SigClient(private val baseUrl: HttpUrl = "https://sig.ufla.br/".toHttpUrl()) {
     private val http = newHttpClient()
 
@@ -93,6 +95,26 @@ class SigClient(private val baseUrl: HttpUrl = "https://sig.ufla.br/".toHttpUrl(
         SigPages.progress(getPage("$STUDENT_PAGES/progresso_curso.php")).copy(expectedEnd = expectedEnd.await())
     }
 
+    /** O cardápio do RU em cada dia. É público, então não precisa de login. */
+    suspend fun fetchMenus(days: List<LocalDate>): List<DayMenu> = coroutineScope {
+        val pageUrl = url("modulos/publico/praec/consultar_cardapios.php")
+        days.map { day ->
+            async {
+                val fields = mapOf(
+                    "data_dia" to "${day.dayOfMonth}",
+                    "data_mes" to "${day.monthValue}",
+                    "data_ano" to "${day.year}",
+                    "enviar" to "Consultar"
+                )
+                val html = slots.withPermit { http.postForm(pageUrl, fields) }
+                SigPages.menu(Jsoup.parse(html, pageUrl.toString()), day)
+            }
+        }.awaitAll()
+    }
+
+    /** Nulo se o aluno não tiver cadastro no RU. */
+    suspend fun fetchRestaurantCredits(): Int? = SigPages.restaurantCredits(getPage(RESTAURANT_PAGE))
+
     /** PDF do plano de ensino. */
     suspend fun fetchSyllabus(syllabusUrl: String): ByteArray = slots.withPermit { http.getBytes(ownUrl(syllabusUrl)) }
 
@@ -133,8 +155,12 @@ class SigClient(private val baseUrl: HttpUrl = "https://sig.ufla.br/".toHttpUrl(
         if (e.error == SourceError.UNREADABLE) null else throw e
     }
 
-    private companion object {
-        const val STUDENT_PAGES = "modulos/alunos/utilidades"
-        const val MAX_PARALLEL_REQUESTS = 3
+    companion object {
+        private const val STUDENT_PAGES = "modulos/alunos/utilidades"
+        private const val RESTAURANT_PAGE = "modulos/restaurante_universitario/utilizador/index.php"
+        private const val MAX_PARALLEL_REQUESTS = 3
+
+        /** Onde o aluno compra créditos, no navegador. */
+        const val RESTAURANT_URL = "https://sig.ufla.br/$RESTAURANT_PAGE"
     }
 }

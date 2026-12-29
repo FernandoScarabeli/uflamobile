@@ -6,6 +6,8 @@ import io.github.fernandoscarabeli.uflamobile.data.sourceErrorOf
 import io.github.fernandoscarabeli.uflamobile.domain.Assessment
 import io.github.fernandoscarabeli.uflamobile.domain.ClassSession
 import io.github.fernandoscarabeli.uflamobile.domain.CourseProgress
+import io.github.fernandoscarabeli.uflamobile.domain.DayMenu
+import io.github.fernandoscarabeli.uflamobile.domain.Meal
 import io.github.fernandoscarabeli.uflamobile.domain.Requirement
 import io.github.fernandoscarabeli.uflamobile.domain.TermCra
 import java.time.DayOfWeek
@@ -199,5 +201,48 @@ class SigClientTest {
         site.overrides["GET horario.php"] = site.page("login")
 
         assertEquals(SourceError.SESSION_EXPIRED, sourceErrorOf { fetchTerm() })
+    }
+
+    @Test
+    fun `reads the menu of each day without signing in`() = runTest {
+        val day = LocalDate.of(2030, 3, 4)
+        site.menus += mapOf(day to "cardapio", day.plusDays(1) to "cardapio_almoco")
+
+        val (both, onlyLunch, none) = client.fetchMenus(List(3) { day.plusDays(it.toLong()) })
+
+        assertEquals(
+            Meal(
+                main = listOf("Peixe inventado"),
+                vegetarian = listOf("Torta de legumes (contém amendoim)"),
+                vegan = listOf("Torta de legumes (contém amendoim)"),
+                side = listOf("Purê de abóbora"),
+                salad = listOf("Repolho", "Pepino"),
+                base = listOf("Arroz", "Feijão")
+            ),
+            both.lunch
+        )
+        assertEquals(listOf("Frango de exemplo", "Carne fictícia"), both.dinner?.main)
+        assertEquals(both.lunch, onlyLunch.lunch)
+        assertNull(onlyLunch.dinner)
+        assertEquals(DayMenu(day.plusDays(2)), none)
+        assertTrue(site.requests.all { it.target == "POST consultar_cardapios.php" })
+    }
+
+    @Test
+    fun `never shows the menu of another day or of an unknown page`() = runTest {
+        val day = LocalDate.of(2030, 3, 4)
+        for (page in listOf("cardapio", "login")) {
+            site.overrides["POST consultar_cardapios.php"] = site.page(page)
+            assertEquals(SourceError.UNREADABLE, sourceErrorOf { client.fetchMenus(listOf(day)) })
+        }
+    }
+
+    @Test
+    fun `reads the credits of the active card`() = runTest {
+        client.signIn(FakeSite.USERNAME, FakeSite.PASSWORD)
+        assertEquals(12, client.fetchRestaurantCredits())
+
+        site.overrides["GET utilizador_ru.php"] = MockResponse(body = "<div id=conteudo>Nenhum registro</div>")
+        assertNull(client.fetchRestaurantCredits())
     }
 }

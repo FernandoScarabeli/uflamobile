@@ -1,5 +1,6 @@
 package io.github.fernandoscarabeli.uflamobile.data
 
+import java.time.LocalDate
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -14,6 +15,9 @@ class FakeSite : AutoCloseable {
 
     /** Períodos em que o aluno não tem matéria. */
     val emptyTerms = mutableSetOf<String>()
+
+    /** Página do cardápio em cada dia. Os outros não têm. */
+    val menus = mutableMapOf<LocalDate, String>()
     val requests = java.util.concurrent.ConcurrentLinkedQueue<Request>()
 
     class Request(val target: String, val fields: Map<String, String>, val cookie: String?)
@@ -38,7 +42,12 @@ class FakeSite : AutoCloseable {
         val fields = recorded.body?.utf8().orEmpty().split('&').filter { it.isNotEmpty() }.associate {
             decode(it.substringBefore('=')) to decode(it.substringAfter('='))
         }
-        val path = recorded.url.encodedPath.substringAfterLast('/')
+        // As páginas do SIG se chamam index.php, então a do RU leva o nome da pasta.
+        val path = if ("/utilizador/" in recorded.url.encodedPath) {
+            "utilizador_ru.php"
+        } else {
+            recorded.url.encodedPath.substringAfterLast('/')
+        }
         val target = listOfNotNull(recorded.method, path, recorded.url.query ?: fields["wsfunction"]).joinToString(" ")
         requests += Request(target, fields, recorded.headers["Cookie"])
         return overrides[target] ?: default(target, fields, recorded.headers["Cookie"])
@@ -66,7 +75,11 @@ class FakeSite : AutoCloseable {
 
         fields["wstoken"] == "ficticio" -> json(resource("moodle/${fields["wsfunction"]}.json"))
 
+        target == "POST consultar_cardapios.php" -> menu(fields)
+
         cookie != SESSION -> page("login")
+
+        target == "GET utilizador_ru.php" -> page("ru")
 
         target == "GET disciplinas_cursadas.php" -> page("filtro")
 
@@ -89,6 +102,13 @@ class FakeSite : AutoCloseable {
         target.startsWith("GET plano_aula.pdf.php") -> MockResponse(body = SYLLABUS)
 
         else -> MockResponse(code = 404)
+    }
+
+    private fun menu(fields: Map<String, String>): MockResponse {
+        val (day, month, year) = listOf("dia", "mes", "ano").map { fields.getValue("data_$it") }
+        val name = menus[LocalDate.of(year.toInt(), month.toInt(), day.toInt())] ?: "cardapio_vazio"
+        val html = resource("sig/$name.html").replace("{dia}", day).replace("{mes}", month).replace("{ano}", year)
+        return MockResponse(body = html)
     }
 
     private fun resource(name: String): String = checkNotNull(javaClass.getResource("/$name")) { name }.readText()

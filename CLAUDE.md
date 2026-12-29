@@ -27,6 +27,7 @@ O Gradle roda com JDK 21, definido em `gradle/gradle-daemon-jvm.properties`.
 - **Nota final:** o SIG mostra "Aguarde" até o semestre fechar. O alvo pra passar é 59,5, porque a UFLA arredonda.
 - **Faltas:** o SIG conta em horas-aula (2 por dia de aula), o app em dias.
 - **Créditos:** vêm da matriz curricular. Deduzir pelo horário dá errado.
+- **Cardápio do RU:** é digitado à mão, com tradução, parêntese sem par e "c/". A limpeza fica em `domain/MenuText.kt` e, na dúvida, mantém o texto (alergia).
 - **Planos de ensino variam:** a linha de avaliações quebra em várias linhas, os nomes podem ter ":" e parênteses, e uma frase pode continuar na linha seguinte da tabela. Trabalho quase nunca tem data própria no cronograma. Pra conferir com planos reais, rode os testes com `SYLLABUS_DIR` apontando pra pasta deles; o resultado sai em `app/build/syllabus.txt`.
 - **Páginas reais do SIG:** `SIG_PAGES_DIR` funciona como o `SYLLABUS_DIR`, com o resultado em `app/build/sig.txt`.
 - **Dados pessoais:** páginas do SIG e planos reais nunca entram no Git. Teste versionado usa página fictícia.

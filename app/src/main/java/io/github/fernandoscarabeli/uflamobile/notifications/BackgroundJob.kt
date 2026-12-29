@@ -56,7 +56,8 @@ class BackgroundJob : JobService() {
         /** Marca o que está em [enabled] e desmarca o resto. O que já estava marcado não recomeça a contar. */
         fun sync(context: Context, enabled: Set<NotificationKind>) {
             val scheduler = context.getSystemService(JobScheduler::class.java)
-            sync(scheduler, CHECK_JOB, NotificationKind.NEWS in enabled) { scheduler.schedule(checkJob(context)) }
+            val isChecking = NotificationKind.NEWS in enabled || NotificationKind.MENU in enabled
+            sync(scheduler, CHECK_JOB, isChecking) { scheduler.schedule(checkJob(context)) }
             sync(scheduler, REMINDER_JOB, NotificationKind.REMINDERS in enabled) { scheduleReminder(context) }
         }
 

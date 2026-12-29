@@ -19,14 +19,15 @@ App Android não oficial que junta, num lugar só, o que o aluno da UFLA hoje pr
 | Tela | O que faz |
 |---|---|
 | **Login** | Usuário e senha do SIG. "É o login da UFLA?" abre um resumo de privacidade. |
-| **Início** | Aula atual ou próxima e próximas atividades. |
+| **Início** | Aula atual ou próxima, próxima refeição do RU e próximas atividades. |
+| **RU** | Créditos, com atalho pra comprar no SIG, e cardápio por dia e refeição. |
 | **Notas** | Todas as matérias com pontos e barra. Filtro: todas, ainda não passou, já passou e não lançou. |
 | **Matéria** | Avaliações com peso e nota, e quanto tirar no que falta. |
 | **Faltas** | Faltas do SIG junto com as marcadas pelo aluno, sem contar em dobro, contra o limite. Marcar e desfazer. |
 | **Aulas** | Grade da semana com horário e sala. |
 | **Atividades** | "Provas e entregas", por data, e "Materiais", por matéria. Criar, editar, apagar e restaurar. |
 | **Meu perfil** | Quanto do curso já foi, o que falta em cada exigência, CRA e previsão de formatura, tudo do SIG. Sair, com confirmação. |
-| **Notificações** | Nota, entrega nova e data mudada, e lembrete do que é pra amanhã. |
+| **Notificações** | Nota, entrega nova e data mudada, lembrete do que é pra amanhã e cardápio do RU. |
 | **Widget** | Na tela inicial do celular, a aula de agora ou a próxima, com sala e hora. |
 
 O app abre com os últimos dados salvos e atualiza em seguida. O SIG e o Campus Virtual atualizam separados: se um cair, o outro continua funcionando.
@@ -42,7 +43,10 @@ O app abre com os últimos dados salvos e atualiza em seguida. O SIG e o Campus 
 - **Edições do aluno têm prioridade:** item editado ou apagado nunca é sobrescrito. Se o plano mudar, o app mostra "Mudou" e o aluno escolhe a data.
 - **Feitas e atrasadas:** prova vai pra "Feitas" quando a data passa ou a nota sai. Entrega, quando foi enviada, tem nota ou o aluno marca "Já entreguei", porque o Campus Virtual não avisa quando um colega envia uma tarefa individual pelo grupo. Prazo vencido vira "Atrasada" quando o Campus Virtual diz que falta enviar. Com a nota final da matéria no SIG, tudo dela vai pra "Feitas".
 - **Login recusado:** só a recusa do SIG volta pro Login, e a senha salva é apagada, pra não insistir com ela e bloquear a conta. Se foi em segundo plano, chega o aviso "Entre de novo". A recusa do Campus Virtual vira um aviso na tela.
-- **Segundo plano:** de hora em hora, com internet e bateria, o app lê só notas e entregas e avisa o que mudou. Das 23h às 7h não faz nada. O horário é aproximado, porque quem decide é o Android. Desligar "Novidades" ou sair para a checagem.
+- **Segundo plano:** de hora em hora, com internet e bateria, o app lê só notas e entregas e avisa o que mudou. Das 23h às 7h não faz nada. O horário é aproximado, porque quem decide é o Android. Sair para a checagem, e desligar "Novidades" ou "Cardápio do RU" para a parte de cada um.
+- **Cardápio do RU:** vem de uma página pública do SIG, um pedido por dia, sem login. O RU costuma lançar só o do dia, então a checagem olha hoje e amanhã, e o resto da semana só se amanhã já saiu. O aviso traz o que saiu e abre na refeição certa. Refeição que já acabou não avisa.
+- **Próxima refeição:** o almoço vale até as 13h e o jantar até as 19h, que é quando a entrada fecha nos dias úteis.
+- **Pratos:** o RU digita à mão, às vezes com tradução pro inglês. O app tira a tradução, mas na dúvida mantém o texto, porque pode ser ingrediente de quem tem alergia.
 - **Lembrete:** a partir das 18h, uma vez por dia, com o que já está salvo. Entrega enviada não entra.
 - **Sair:** apaga senha, sessão e dados baixados. Faltas marcadas, entregas marcadas e edições ficam no aparelho, ligadas ao usuário, e só aparecem se ele entrar de novo.
 
@@ -52,7 +56,7 @@ Carregando, com dados, vazio, sem conexão (com os dados salvos), SIG fora do ar
 
 ### Fora da v0.1.0
 
-RU e cardápio, iPhone e publicação em loja.
+RU e cardápio (entram na próxima versão), extrato de créditos do RU, iPhone e publicação em loja.
 
 ## Tecnologias
 
@@ -95,7 +99,7 @@ A raiz do repositório é a raiz do projeto Gradle. Código em inglês, textos d
 │   │   └── ui/
 │   │       ├── theme/        cores, tipografia e movimento
 │   │       ├── components/
-│   │       └── login/ home/ grades/ subject/ absences/ schedule/ activities/ profile/
+│   │       └── login/ home/ restaurant/ grades/ subject/ absences/ schedule/ activities/ profile/
 │   └── test/                 testes, páginas fictícias e imagens de tela
 ├── docs/                     design e imagens do README
 └── gradle/libs.versions.toml

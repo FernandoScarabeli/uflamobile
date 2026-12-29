@@ -14,7 +14,8 @@ import kotlinx.coroutines.flow.asStateFlow
 /** Os avisos que o aluno liga e desliga. Cada um é também um canal nas configurações do Android. */
 enum class NotificationKind(val channelId: String, @param:StringRes val label: Int, @param:StringRes val detail: Int) {
     NEWS("news", R.string.notifications_news, R.string.notifications_news_detail),
-    REMINDERS("reminders", R.string.notifications_reminders, R.string.notifications_reminders_detail)
+    REMINDERS("reminders", R.string.notifications_reminders, R.string.notifications_reminders_detail),
+    MENU("menu", R.string.notifications_menu, R.string.notifications_menu_detail)
 }
 
 private const val ASKED_KEY = "notifications_asked"

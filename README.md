@@ -33,6 +33,7 @@ Pra saber quanto falta pra passar, quantas faltas ainda pode ter ou quando é a 
 - Lista provas, entregas e materiais. Você pode criar, editar e apagar.
 - Mostra o horário da semana, com sala, e a próxima aula num widget.
 - Avisa nota nova, entrega nova, data mudada e o que é pra amanhã.
+- Mostra o cardápio do RU e seus créditos, e avisa quando sai cardápio novo.
 - Mostra o andamento do curso e o CRA.
 - Abre sem internet, com os últimos dados baixados.
 
@@ -132,7 +133,7 @@ Os testes rodam no PC, sem celular e sem acessar a UFLA. As páginas usadas nele
 
 ## Próximos passos
 
-- Cardápio do RU
+- Extrato de créditos do RU
 - Publicação em loja
 
 Ideias e problemas vão nas [issues](https://github.com/FernandoScarabeli/uflamobile/issues).

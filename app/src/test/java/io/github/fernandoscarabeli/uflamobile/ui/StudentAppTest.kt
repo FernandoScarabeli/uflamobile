@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import io.github.fernandoscarabeli.uflamobile.domain.MealKind
 import io.github.fernandoscarabeli.uflamobile.notifications.NotificationTarget
 import io.github.fernandoscarabeli.uflamobile.ui.theme.AppTheme
 import java.time.LocalDate
@@ -42,6 +43,7 @@ class StudentAppTest {
         AppTheme {
             val actions = StudentActions(
                 onRefresh = {},
+                onShowMenuWeek = {},
                 onTheme = {},
                 onSetNotification = { _, _ -> },
                 onSignOut = {},
@@ -87,6 +89,11 @@ class StudentAppTest {
         target = NotificationTarget.Activities
         composeRule.waitForIdle()
         tab("Atividades").assertIsSelected()
+
+        target = NotificationTarget.Menu(SampleNow.toLocalDate(), MealKind.DINNER)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Polenta cremosa", substring = true).assertExists()
+        tab("Início").assertIsSelected()
     }
 
     @Test

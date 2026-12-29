@@ -29,6 +29,7 @@ class StudentViewModelTest {
     private val student = MutableStateFlow<StudentData?>(null)
     private var now = Instant.parse("2030-03-04T12:00:00Z")
     private var downloads = 0
+    private var menuAnswer: suspend (LocalDate) -> SourceError? = { null }
     private var answer: suspend () -> RefreshResult = { RefreshResult(null, null) }
 
     private val clock = object : Clock() {
@@ -82,6 +83,7 @@ class StudentViewModelTest {
             downloads++
             answer()
         },
+        downloadMenus = { menuAnswer(it) },
         eraseSession = { student.value = null },
         editor = editor,
         clock = clock
@@ -172,5 +174,17 @@ class StudentViewModelTest {
             ),
             changes
         )
+    }
+
+    @Test
+    fun `a week of menus fails without touching the rest`() {
+        val viewModel = newViewModel()
+        menuAnswer = { SourceError.OFFLINE }
+        viewModel.loadMenus(LocalDate.of(2030, 3, 11))
+        assertEquals(UpdateState(restaurantError = SourceError.OFFLINE), viewModel.update.value)
+
+        menuAnswer = { null }
+        viewModel.loadMenus(LocalDate.of(2030, 3, 18))
+        assertEquals(UpdateState(), viewModel.update.value)
     }
 }

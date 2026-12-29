@@ -62,7 +62,7 @@ class MarkAbsenceSheetTest {
 
     @Composable
     private fun Screen(student: StudentData, id: String?) {
-        HomeScreen(student, UpdateState(), SampleNow, HomeActions({}, {}, {}, {}, {}, {}))
+        HomeScreen(student, UpdateState(), SampleNow, HomeActions({}, {}, {}, {}, {}, {}, {}))
         MarkAbsenceSheet(student, today, id, { marked += it.toList() }, {})
     }
 

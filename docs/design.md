@@ -87,6 +87,13 @@ Nas listas de matérias aparecem só nome, pontos e barra. "Tirar {x} em {ativid
 - A placa tem o filete claro por dentro, o código e a turma embaixo do nome, e a sala e a hora com o mesmo peso. Durante a aula, uma barra mostra o andamento e a hora vira quanto falta.
 - Sem aula no horário do SIG, como nas férias, entra a praia com "Sem aulas à vista". Se o horário nunca foi lido, não aparece nada.
 
+### RU
+
+- Abre pelo Início, na próxima refeição: até as 13h é o almoço, até as 19h o jantar. O prato principal aparece já no Início, porque é o que mais importa.
+- A placa verde tem os créditos. "Comprar" abre o SIG no navegador, porque o app só lê. Sem cadastro no RU, a placa não aparece.
+- Na semana, ponto é dia com cardápio. As setas trocam de semana.
+- A ordem é prato principal, vegetariano e vegano, guarnição, salada e base. Se o vegetariano e o vegano forem iguais, viram uma linha só. Dia com uma refeição só não mostra a escolha.
+
 ### Notas e Matéria
 
 - Grupos "Em aberto", "Passou", "Sem nota" e "Não passou", com filtro. "Não passou" só existe com a nota final no SIG.
@@ -141,6 +148,7 @@ Nas listas de matérias aparecem só nome, pontos e barra. "Tirar {x} em {ativid
 - Lembretes: "Amanhã: {nome} / {matéria}, vale {x} pts" ou ", até {hh:mm}".
 - Na tela bloqueada de quem esconde conteúdo sensível, só "Saiu nota", sem valor nem matéria.
 - Tocar em nota abre a Matéria. Entrega e prova abrem Atividades.
+- Cardápio do RU tem um aviso próprio, com o prato no título. Se saiu só o jantar, abre no jantar. Vários dias viram um aviso só, que abre no primeiro.
 - A permissão é pedida depois do primeiro carregamento, uma vez. Depois, só se o aluno ligar um aviso em Meu perfil.
 
 ### Widget

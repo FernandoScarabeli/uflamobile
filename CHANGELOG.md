@@ -6,6 +6,8 @@ Mudanças relevantes do projeto. O formato segue o [Keep a Changelog](https://ke
 
 ### Adicionado
 
+- Tela RU, com os créditos e o cardápio de cada dia, e a próxima refeição no Início.
+- Aviso quando sai o cardápio do RU, que abre direto no almoço ou no jantar.
 - Desenho de praia no Início e no widget quando não há aula no horário, como nas férias.
 
 ### Alterado

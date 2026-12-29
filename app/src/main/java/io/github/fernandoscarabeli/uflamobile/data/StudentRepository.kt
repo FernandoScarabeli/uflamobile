@@ -22,6 +22,8 @@ import io.github.fernandoscarabeli.uflamobile.domain.Activity
 import io.github.fernandoscarabeli.uflamobile.domain.ActivityList
 import io.github.fernandoscarabeli.uflamobile.domain.ClassSession
 import io.github.fernandoscarabeli.uflamobile.domain.CourseProgress
+import io.github.fernandoscarabeli.uflamobile.domain.DatedMeal
+import io.github.fernandoscarabeli.uflamobile.domain.DayMenu
 import io.github.fernandoscarabeli.uflamobile.domain.Delivery
 import io.github.fernandoscarabeli.uflamobile.domain.Material
 import io.github.fernandoscarabeli.uflamobile.domain.News
@@ -29,6 +31,8 @@ import io.github.fernandoscarabeli.uflamobile.domain.Subject
 import io.github.fernandoscarabeli.uflamobile.domain.Syllabus
 import io.github.fernandoscarabeli.uflamobile.domain.buildActivities
 import io.github.fernandoscarabeli.uflamobile.domain.findNews
+import io.github.fernandoscarabeli.uflamobile.domain.releasedMeals
+import io.github.fernandoscarabeli.uflamobile.domain.startOfWeek
 import java.io.IOException
 import java.time.Clock
 import java.time.Instant
@@ -62,11 +66,23 @@ data class StudentData(
     val markedAbsences: Map<String, Set<LocalDate>>,
     val sigUpdatedAt: Instant?,
     val moodleUpdatedAt: Instant?,
-    val progress: CourseProgress? = null
+    val progress: CourseProgress? = null,
+    /** Dias do RU já consultados, também os sem cardápio. */
+    val menus: List<DayMenu> = emptyList(),
+    val restaurantCredits: Int? = null
 )
 
-/** Nulo é sucesso. Um site com erro não impede o outro de atualizar. */
-data class RefreshResult(val sigError: SourceError?, val moodleError: SourceError?)
+/** Nulo é sucesso. Uma parte com erro não impede as outras de atualizar. O RU fica no SIG, mas falha à parte. */
+data class RefreshResult(
+    val sigError: SourceError?,
+    val moodleError: SourceError?,
+    val restaurantError: SourceError? = null
+)
+
+private const val DAYS_IN_WEEK = 7L
+
+/** Semanas de cardápio que ficam guardadas. */
+private const val KEPT_WEEKS = 8L
 
 /** Junta o SIG, o Campus Virtual e o que o aluno mudou. Só pode existir um por processo. */
 class StudentRepository(
@@ -103,7 +119,9 @@ class StudentRepository(
                 markedAbsences = own.absences,
                 sigUpdatedAt = snapshot.sigUpdatedAt,
                 moodleUpdatedAt = snapshot.moodleUpdatedAt,
-                progress = snapshot.progress
+                progress = snapshot.progress,
+                menus = snapshot.menus,
+                restaurantCredits = snapshot.restaurantCredits
             )
         }
 
@@ -138,7 +156,54 @@ class StudentRepository(
      * Baixa tudo de novo. Se o SIG recusar a senha, o aluno sai: tentar de novo com ela poderia
      * bloquear a conta.
      */
-    suspend fun refresh(): RefreshResult = refreshLock.withLock { download(::refreshSig, ::refreshMoodle) }
+    suspend fun refresh(): RefreshResult = refreshLock.withLock {
+        coroutineScope {
+            val menuError = async { refreshMenus(LocalDate.now(clock)) }
+            var creditsError: SourceError? = null
+            val result = download({ creditsError = refreshSig(it) }, ::refreshMoodle)
+            result.copy(restaurantError = menuError.await() ?: creditsError)
+        }
+    }
+
+    /** Baixa o cardápio da semana de [day]. Nulo é sucesso. */
+    suspend fun refreshMenus(day: LocalDate): SourceError? {
+        val username = credentials.username.first() ?: return null
+        val today = LocalDate.now(clock)
+        val complete = snapshots.data.first().menus.filter { it.lunch != null && it.dinner != null }.map { it.date }
+        // Dia que passou não muda mais. Amanhã entra porque, no domingo, já é da outra semana.
+        val days = (0 until DAYS_IN_WEEK).map { day.startOfWeek().plusDays(it) }
+            .plus(listOfNotNull(today.plusDays(1).takeIf { day == today }))
+            .distinct()
+            .filter { it >= today || it !in complete }
+        return errorOf { saveMenus(username, newSigClient().fetchMenus(days)) }
+    }
+
+    /** Checagem leve do cardápio, pra rodar em segundo plano. Devolve as refeições que saíram. */
+    suspend fun checkMenus(): List<DatedMeal> = refreshLock.withLock {
+        val username = credentials.username.first() ?: return emptyList()
+        val old = snapshots.data.first().menus
+        val today = LocalDate.now(clock)
+        val error = errorOf {
+            val client = newSigClient()
+            val next = client.fetchMenus(listOf(today, today.plusDays(1)))
+            // O RU costuma lançar só o do dia. Se o de amanhã já saiu, pode ter saído a semana.
+            val later = if (next.last().meals.isEmpty()) {
+                emptyList()
+            } else {
+                client.fetchMenus((2 until DAYS_IN_WEEK).map(today::plusDays))
+            }
+            saveMenus(username, next + later)
+        }
+        if (error != null) return emptyList()
+        releasedMeals(old, snapshots.data.first().menus, LocalDateTime.now(clock))
+    }
+
+    private suspend fun saveMenus(username: String, menus: List<DayMenu>) = saveSnapshot(username) { snapshot ->
+        val days = menus.map { it.date }.toSet()
+        val oldest = LocalDate.now(clock).minusWeeks(KEPT_WEEKS)
+        val kept = snapshot.menus.filter { it.date !in days && it.date >= oldest }
+        snapshot.copy(menus = (kept + menus).sortedBy { it.date })
+    }
 
     /**
      * Checagem leve, pra rodar em segundo plano: só notas e entregas, sem o que quase nunca muda. Devolve o
@@ -200,14 +265,20 @@ class StudentRepository(
         changes.updateData { all -> all + (username to transform(all[username] ?: StudentChanges())) }
     }
 
-    private suspend fun refreshSig(login: Credentials) {
+    /** Devolve o erro só dos créditos do RU, que não atrapalha o resto. */
+    private suspend fun refreshSig(login: Credentials): SourceError? {
         val client = newSigClient()
         client.signIn(login.username, login.password)
         val term = client.fetchTerm()
         // Grava antes de ler os planos, que demoram mais.
-        saveSnapshot(login) { it.withTerm(term) }
+        saveSnapshot(login.username) { it.withTerm(term) }
+        val creditsError = errorOf {
+            val credits = client.fetchRestaurantCredits()
+            saveSnapshot(login.username) { it.copy(restaurantCredits = credits) }
+        }
         refreshSyllabi(login, client, term)
         if (term.hasUnreadablePart) throw SourceException(SourceError.UNREADABLE, "Parte do SIG não foi lida")
+        return creditsError
     }
 
     private suspend fun checkSig(login: Credentials) {
@@ -218,7 +289,11 @@ class StudentRepository(
         val closedIds = saved.subjects.filter { it.officialGrade != null }.map { it.enrollmentId }.toSet()
         val subjects = client.fetchSubjects(closedIds)
         // Vazio aqui é mais provável ser falha do SIG. Só a atualização completa apaga.
-        if (subjects.isNotEmpty()) saveSnapshot(login) { it.copy(subjects = it.merge(subjects, credits = null)) }
+        if (subjects.isNotEmpty()) {
+            saveSnapshot(login.username) {
+                it.copy(subjects = it.merge(subjects, credits = null))
+            }
+        }
     }
 
     private fun Snapshot.withTerm(term: SigTerm) = copy(
@@ -264,7 +339,7 @@ class StudentRepository(
         }.mapNotNull { (id, syllabus) -> syllabus?.let { id to it } }.toMap()
         if (syllabi.isEmpty()) return
 
-        saveSnapshot(login) { snapshot ->
+        saveSnapshot(login.username) { snapshot ->
             snapshot.copy(
                 subjects = snapshot.subjects.map { it.copy(syllabus = syllabi[it.enrollmentId] ?: it.syllabus) },
                 syllabusReadOn = snapshot.syllabusReadOn + syllabi.mapValues { today }
@@ -283,7 +358,7 @@ class StudentRepository(
             val materials = async { client.fetchMaterials(courses) }
             deliveries.await() to materials.await()
         }
-        saveSnapshot(login) { snapshot ->
+        saveSnapshot(login.username) { snapshot ->
             val knownMaterials = snapshot.materials.associate { it.id to it.firstSeenOn }
             snapshot.copy(
                 deliveries = snapshot.dated(deliveries),
@@ -301,7 +376,7 @@ class StudentRepository(
         client.signIn(login.username, login.password)
         val courses = saved.moodleCourses.ifEmpty { client.fetchCourses() }
         val deliveries = client.fetchDeliveries(courses, clock.instant(), saved.deliveries, onlyChanges = true)
-        saveSnapshot(login) { it.copy(deliveries = it.dated(deliveries), moodleCourses = courses) }
+        saveSnapshot(login.username) { it.copy(deliveries = it.dated(deliveries), moodleCourses = courses) }
     }
 
     private fun Snapshot.dated(new: List<Delivery>): List<Delivery> {
@@ -313,8 +388,8 @@ class StudentRepository(
     private fun Snapshot.firstSeenOn(id: Long, known: Map<Long, LocalDate?>): LocalDate? =
         if (moodleUpdatedAt == null || id in known) known[id] else LocalDate.now(clock)
 
-    private suspend fun saveSnapshot(login: Credentials, transform: (Snapshot) -> Snapshot) = sessionLock.withLock {
-        if (credentials.username.first() == login.username) snapshots.updateData(transform)
+    private suspend fun saveSnapshot(username: String, transform: (Snapshot) -> Snapshot) = sessionLock.withLock {
+        if (credentials.username.first() == username) snapshots.updateData(transform)
     }
 
     private suspend fun errorOf(block: suspend () -> Unit): SourceError? = try {

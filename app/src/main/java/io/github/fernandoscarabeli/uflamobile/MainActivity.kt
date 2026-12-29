@@ -94,7 +94,13 @@ class MainActivity : ComponentActivity() {
 private fun App(app: UflaMobileApp, theme: ThemeChoice, target: NotificationTarget?, onTargetOpened: () -> Unit) {
     val repository = app.repository
     val viewModel = viewModel {
-        StudentViewModel(repository.student, repository::refresh, repository::signOut, repository)
+        StudentViewModel(
+            repository.student,
+            repository::refresh,
+            repository::refreshMenus,
+            repository::signOut,
+            repository
+        )
     }
     val session by viewModel.session.collectAsStateWithLifecycle()
     val update by viewModel.update.collectAsStateWithLifecycle()
@@ -139,6 +145,7 @@ private fun App(app: UflaMobileApp, theme: ThemeChoice, target: NotificationTarg
                     AppSettings(theme, notifications.enabled),
                     StudentActions(
                         onRefresh = viewModel::refresh,
+                        onShowMenuWeek = viewModel::loadMenus,
                         onTheme = app.theme::choose,
                         onSetNotification = notifications.onSet,
                         onSignOut = viewModel::signOut,

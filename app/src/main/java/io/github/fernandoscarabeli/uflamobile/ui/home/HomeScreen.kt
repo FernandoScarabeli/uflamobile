@@ -60,7 +60,8 @@ class HomeActions(
     val onSchedule: (LocalDate?) -> Unit,
     val onActivities: () -> Unit,
     val onActivity: (Activity) -> Unit,
-    val onAbsences: () -> Unit
+    val onAbsences: () -> Unit,
+    val onRestaurant: () -> Unit
 )
 
 @Composable
@@ -75,13 +76,13 @@ fun HomeScreen(student: StudentData, update: UpdateState, now: LocalDateTime, ac
             actions.onRefresh
         )
         AnimatedSwap(student.sigUpdatedAt == null && update.sigError == null) { isLoading ->
-            if (isLoading) Loading { Skeleton() } else Content(student, now, actions)
+            if (isLoading) Loading { Skeleton() } else Content(student, update, now, actions)
         }
     }
 }
 
 @Composable
-private fun ColumnScope.Content(student: StudentData, now: LocalDateTime, actions: HomeActions) {
+private fun ColumnScope.Content(student: StudentData, update: UpdateState, now: LocalDateTime, actions: HomeActions) {
     val summary = remember(student, now) { student.homeSummary(now) }
     if (summary.nextClass != null) {
         ClassSign(summary.nextClass, now) {
@@ -91,6 +92,13 @@ private fun ColumnScope.Content(student: StudentData, now: LocalDateTime, action
         NoClassesCard()
     }
     Shortcuts(actions)
+
+    SectionTitle(
+        stringResource(R.string.restaurant),
+        seeAll = stringResource(R.string.restaurant_see_menu),
+        onSeeAll = actions.onRestaurant
+    )
+    ListCard(listOf(student)) { NextMealRow(it, update.isUpdating, now, actions.onRestaurant) }
 
     if (student.sigUpdatedAt != null && student.subjects.isEmpty()) {
         EmptyCard(stringResource(R.string.home_no_subjects), Modifier.padding(top = 20.dp))

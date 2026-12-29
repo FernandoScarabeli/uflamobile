@@ -44,9 +44,15 @@ fun ScreenColumn(modifier: Modifier = Modifier, content: @Composable ColumnScope
     }
 }
 
-/** Título de um bloco. A linha tem 48 dp pra "Ver todas" ser fácil de tocar, e isso já dá o respiro em volta. */
+/** Título de um bloco. A linha tem 48 dp pra [seeAll] ser fácil de tocar, e isso já dá o respiro em volta. */
 @Composable
-fun SectionTitle(title: String, modifier: Modifier = Modifier, count: Int? = null, onSeeAll: (() -> Unit)? = null) {
+fun SectionTitle(
+    title: String,
+    modifier: Modifier = Modifier,
+    count: Int? = null,
+    seeAll: String = stringResource(R.string.home_see_all),
+    onSeeAll: (() -> Unit)? = null
+) {
     Row(
         modifier.padding(top = 12.dp).fillMaxWidth().heightIn(min = 48.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -61,7 +67,7 @@ fun SectionTitle(title: String, modifier: Modifier = Modifier, count: Int? = nul
                     .padding(start = 12.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text(stringResource(R.string.home_see_all), color = AppTheme.colors.accent, style = AppType.labelField)
+                Text(seeAll, color = AppTheme.colors.accent, style = AppType.labelField)
             }
         }
     }
