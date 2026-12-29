@@ -238,6 +238,20 @@ class SigClientTest {
     }
 
     @Test
+    fun `reads the day when the year comes in a text field`() = runTest {
+        site.overrides["POST consultar_cardapios.php"] = MockResponse(
+            body = """
+                <select name="data_dia"><option value="1" selected="selected">1</option></select>
+                <select name="data_mes"><option value="1" selected="selected">Janeiro</option></select>
+                <input type="text" name="data_ano" value="2031" />
+                <div class="lista dados"><p>Nenhum cardápio cadastrado para o dia 01/01/2031.</p></div>
+            """
+        )
+        val day = LocalDate.of(2031, 1, 1)
+        assertEquals(listOf(DayMenu(day)), client.fetchMenus(listOf(day)))
+    }
+
+    @Test
     fun `reads the credits of the active card`() = runTest {
         client.signIn(FakeSite.USERNAME, FakeSite.PASSWORD)
         assertEquals(12, client.fetchRestaurantCredits())

@@ -186,8 +186,11 @@ internal object SigPages {
 
     /** O cardápio do RU em [day]. Só vale se a página for mesmo desse dia. */
     fun menu(page: Document, day: LocalDate): DayMenu {
+        // Fora dos anos da lista, como na virada do ano, o SIG troca a lista por um campo de texto.
         val shownDay = listOf("dia", "mes", "ano").map {
-            page.selectFirst("select[name=data_$it] option[selected]")?.attr("value")?.toIntOrNull()
+            page.selectFirst(
+                "select[name=data_$it] option[selected], input[name=data_$it]"
+            )?.attr("value")?.toIntOrNull()
         }
         if (shownDay != listOf(day.dayOfMonth, day.monthValue, day.year)) unreadable("dia do cardápio")
         val content = page.selectFirst("div.lista.dados") ?: unreadable("cardápio")
